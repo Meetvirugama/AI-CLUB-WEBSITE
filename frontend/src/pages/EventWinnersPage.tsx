@@ -19,9 +19,9 @@ import { INITIAL_SHOWCASE_EVENTS } from '@/components/winners/initialData';
 import { WinnersPodium } from '@/components/winners/WinnersPodium';
 import { WinnerCard } from '@/components/winners/WinnerCard';
 import { WinnerDetailModal } from '@/components/winners/WinnerDetailModal';
-import Footer from '@/components/club/Footer';
+import Footer from '@/components/redesign/SiteFooter';
 import { ComponentErrorBoundary } from '@/components/common/ComponentErrorBoundary';
-import '@/components/winners/winners-page.css';
+import '@/styles/pages/winners.css';
 
 const EventWinnersPage: React.FC = () => {
   const { id } = useParams<{ id?: string }>();
@@ -165,7 +165,7 @@ const EventWinnersPage: React.FC = () => {
   }, [activeEvent]);
 
   return (
-    <div className="winners-page-root min-h-screen bg-[#080A12] flex flex-col justify-between">
+    <div className="winners-page-root min-h-screen flex flex-col justify-between">
       {/* Ambient background glows */}
       <div className="winners-backdrop" />
       <div className="winners-grid-lines" />

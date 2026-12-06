@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { setIntroRunning } from './introBus';
-import './redesign.css';
 
 const SESSION_KEY = 'aiclub_intro_v3';
 const SPECTRUM_DARK = ['#3d6bff', '#22e0ff', '#3ef07a', '#ffe53d', '#ff9a2e', '#ff4d6a', '#ff4be0', '#9a6bff'];

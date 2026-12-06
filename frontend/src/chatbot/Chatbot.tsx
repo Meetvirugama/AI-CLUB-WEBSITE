@@ -413,7 +413,7 @@ export default function Chatbot() {
             >
               {/* Atmospheric Glow Overlays */}
               <div className="absolute top-0 left-0 w-72 h-72 bg-primary/20 rounded-full blur-[90px] pointer-events-none" />
-              <div className="absolute bottom-0 right-0 w-72 h-72 bg-accent/15 rounded-full blur-[90px] pointer-events-none" />
+              <div className="absolute bottom-0 right-0 w-72 h-72 bg-highlight/15 rounded-full blur-[90px] pointer-events-none" />
               
               {/* Subtle wave contours at bottom */}
               <div
@@ -490,10 +490,10 @@ export default function Chatbot() {
 
                         {/* Navigation action feedback */}
                         {msg.navigation_action && (
-                          <div className="flex items-center gap-2 p-2.5 rounded-xl bg-accent/15 border border-accent/30 mt-2">
-                            <Navigation size={12} className="text-accent animate-pulse" />
+                          <div className="flex items-center gap-2 p-2.5 rounded-xl bg-highlight/15 border border-highlight/30 mt-2">
+                            <Navigation size={12} className="text-highlight animate-pulse" />
                             <span className="text-xs text-white">
-                              Navigating to <strong className="text-accent">{msg.navigation_action.label}</strong>…
+                              Navigating to <strong className="text-highlight">{msg.navigation_action.label}</strong>…
                             </span>
                           </div>
                         )}
@@ -548,11 +548,11 @@ export default function Chatbot() {
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
-                      className="p-3 rounded-xl bg-accent/20 border border-accent/40 flex items-center gap-2"
+                      className="p-3 rounded-xl bg-highlight/20 border border-highlight/40 flex items-center gap-2"
                     >
-                      <Navigation size={14} className="text-accent animate-pulse" />
+                      <Navigation size={14} className="text-highlight animate-pulse" />
                       <span className="text-xs text-white font-medium">
-                        Redirecting to <strong className="text-accent">{navigatingTo}</strong>…
+                        Redirecting to <strong className="text-highlight">{navigatingTo}</strong>…
                       </span>
                     </motion.div>
                   )}

@@ -120,7 +120,7 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
           {/* Title */}
           <h2
             style={{
-              fontFamily: 'Playfair Display, Georgia, serif',
+              fontFamily: 'var(--font-display)',
               fontSize: 'clamp(2rem, 4vw, 3.5rem)',
               fontWeight: 700,
               letterSpacing: '-0.025em',
@@ -132,7 +132,7 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
           </h2>
           <p
             style={{
-              fontFamily: 'Inter, sans-serif',
+              fontFamily: 'var(--font-sans)',
               fontSize: '1rem',
               color: 'hsl(var(--muted-foreground))',
               maxWidth: 520,
@@ -147,7 +147,7 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 py-4">
             {projectList.length === 0 && !loading ? (
               <div style={{ padding: '2rem' }}>
-                <p style={{ fontFamily: 'Inter, sans-serif', color: 'hsl(var(--muted-foreground))', fontSize: '0.9rem' }}>
+                <p style={{ fontFamily: 'var(--font-sans)', color: 'hsl(var(--muted-foreground))', fontSize: '0.9rem' }}>
                   No projects available.
                 </p>
               </div>
@@ -176,12 +176,12 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
                     (e.currentTarget as HTMLElement).style.borderColor = 'hsl(var(--border))';
                   }}
                 >
-                  <span className={`${tagClass}`} style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                  <span className={`${tagClass}`} style={{ fontFamily: 'var(--font-mono)', fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                     {label}
                   </span>
                   <h4
                     style={{
-                      fontFamily: 'Playfair Display, Georgia, serif',
+                      fontFamily: 'var(--font-display)',
                       fontSize: '1.1rem',
                       fontWeight: 700,
                       color: 'hsl(var(--foreground))',
@@ -193,13 +193,13 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
                   >
                     {formatProjectText(p.title)}
                   </h4>
-                  <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.78rem', color: 'hsl(var(--muted-foreground))', marginBottom: '0.6rem' }}>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.78rem', color: 'hsl(var(--muted-foreground))', marginBottom: '0.6rem' }}>
                     by {p.author}{p.contributors ? ` • Contributors: ${p.contributors}` : ''}
                   </p>
-                  <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.85rem', color: 'hsl(var(--muted-foreground))', lineHeight: 1.6, marginBottom: '1rem', whiteSpace: 'pre-line' }}>{formatProjectText(p.description)}</p>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: 'hsl(var(--muted-foreground))', lineHeight: 1.6, marginBottom: '1rem', whiteSpace: 'pre-line' }}>{formatProjectText(p.description)}</p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginBottom: '1rem' }}>
                     {p.tags.slice(0, 4).map((tag) => (
-                      <span key={tag} style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '0.62rem', padding: '2px 7px', border: '1px solid hsl(var(--border))', borderRadius: 4, background: 'hsl(var(--secondary))', color: 'hsl(var(--muted-foreground))' }}>
+                      <span key={tag} style={{ fontFamily: 'var(--font-mono)', fontSize: '0.62rem', padding: '2px 7px', border: '1px solid hsl(var(--border))', borderRadius: 4, background: 'hsl(var(--secondary))', color: 'hsl(var(--muted-foreground))' }}>
                         {tag}
                       </span>
                     ))}
@@ -211,7 +211,7 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
                       rel="noopener noreferrer"
                       style={{
                         display: 'inline-flex', alignItems: 'center', gap: 5,
-                        fontFamily: 'JetBrains Mono, monospace', fontSize: '0.72rem',
+                        fontFamily: 'var(--font-mono)', fontSize: '0.72rem',
                         color: 'hsl(var(--primary))', textDecoration: 'none',
                         border: '1px solid hsl(var(--border))', padding: '4px 10px', borderRadius: 4,
                       }}
@@ -232,7 +232,7 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                fontFamily: 'JetBrains Mono, monospace',
+                fontFamily: 'var(--font-mono)',
                 fontSize: '0.8rem',
                 color: 'hsl(var(--primary))',
                 textDecoration: 'none',
@@ -274,7 +274,7 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
       <div style={{ maxWidth: 1280, margin: '0 auto', padding: '4rem 2rem' }}>
         <h1
           style={{
-            fontFamily: 'Playfair Display, Georgia, serif',
+            fontFamily: 'var(--font-display)',
             fontSize: 'clamp(2rem, 4vw, 3.5rem)',
             fontWeight: 700,
             letterSpacing: '-0.025em',
@@ -284,7 +284,7 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
         >
           Student Projects
         </h1>
-        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.95rem', color: 'hsl(var(--muted-foreground))', marginBottom: '2rem' }}>
+        <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.95rem', color: 'hsl(var(--muted-foreground))', marginBottom: '2rem' }}>
           Built by club members. Open source where possible.
         </p>
 
@@ -322,7 +322,7 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
         </div>
 
         {loading ? (
-          <p style={{ fontFamily: 'Inter, sans-serif', color: 'hsl(var(--muted-foreground))', fontSize: '0.9rem', padding: '2rem 0' }}>Loading projects...</p>
+          <p style={{ fontFamily: 'var(--font-sans)', color: 'hsl(var(--muted-foreground))', fontSize: '0.9rem', padding: '2rem 0' }}>Loading projects...</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 py-4">
             {filtered.map((p) => {
@@ -350,12 +350,12 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
                     (e.currentTarget as HTMLElement).style.borderColor = 'hsl(var(--border))';
                   }}
                 >
-                  <span className={`${tagClass}`} style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                  <span className={`${tagClass}`} style={{ fontFamily: 'var(--font-mono)', fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                     {label}
                   </span>
                   <h4
                     style={{
-                      fontFamily: 'Playfair Display, Georgia, serif',
+                      fontFamily: 'var(--font-display)',
                       fontSize: '1.1rem',
                       fontWeight: 700,
                       color: 'hsl(var(--foreground))',
@@ -367,11 +367,11 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
                   >
                     {formatProjectText(p.title)}
                   </h4>
-                  <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.78rem', color: 'hsl(var(--muted-foreground))', marginBottom: '0.6rem' }}>by {p.author}</p>
-                  <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.85rem', color: 'hsl(var(--muted-foreground))', lineHeight: 1.6, marginBottom: '1rem', whiteSpace: 'pre-line' }}>{formatProjectText(p.description)}</p>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.78rem', color: 'hsl(var(--muted-foreground))', marginBottom: '0.6rem' }}>by {p.author}</p>
+                  <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: 'hsl(var(--muted-foreground))', lineHeight: 1.6, marginBottom: '1rem', whiteSpace: 'pre-line' }}>{formatProjectText(p.description)}</p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginBottom: '1rem' }}>
                     {p.tags.slice(0, 4).map((tag) => (
-                      <span key={tag} style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '0.62rem', padding: '2px 7px', border: '1px solid hsl(var(--border))', borderRadius: 4, background: 'hsl(var(--secondary))', color: 'hsl(var(--muted-foreground))' }}>
+                      <span key={tag} style={{ fontFamily: 'var(--font-mono)', fontSize: '0.62rem', padding: '2px 7px', border: '1px solid hsl(var(--border))', borderRadius: 4, background: 'hsl(var(--secondary))', color: 'hsl(var(--muted-foreground))' }}>
                         {tag}
                       </span>
                     ))}
@@ -383,7 +383,7 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
                       rel="noopener noreferrer"
                       style={{
                         display: 'inline-flex', alignItems: 'center', gap: 5,
-                        fontFamily: 'JetBrains Mono, monospace', fontSize: '0.72rem',
+                        fontFamily: 'var(--font-mono)', fontSize: '0.72rem',
                         color: 'hsl(var(--primary))', textDecoration: 'none',
                         border: '1px solid hsl(var(--border))', padding: '4px 10px', borderRadius: 4,
                       }}
@@ -396,7 +396,7 @@ export default function Projects({ isHomepage = false }: { isHomepage?: boolean 
             })}
             {filtered.length === 0 && (
               <div style={{ padding: '3rem', background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 16, gridColumn: '1/-1' }}>
-                <p style={{ fontFamily: 'Inter, sans-serif', color: 'hsl(var(--muted-foreground))', fontSize: '0.9rem' }}>No projects found.</p>
+                <p style={{ fontFamily: 'var(--font-sans)', color: 'hsl(var(--muted-foreground))', fontSize: '0.9rem' }}>No projects found.</p>
               </div>
             )}
           </div>

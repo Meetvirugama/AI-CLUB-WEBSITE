@@ -53,14 +53,14 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         action.href ? (
           <Link
             to={action.href}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 font-medium text-sm transition-all shadow-sm"
+            className="btn-primary"
           >
             {action.label}
           </Link>
         ) : (
           <button
             onClick={action.onClick}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 font-medium text-sm transition-all shadow-sm"
+            className="btn-primary"
           >
             {action.label}
           </button>

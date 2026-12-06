@@ -1,5 +1,4 @@
 import Team from '@/components/club/Team';
-import Chatbot from '@/chatbot/Chatbot';
 
 const TeamPage = () => {
   return (
@@ -7,8 +6,6 @@ const TeamPage = () => {
       <main className="flex-1 min-h-0 flex flex-col">
         <Team isHomepage={false} />
       </main>
-
-      <Chatbot />
     </div>
   );
 };

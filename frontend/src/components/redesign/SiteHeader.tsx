@@ -10,7 +10,6 @@ import { useQuery } from '@tanstack/react-query';
 import { getApiUrl } from '@/lib/api';
 import { ThemeToggle, useTheme } from './theme';
 import { toast } from 'sonner';
-import './redesign.css';
 
 const NAV = [
   { label: 'About', href: '/#about' },

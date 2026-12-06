@@ -53,7 +53,7 @@ export class ComponentErrorBoundary extends Component<Props, State> {
           </p>
           <button
             onClick={this.reset}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-colors shadow-sm"
+            className="btn-primary btn-sm"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Try Again

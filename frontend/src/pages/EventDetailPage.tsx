@@ -7,8 +7,7 @@ import {
   Loader2, Upload, X, ArrowRight, Edit2, Trash2,
 } from 'lucide-react';
 
-import Navbar from '../components/club/Navbar';
-import Footer from '../components/club/Footer';
+import Footer from '@/components/redesign/SiteFooter';
 import { getApiUrl } from '../lib/api';
 import { normalizeBannerUrl } from '../lib/utils';
 import { api } from '../lib/apiClient';
@@ -458,8 +457,7 @@ export default function EventDetailPage() {
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loading) return (
     <div style={{ background: 'hsl(var(--background))', color: 'hsl(var(--foreground))', minHeight: '100vh', paddingTop: '56px' }}>
-      <Navbar />
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '80vh', fontFamily: 'Inter, sans-serif', color: 'hsl(var(--muted-foreground))', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '80vh', fontFamily: 'var(--font-sans)', color: 'hsl(var(--muted-foreground))', gap: 12 }}>
         <Loader2 size={22} style={{ animation: 'spin 1s linear infinite', color: 'hsl(var(--primary))' }} />
         Loading event…
       </div>
@@ -469,7 +467,6 @@ export default function EventDetailPage() {
   // ── Error ──────────────────────────────────────────────────────────────────
   if (error || !event) return (
     <div style={{ background: 'hsl(var(--background))', color: 'hsl(var(--foreground))', minHeight: '100vh', paddingTop: '56px' }}>
-      <Navbar />
       <ErrorState
         error={error}
         title={!event && !error ? 'Event not found' : undefined}
@@ -534,7 +531,7 @@ export default function EventDetailPage() {
             onClick={() => navigate(-1)}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 6,
-              fontSize: '0.82rem', fontFamily: 'Inter, sans-serif',
+              fontSize: '0.82rem', fontFamily: 'var(--font-sans)',
               color: 'hsl(var(--foreground))', background: 'hsl(var(--card))',
               border: '1px solid hsl(var(--border))', borderRadius: 8,
               padding: '6px 14px', cursor: 'pointer', marginBottom: '2rem',
@@ -564,7 +561,7 @@ export default function EventDetailPage() {
                 display: 'inline-flex', alignItems: 'center', gap: 5,
                 padding: '4px 12px', borderRadius: 99, fontSize: '0.72rem', fontWeight: 700,
                 color: status.color, background: status.bg, border: `1px solid ${status.border}`,
-                fontFamily: 'Inter, sans-serif', letterSpacing: '0.02em',
+                fontFamily: 'var(--font-sans)', letterSpacing: '0.02em',
               }}>
                 {isOpen ? <CheckCircle size={12} /> : isPast ? <XCircle size={12} /> : <Clock size={12} />}
                 {status.label}
@@ -575,7 +572,7 @@ export default function EventDetailPage() {
                   display: 'inline-flex', alignItems: 'center', gap: 4,
                   padding: '4px 12px', borderRadius: 99, fontSize: '0.72rem', fontWeight: 500,
                   color: 'hsl(var(--muted-foreground))', background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))',
-                  fontFamily: 'Inter, sans-serif',
+                  fontFamily: 'var(--font-sans)',
                 }}>
                   <Tag size={11} /> {event.category}
                 </span>
@@ -586,7 +583,7 @@ export default function EventDetailPage() {
                   display: 'inline-flex', alignItems: 'center', gap: 4,
                   padding: '4px 12px', borderRadius: 99, fontSize: '0.72rem', fontWeight: 500,
                   color: 'hsl(var(--primary))', background: 'hsl(var(--primary) / 0.12)', border: '1px solid hsl(var(--primary) / 0.3)',
-                  fontFamily: 'Inter, sans-serif',
+                  fontFamily: 'var(--font-sans)',
                 }}>
                   <Users size={11} /> Team Event · {event.min_team_size}–{event.max_team_size} members
                 </span>
@@ -595,7 +592,7 @@ export default function EventDetailPage() {
 
             {/* Title */}
             <h1 style={{
-              fontFamily: 'Playfair Display, Georgia, serif',
+              fontFamily: 'var(--font-display)',
               fontSize: 'clamp(1.75rem, 4vw, 2.8rem)',
               fontWeight: 700, color: 'hsl(var(--foreground))',
               margin: '0 0 1.5rem', lineHeight: 1.2,
@@ -614,9 +611,9 @@ export default function EventDetailPage() {
                 <div style={{ background: 'hsl(var(--card))', borderRadius: 10, padding: '0.85rem 1rem', border: '1px solid hsl(var(--border))' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                     <Calendar size={14} style={{ color: 'hsl(var(--primary))' }} />
-                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', fontFamily: 'Inter, sans-serif', textTransform: 'uppercase' }}>Date</span>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', fontFamily: 'var(--font-sans)', textTransform: 'uppercase' }}>Date</span>
                   </div>
-                  <p style={{ fontSize: '0.88rem', color: 'hsl(var(--card-foreground))', fontFamily: 'Inter, sans-serif', fontWeight: 600, margin: 0 }}>
+                  <p style={{ fontSize: '0.88rem', color: 'hsl(var(--card-foreground))', fontFamily: 'var(--font-sans)', fontWeight: 600, margin: 0 }}>
                     {formatEventDate(event)}
                   </p>
                 </div>
@@ -627,9 +624,9 @@ export default function EventDetailPage() {
                 <div style={{ background: 'hsl(var(--card))', borderRadius: 10, padding: '0.85rem 1rem', border: '1px solid hsl(var(--border))' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                     <Clock size={14} style={{ color: 'hsl(var(--primary))' }} />
-                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', fontFamily: 'Inter, sans-serif', textTransform: 'uppercase' }}>Time (IST)</span>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', fontFamily: 'var(--font-sans)', textTransform: 'uppercase' }}>Time (IST)</span>
                   </div>
-                  <p style={{ fontSize: '0.88rem', color: 'hsl(var(--card-foreground))', fontFamily: 'Inter, sans-serif', fontWeight: 600, margin: 0 }}>
+                  <p style={{ fontSize: '0.88rem', color: 'hsl(var(--card-foreground))', fontFamily: 'var(--font-sans)', fontWeight: 600, margin: 0 }}>
                     {formatBareTime(event.start_time)}{event.end_time ? ` – ${formatBareTime(event.end_time)}` : ''}
                   </p>
                 </div>
@@ -640,9 +637,9 @@ export default function EventDetailPage() {
                 <div style={{ background: 'hsl(var(--card))', borderRadius: 10, padding: '0.85rem 1rem', border: '1px solid hsl(var(--border))' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                     <MapPin size={14} style={{ color: 'hsl(var(--primary))' }} />
-                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', fontFamily: 'Inter, sans-serif', textTransform: 'uppercase' }}>Venue</span>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', fontFamily: 'var(--font-sans)', textTransform: 'uppercase' }}>Venue</span>
                   </div>
-                  <p style={{ fontSize: '0.88rem', color: 'hsl(var(--card-foreground))', fontFamily: 'Inter, sans-serif', fontWeight: 600, margin: 0 }}>
+                  <p style={{ fontSize: '0.88rem', color: 'hsl(var(--card-foreground))', fontFamily: 'var(--font-sans)', fontWeight: 600, margin: 0 }}>
                     {event.venue}
                   </p>
                 </div>
@@ -653,9 +650,9 @@ export default function EventDetailPage() {
                 <div style={{ background: 'hsl(var(--card))', borderRadius: 10, padding: '0.85rem 1rem', border: '1px solid hsl(var(--border))' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                     <Users size={14} style={{ color: 'hsl(var(--primary))' }} />
-                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', fontFamily: 'Inter, sans-serif', textTransform: 'uppercase' }}>Format</span>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', fontFamily: 'var(--font-sans)', textTransform: 'uppercase' }}>Format</span>
                   </div>
-                  <p style={{ fontSize: '0.88rem', color: 'hsl(var(--card-foreground))', fontFamily: 'Inter, sans-serif', fontWeight: 600, margin: 0, textTransform: 'capitalize' }}>
+                  <p style={{ fontSize: '0.88rem', color: 'hsl(var(--card-foreground))', fontFamily: 'var(--font-sans)', fontWeight: 600, margin: 0, textTransform: 'capitalize' }}>
                     {event.event_type}
                     {event.event_type === 'team' && event.min_team_size && event.max_team_size
                       ? ` (${event.min_team_size}–${event.max_team_size} members)`
@@ -669,9 +666,9 @@ export default function EventDetailPage() {
                 <div style={{ background: 'hsl(var(--card))', borderRadius: 10, padding: '0.85rem 1rem', border: '1px solid hsl(var(--border))' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                     <Users size={14} style={{ color: 'hsl(var(--primary))' }} />
-                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', fontFamily: 'Inter, sans-serif', textTransform: 'uppercase' }}>Capacity</span>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', fontFamily: 'var(--font-sans)', textTransform: 'uppercase' }}>Capacity</span>
                   </div>
-                  <p style={{ fontSize: '0.88rem', color: 'hsl(var(--card-foreground))', fontFamily: 'Inter, sans-serif', fontWeight: 600, margin: 0 }}>
+                  <p style={{ fontSize: '0.88rem', color: 'hsl(var(--card-foreground))', fontFamily: 'var(--font-sans)', fontWeight: 600, margin: 0 }}>
                     {event.participants}+ / {event.max_participants} registered
                   </p>
                 </div>
@@ -682,9 +679,9 @@ export default function EventDetailPage() {
                 <div style={{ background: 'hsl(var(--card))', borderRadius: 10, padding: '0.85rem 1rem', border: '1px solid hsl(var(--border))', gridColumn: 'span 2' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                     <Calendar size={14} style={{ color: 'hsl(var(--primary))' }} />
-                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', fontFamily: 'Inter, sans-serif', textTransform: 'uppercase' }}>Registration Window (IST)</span>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', fontFamily: 'var(--font-sans)', textTransform: 'uppercase' }}>Registration Window (IST)</span>
                   </div>
-                  <p style={{ fontSize: '0.85rem', color: 'hsl(var(--card-foreground))', fontFamily: 'Inter, sans-serif', fontWeight: 600, margin: 0 }}>
+                  <p style={{ fontSize: '0.85rem', color: 'hsl(var(--card-foreground))', fontFamily: 'var(--font-sans)', fontWeight: 600, margin: 0 }}>
                     {event.registration_start ? formatRegDate(event.registration_start) : '—'}
                     {' → '}
                     {event.registration_end ? formatRegDate(event.registration_end) : '—'}
@@ -698,8 +695,8 @@ export default function EventDetailPage() {
               <div style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 10, padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'flex-start', gap: 10 }}>
                 <span style={{ fontSize: '1.3rem' }}>🎤</span>
                 <div>
-                  <p style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'Inter, sans-serif', margin: '0 0 2px' }}>Speaker</p>
-                  <p style={{ fontSize: '0.95rem', color: 'hsl(var(--foreground))', fontFamily: 'Inter, sans-serif', fontWeight: 600, margin: 0 }}>{event.speaker}</p>
+                  <p style={{ fontSize: '0.68rem', fontWeight: 700, color: 'hsl(var(--primary))', letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'var(--font-sans)', margin: '0 0 2px' }}>Speaker</p>
+                  <p style={{ fontSize: '0.95rem', color: 'hsl(var(--foreground))', fontFamily: 'var(--font-sans)', fontWeight: 600, margin: 0 }}>{event.speaker}</p>
                 </div>
               </div>
             )}
@@ -707,7 +704,7 @@ export default function EventDetailPage() {
             {/* Description */}
             {event.description && (
               <div style={{ background: 'hsl(var(--card))', borderRadius: 12, padding: '1.5rem 2rem', border: '1px solid hsl(var(--border))', marginBottom: '2rem' }}>
-                <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.95rem', lineHeight: 1.85, color: 'hsl(var(--muted-foreground))', margin: 0, whiteSpace: 'pre-wrap' }}>
+                <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.95rem', lineHeight: 1.85, color: 'hsl(var(--muted-foreground))', margin: 0, whiteSpace: 'pre-wrap' }}>
                   {event.description}
                 </p>
               </div>
@@ -718,19 +715,19 @@ export default function EventDetailPage() {
               <div style={{ background: 'linear-gradient(135deg, rgba(234,179,8,0.10), rgba(245,158,11,0.04))', border: '1px solid rgba(234,179,8,0.28)', borderRadius: 12, padding: '1.25rem 1.5rem', marginBottom: '1.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                   <span style={{ fontSize: '1.2rem' }}>🏆</span>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'hsl(35,90%,40%)', letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'Inter, sans-serif' }}>Winners</span>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'hsl(35,90%,40%)', letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'var(--font-sans)' }}>Winners</span>
                 </div>
-                <p style={{ fontSize: '0.9rem', color: 'hsl(var(--foreground))', fontFamily: 'Inter, sans-serif', lineHeight: 1.6, margin: 0 }}>{event.winners}</p>
+                <p style={{ fontSize: '0.9rem', color: 'hsl(var(--foreground))', fontFamily: 'var(--font-sans)', lineHeight: 1.6, margin: 0 }}>{event.winners}</p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: 12, flexWrap: 'wrap' }}>
                   <Link
                     to={`/events/${event.id}/winners`}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.82rem', color: '#F4B942', textDecoration: 'none', fontFamily: 'Inter, sans-serif', fontWeight: 600 }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.82rem', color: '#F4B942', textDecoration: 'none', fontFamily: 'var(--font-sans)', fontWeight: 600 }}
                   >
                     View Official Winners Page →
                   </Link>
                   {event.winner_link && (
                     <a href={event.winner_link} target="_blank" rel="noopener noreferrer"
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.82rem', color: 'hsl(var(--primary))', textDecoration: 'none', fontFamily: 'Inter, sans-serif', fontWeight: 600 }}>
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.82rem', color: 'hsl(var(--primary))', textDecoration: 'none', fontFamily: 'var(--font-sans)', fontWeight: 600 }}>
                       View results <ExternalLink size={13} />
                     </a>
                   )}
@@ -741,7 +738,7 @@ export default function EventDetailPage() {
             {/* External registration link (for non-open status) */}
             {event.registration_link && !isOpen && (
               <a href={event.registration_link} target="_blank" rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 24px', background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))', borderRadius: 8, fontFamily: 'Inter, sans-serif', fontSize: '0.875rem', fontWeight: 600, textDecoration: 'none', marginBottom: '2rem' }}>
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 24px', background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))', borderRadius: 8, fontFamily: 'var(--font-sans)', fontSize: '0.875rem', fontWeight: 600, textDecoration: 'none', marginBottom: '2rem' }}>
                 <ExternalLink size={15} /> Register via External Link
               </a>
             )}
@@ -754,14 +751,14 @@ export default function EventDetailPage() {
 
                 {/* Form header */}
                 <div style={{ padding: '1.5rem 2rem', background: isRegistered ? 'linear-gradient(135deg, hsl(142,65%,38%), hsl(160,60%,42%))' : 'linear-gradient(135deg, hsl(var(--primary)), hsl(270,80%,62%))', color: 'white' }}>
-                  <h2 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '1.3rem', fontWeight: 700, margin: 0 }}>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 700, margin: 0 }}>
                     {isRegistered && !isEditMode ? '✓ You are registered!' : isEditMode ? '✏️ Edit Your Registration' : 'Register for this Event'}
                   </h2>
                   {!isRegistered && !userProfile && (
-                    <p style={{ margin: '6px 0 0', fontSize: '0.82rem', opacity: 0.88, fontFamily: 'Inter, sans-serif' }}>Sign in with Google to complete your registration.</p>
+                    <p style={{ margin: '6px 0 0', fontSize: '0.82rem', opacity: 0.88, fontFamily: 'var(--font-sans)' }}>Sign in with Google to complete your registration.</p>
                   )}
                   {isRegistered && !isEditMode && (
-                    <p style={{ margin: '6px 0 0', fontSize: '0.82rem', opacity: 0.9, fontFamily: 'Inter, sans-serif' }}>
+                    <p style={{ margin: '6px 0 0', fontSize: '0.82rem', opacity: 0.9, fontFamily: 'var(--font-sans)' }}>
                       You can edit or withdraw your registration while registration is open.
                     </p>
                   )}
@@ -775,10 +772,10 @@ export default function EventDetailPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 16, background: 'hsl(142 60% 50% / 0.1)', border: '1px solid hsl(142 60% 50% / 0.3)', borderRadius: 10, padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
                       <CheckCircle size={32} style={{ color: 'hsl(142,65%,48%)', flexShrink: 0 }} />
                       <div>
-                        <p style={{ fontFamily: 'Inter, sans-serif', fontWeight: 700, color: 'hsl(var(--foreground))', margin: '0 0 2px', fontSize: '0.95rem' }}>
+                        <p style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, color: 'hsl(var(--foreground))', margin: '0 0 2px', fontSize: '0.95rem' }}>
                           Registration confirmed!
                         </p>
-                        <p style={{ fontFamily: 'Inter, sans-serif', color: 'hsl(var(--muted-foreground))', fontSize: '0.82rem', margin: 0 }}>
+                        <p style={{ fontFamily: 'var(--font-sans)', color: 'hsl(var(--muted-foreground))', fontSize: '0.82rem', margin: 0 }}>
                           Check <Link to="/my-registrations" style={{ color: 'hsl(var(--primary))', fontWeight: 600 }}>My Registrations</Link> for full details.
                         </p>
                       </div>
@@ -787,10 +784,10 @@ export default function EventDetailPage() {
                     {/* Withdraw confirm inline */}
                     {showWithdrawConfirm ? (
                       <div style={{ background: 'hsl(0 70% 50% / 0.1)', border: '1px solid hsl(0 70% 50% / 0.3)', borderRadius: 10, padding: '1.25rem', marginBottom: '1rem' }}>
-                        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.9rem', color: 'hsl(0,70%,60%)', fontWeight: 600, margin: '0 0 0.75rem' }}>
+                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.9rem', color: 'hsl(0,70%,60%)', fontWeight: 600, margin: '0 0 0.75rem' }}>
                           ⚠️ Are you sure you want to withdraw your registration?
                         </p>
-                        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.82rem', color: 'hsl(var(--muted-foreground))', margin: '0 0 1rem' }}>
+                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.82rem', color: 'hsl(var(--muted-foreground))', margin: '0 0 1rem' }}>
                           This action is permanent. All your responses and uploaded files will be deleted.
                         </p>
                         <div style={{ display: 'flex', gap: 10 }}>
@@ -799,7 +796,7 @@ export default function EventDetailPage() {
                             disabled={isWithdrawing}
                             style={{
                               padding: '9px 20px', background: 'hsl(0,70%,50%)', color: 'white',
-                              border: 'none', borderRadius: 8, fontFamily: 'Inter, sans-serif',
+                              border: 'none', borderRadius: 8, fontFamily: 'var(--font-sans)',
                               fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer',
                               display: 'flex', alignItems: 'center', gap: 6,
                               opacity: isWithdrawing ? 0.7 : 1,
@@ -813,7 +810,7 @@ export default function EventDetailPage() {
                             style={{
                               padding: '9px 20px', background: 'hsl(var(--secondary))', color: 'hsl(var(--foreground))',
                               border: '1px solid hsl(var(--border))', borderRadius: 8,
-                              fontFamily: 'Inter, sans-serif', fontSize: '0.85rem', fontWeight: 600,
+                              fontFamily: 'var(--font-sans)', fontSize: '0.85rem', fontWeight: 600,
                               cursor: 'pointer',
                             }}
                           >
@@ -832,7 +829,7 @@ export default function EventDetailPage() {
                             padding: '10px 20px',
                             background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(270,80%,62%))',
                             color: 'white', border: 'none', borderRadius: 9,
-                            fontFamily: 'Inter, sans-serif', fontSize: '0.875rem', fontWeight: 700,
+                            fontFamily: 'var(--font-sans)', fontSize: '0.875rem', fontWeight: 700,
                             cursor: 'pointer', boxShadow: '0 4px 14px rgba(121,101,255,0.25)',
                             transition: 'opacity 0.2s',
                           }}
@@ -851,7 +848,7 @@ export default function EventDetailPage() {
                             padding: '10px 20px',
                             background: 'hsl(var(--card))', color: 'hsl(0,70%,60%)',
                             border: '1px solid hsl(0,70%,50% / 0.4)', borderRadius: 9,
-                            fontFamily: 'Inter, sans-serif', fontSize: '0.875rem', fontWeight: 700,
+                            fontFamily: 'var(--font-sans)', fontSize: '0.875rem', fontWeight: 700,
                             cursor: 'pointer', transition: 'all 0.2s',
                           }}
                           onMouseEnter={e => {
@@ -875,7 +872,7 @@ export default function EventDetailPage() {
                             background: submitMsg.type === 'success' ? 'hsl(142 71% 45% / 0.15)' : 'hsl(0 70% 60% / 0.15)',
                             border: `1px solid ${submitMsg.type === 'success' ? 'hsl(142,71%,50%)' : 'hsl(0,70%,60%)'}`,
                             color: submitMsg.type === 'success' ? 'hsl(142,71%,50%)' : 'hsl(0,70%,60%)',
-                            fontFamily: 'Inter, sans-serif', fontSize: '0.875rem',
+                            fontFamily: 'var(--font-sans)', fontSize: '0.875rem',
                           }}>
                           {submitMsg.text}
                         </motion.div>
@@ -890,13 +887,13 @@ export default function EventDetailPage() {
                     {/* Edit mode top bar */}
                     {isEditMode && (
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', paddingBottom: '1rem', borderBottom: '1px solid hsl(var(--border))' }}>
-                        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.82rem', color: 'hsl(var(--muted-foreground))', margin: 0 }}>
+                        <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.82rem', color: 'hsl(var(--muted-foreground))', margin: 0 }}>
                           Make your changes below and click Save.
                         </p>
                         <button
                           type="button"
                           onClick={() => { setIsEditMode(false); setSubmitMsg(null); }}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.8rem', color: 'hsl(var(--muted-foreground))', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.8rem', color: 'hsl(var(--muted-foreground))', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}
                         >
                           <X size={13} /> Cancel
                         </button>
@@ -912,7 +909,7 @@ export default function EventDetailPage() {
                             background: submitMsg.type === 'success' ? 'hsl(142 71% 45% / 0.15)' : 'hsl(0 70% 60% / 0.15)',
                             border: `1px solid ${submitMsg.type === 'success' ? 'hsl(142,71%,50%)' : 'hsl(0,70%,60%)'}`,
                             color: submitMsg.type === 'success' ? 'hsl(142,71%,50%)' : 'hsl(0,70%,60%)',
-                            fontFamily: 'Inter, sans-serif', fontSize: '0.875rem',
+                            fontFamily: 'var(--font-sans)', fontSize: '0.875rem',
                           }}>
                           {submitMsg.text}
                         </motion.div>
@@ -922,21 +919,21 @@ export default function EventDetailPage() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       {formFields.map(field => (
                         <div key={field.id}>
-                          <label style={{ display: 'block', fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', fontWeight: 700, color: 'hsl(var(--foreground))', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                          <label style={{ display: 'block', fontFamily: 'var(--font-sans)', fontSize: '0.8rem', fontWeight: 700, color: 'hsl(var(--foreground))', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                             {field.label} {field.required && <span style={{ color: 'hsl(0,70%,60%)' }}>*</span>}
                           </label>
 
                           {field.field_type === 'file' ? (
                             <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', background: 'hsl(var(--secondary))', border: '1.5px dashed hsl(var(--border))', borderRadius: 8, padding: '12px', cursor: 'pointer', boxSizing: 'border-box' }}>
                               <Upload size={16} style={{ color: 'hsl(var(--primary))' }} />
-                              <span style={{ fontSize: '0.875rem', fontFamily: 'Inter, sans-serif', color: 'hsl(var(--muted-foreground))' }}>
+                              <span style={{ fontSize: '0.875rem', fontFamily: 'var(--font-sans)', color: 'hsl(var(--muted-foreground))' }}>
                                 {uploadedFiles[field.id] ? uploadedFiles[field.id].name : field.placeholder || 'Choose File'}
                               </span>
                               <input type="file" required={field.required && !uploadedFiles[field.id]} onChange={e => { if (e.target.files?.[0]) handleFileChange(field.id, e.target.files[0]); }} style={{ display: 'none' }} />
                             </label>
                           ) : field.field_type === 'dropdown' || field.field_type === 'select' ? (
                             <select required={field.required} value={responses[field.id] || ''} onChange={e => handleInputChange(field.id, e.target.value)}
-                              style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid hsl(var(--border))', fontFamily: 'Inter, sans-serif', fontSize: '0.875rem', outline: 'none', background: 'hsl(var(--secondary))', color: 'hsl(var(--foreground))', boxSizing: 'border-box' }}>
+                              style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid hsl(var(--border))', fontFamily: 'var(--font-sans)', fontSize: '0.875rem', outline: 'none', background: 'hsl(var(--secondary))', color: 'hsl(var(--foreground))', boxSizing: 'border-box' }}>
                               <option value="" disabled>{field.placeholder || 'Select option...'}</option>
                               {(field.options_json ? JSON.parse(field.options_json) : field.options || []).map((o: string) => (
                                 <option key={o} value={o}>{o}</option>
@@ -945,7 +942,7 @@ export default function EventDetailPage() {
                           ) : field.field_type === 'checkbox' ? (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
                               {(field.options_json ? JSON.parse(field.options_json) : field.options || []).map((opt: string) => (
-                                <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.875rem', fontFamily: 'Inter, sans-serif', color: 'hsl(var(--foreground))' }}>
+                                <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.875rem', fontFamily: 'var(--font-sans)', color: 'hsl(var(--foreground))' }}>
                                   <input type="checkbox" checked={(responses[field.id] || []).includes(opt)} onChange={e => handleCheckboxChange(field.id, opt, e.target.checked)}
                                     style={{ width: 16, height: 16, accentColor: 'hsl(var(--primary))' }} />
                                   {opt}
@@ -955,7 +952,7 @@ export default function EventDetailPage() {
                           ) : field.field_type === 'radio' ? (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
                               {(field.options_json ? JSON.parse(field.options_json) : field.options || []).map((opt: string) => (
-                                <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.875rem', fontFamily: 'Inter, sans-serif', color: 'hsl(var(--foreground))' }}>
+                                <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.875rem', fontFamily: 'var(--font-sans)', color: 'hsl(var(--foreground))' }}>
                                   <input type="radio" name={`radio-${field.id}`} checked={responses[field.id] === opt} onChange={() => handleInputChange(field.id, opt)}
                                     style={{ width: 16, height: 16, accentColor: 'hsl(var(--primary))' }} />
                                   {opt}
@@ -964,11 +961,11 @@ export default function EventDetailPage() {
                             </div>
                           ) : field.field_type === 'textarea' ? (
                             <textarea required={field.required} placeholder={field.placeholder} value={responses[field.id] || ''} onChange={e => handleInputChange(field.id, e.target.value)} rows={3} autoComplete="off"
-                              style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid hsl(var(--border))', fontFamily: 'Inter, sans-serif', fontSize: '0.875rem', resize: 'vertical', outline: 'none', background: 'hsl(var(--secondary))', color: 'hsl(var(--foreground))', boxSizing: 'border-box' }} />
+                              style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid hsl(var(--border))', fontFamily: 'var(--font-sans)', fontSize: '0.875rem', resize: 'vertical', outline: 'none', background: 'hsl(var(--secondary))', color: 'hsl(var(--foreground))', boxSizing: 'border-box' }} />
                           ) : (
                             <input type={field.field_type === 'number' ? 'number' : field.field_type === 'email' ? 'email' : field.field_type === 'phone' ? 'tel' : 'text'}
                               required={field.required} placeholder={field.placeholder} value={responses[field.id] || ''} onChange={e => handleInputChange(field.id, e.target.value)} autoComplete="off"
-                              style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid hsl(var(--border))', fontFamily: 'Inter, sans-serif', fontSize: '0.875rem', outline: 'none', background: 'hsl(var(--secondary))', color: 'hsl(var(--foreground))', boxSizing: 'border-box' }} />
+                              style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid hsl(var(--border))', fontFamily: 'var(--font-sans)', fontSize: '0.875rem', outline: 'none', background: 'hsl(var(--secondary))', color: 'hsl(var(--foreground))', boxSizing: 'border-box' }} />
                           )}
                         </div>
                       ))}
@@ -989,7 +986,7 @@ export default function EventDetailPage() {
                             : 'linear-gradient(135deg, hsl(var(--primary)), hsl(270,80%,62%))')
                           : 'hsl(var(--muted))',
                         color: (isEditMode || userProfile) ? 'white' : 'hsl(var(--muted-foreground))', border: 'none', borderRadius: 10,
-                        fontFamily: 'Inter, sans-serif', fontSize: '0.9rem', fontWeight: 700,
+                        fontFamily: 'var(--font-sans)', fontSize: '0.9rem', fontWeight: 700,
                         cursor: (!isEditMode && !userProfile) ? 'not-allowed' : 'pointer',
                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                         boxShadow: (isEditMode || userProfile) ? '0 5px 20px rgba(121,101,255,0.22)' : 'none',
@@ -1017,7 +1014,7 @@ export default function EventDetailPage() {
                         background: 'hsl(35,100%,96%)',
                         border: '1px solid hsl(35,90%,75%)',
                         display: 'flex', alignItems: 'center', gap: 12,
-                        fontFamily: 'Inter, sans-serif', fontSize: '0.85rem',
+                        fontFamily: 'var(--font-sans)', fontSize: '0.85rem',
                         color: 'hsl(35,70%,28%)',
                         flexWrap: 'wrap',
                       }}>
@@ -1055,7 +1052,7 @@ export default function EventDetailPage() {
           {isPast && (
             <div style={{ background: 'hsl(var(--card))', borderRadius: 12, border: '1px solid hsl(var(--border))', padding: '2rem', textAlign: 'center' }}>
               <XCircle size={40} style={{ color: 'hsl(var(--muted-foreground))', margin: '0 auto 1rem', display: 'block' }} />
-              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.95rem', color: 'hsl(var(--muted-foreground))', margin: 0 }}>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.95rem', color: 'hsl(var(--muted-foreground))', margin: 0 }}>
                 This event has ended. Registration is no longer available.
               </p>
             </div>

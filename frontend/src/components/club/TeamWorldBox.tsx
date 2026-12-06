@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import TeamGlobe from "./TeamGlobe";
 import type { Member } from "./Team";
-import "./team-page.css";
+import "@/styles/pages/team.css";
 
 interface TeamWorldBoxProps {
   members: Member[];

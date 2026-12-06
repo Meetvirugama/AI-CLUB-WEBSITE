@@ -10,7 +10,6 @@ import {
   useTransform,
   type MotionValue,
 } from 'framer-motion';
-import './redesign.css';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 

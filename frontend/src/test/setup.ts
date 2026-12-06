@@ -43,3 +43,15 @@ Object.defineProperty(globalThis, "localStorage", {
   value: storageMock,
   writable: true,
 });
+
+// jsdom has no layout or canvas. Components such as the site footer's
+// animated button observe size and draw to a canvas, so stub both.
+if (!("ResizeObserver" in globalThis)) {
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, writable: true });
+}
+HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;

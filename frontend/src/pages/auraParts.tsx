@@ -185,7 +185,7 @@ export const LoadingSequence = ({ onComplete }: { onComplete: () => void }) => {
       initial={{ opacity: 1 }}
       animate={{ opacity: phase === 5 ? 0 : 1 }}
       transition={{ duration: 0.8, ease: 'easeInOut' }}
-      className="fixed inset-0 z-[1000] bg-[#050505] flex flex-col items-center justify-center overflow-hidden"
+      className="aura-root fixed inset-0 z-[1000] bg-[#050505] flex flex-col items-center justify-center overflow-hidden"
     >
       <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.04] mix-blend-overlay" />
 

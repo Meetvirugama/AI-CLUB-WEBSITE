@@ -3,20 +3,31 @@ import { flushSync } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Moon, Sun } from 'lucide-react';
-import './redesign.css';
 
 export type Theme = 'light' | 'dark';
 
 const STORAGE_KEY = 'ai-club-theme';
 
-/** Only these pages are redesigned for dark mode; every other page always renders in its original light style. */
-const THEMED_PATHS = ['/', '/news', '/weekly-veneza', '/winners', '/resources'];
-export const isThemedPath = (pathname: string) => {
-  const p = pathname.replace(/\/+$/, '') || '/';
-  if (THEMED_PATHS.includes(p)) return true;
-  if (p.startsWith('/roadmaps') || p.startsWith('/roadmap') || p === '/genai-roadmap') return true;
-  return false;
+/**
+ * Theme scope per route.
+ *  - Most pages follow the visitor's light/dark choice.
+ *  - Showcase pages are designed dark-only, so they always render dark (header included).
+ *  - The admin dashboard is an internal tool and stays light.
+ */
+const normalise = (pathname: string) => pathname.replace(/\/+$/, '') || '/';
+
+const isWinnersPath = (p: string) => p === '/winners' || p.startsWith('/winners/') || /^\/events\/[^/]+\/winners$/.test(p) || p === '/events/winners';
+
+/** Pages whose design only exists in dark. */
+const forcedThemeFor = (pathname: string): Theme | null => {
+  const p = normalise(pathname);
+  if (isWinnersPath(p) || p === '/aura' || p.startsWith('/aura/')) return 'dark';
+  if (p === '/admin' || p.startsWith('/admin/')) return 'light';
+  return null;
 };
+
+/** True on pages that offer the light/dark switch. */
+export const isThemedPath = (pathname: string) => forcedThemeFor(pathname) === null;
 
 const readStoredTheme = (): Theme => {
   try {
@@ -31,20 +42,23 @@ const readStoredTheme = (): Theme => {
 interface ThemeCtx {
   /** The visitor's chosen theme. */
   theme: Theme;
-  /** What the current page actually shows: the chosen theme on redesigned pages, light elsewhere. */
+  /** What the current page actually shows: the chosen theme, unless the route forces one. */
   effective: Theme;
   /** True on pages that support the theme switch. */
   themed: boolean;
   setTheme: (t: Theme) => void;
-  setThemed: (v: boolean) => void;
+  /** Tells the provider which route is showing (see ThemeRouteSync). */
+  setPathname: (p: string) => void;
 }
 
 const ThemeContext = createContext<ThemeCtx | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(readStoredTheme);
-  const [themed, setThemed] = useState(() => isThemedPath(window.location.pathname));
-  const effective: Theme = themed ? theme : 'light';
+  const [pathname, setPathname] = useState(() => window.location.pathname);
+  const forced = forcedThemeFor(pathname);
+  const themed = forced === null;
+  const effective: Theme = forced ?? theme;
 
   // Layout effect so the class flips in the same frame (needed by the view-transition reveal).
   useLayoutEffect(() => {
@@ -63,16 +77,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setThemeState(t);
   }, []);
 
-  return <ThemeContext.Provider value={{ theme, effective, themed, setTheme, setThemed }}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={{ theme, effective, themed, setTheme, setPathname }}>{children}</ThemeContext.Provider>;
 }
 
-/** Keeps the theme scoped to the redesigned pages as the route changes. Render inside the router. */
+/** Keeps the theme in step with the route's scope as the route changes. Render inside the router. */
 export function ThemeRouteSync() {
   const { pathname } = useLocation();
-  const { setThemed } = useTheme();
+  const { setPathname } = useTheme();
   useLayoutEffect(() => {
-    setThemed(isThemedPath(pathname));
-  }, [pathname, setThemed]);
+    setPathname(pathname);
+  }, [pathname, setPathname]);
   return null;
 }
 
