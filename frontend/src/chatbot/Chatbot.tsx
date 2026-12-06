@@ -2,7 +2,7 @@
  * Chatbot.tsx — AURA: AI Club DAU's Left-Side AI Assistant.
  *
  * Inspired by the reference design with:
- *   - Sleek floating/docked left-side panel
+ *   - Sleek floating/docked right-side panel
  *   - Luminous dark theme aura gradient and ambient illumination
  *   - Personal greeting: "Hello {Name}, Can I help you?"
  *   - Glassmorphic "Daily Insights" card
@@ -382,7 +382,7 @@ export default function Chatbot() {
 
   return (
     <>
-      {/* ── Left-Side AI Chat Bar Overlay & Drawer ────────────────────────── */}
+      {/* ── Right-side AI chat overlay & drawer ───────────────────────────── */}
       <AnimatePresence>
         {isOpen && (
           <>
@@ -396,13 +396,13 @@ export default function Chatbot() {
               aria-hidden="true"
             />
 
-            {/* Left-Side AI Panel (matching the reference layout) */}
+            {/* Right-side AI panel */}
             <motion.aside
-              initial={{ x: -460, opacity: 0 }}
+              initial={{ x: 460, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -460, opacity: 0 }}
+              exit={{ x: 460, opacity: 0 }}
               transition={{ type: 'spring', damping: 26, stiffness: 280 }}
-              className="fixed top-2 bottom-2 left-2 sm:top-3 sm:bottom-3 sm:left-3 w-[calc(100vw-16px)] sm:w-[420px] md:w-[450px] z-50 rounded-[28px] overflow-hidden flex flex-col shadow-2xl border border-white/10"
+              className="fixed top-2 bottom-2 right-2 sm:top-3 sm:bottom-3 sm:right-3 w-[calc(100vw-16px)] sm:w-[420px] md:w-[450px] z-50 rounded-[28px] overflow-hidden flex flex-col shadow-2xl border border-white/10"
               style={{
                 background: 'linear-gradient(165deg, rgba(22, 18, 48, 0.96) 0%, rgba(13, 16, 26, 0.97) 35%, rgba(10, 13, 22, 0.98) 70%, rgba(32, 20, 18, 0.95) 100%)',
                 boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 35px -5px rgba(121, 101, 255, 0.22)',
@@ -615,11 +615,11 @@ export default function Chatbot() {
         )}
       </AnimatePresence>
 
-      {/* ── Floating Launcher on Left Side (matching Photo 2 with ambient halo) ── */}
+      {/* ── Floating launcher, bottom-right (keeps the home page's scroll cue at bottom-left clear) ── */}
       <motion.button
         id="aura-chat-fab"
         onClick={toggleChat}
-        className={`fixed bottom-6 left-6 z-40 rounded-full flex items-center justify-center transition-all cursor-pointer group ${
+        className={`fixed bottom-6 right-6 z-40 rounded-full flex items-center justify-center transition-all cursor-pointer group ${
           isOpen ? 'opacity-0 pointer-events-none scale-75' : 'opacity-100 scale-100'
         }`}
         whileHover={{ scale: 1.08 }}
