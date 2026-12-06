@@ -6,7 +6,20 @@ import { toast } from "sonner";
 import SlicedWaves from "@/components/reactbits/SlicedWaves";
 import { Magnetic, Reveal, SectionLabel, SplitWords, SpotlightCard } from "@/components/redesign/motion";
 import { useTheme } from "@/components/redesign/theme";
-import { GENAI_ROADMAP_META, GENAI_ROADMAP_STAGES, GENAI_ROADMAP_WEEKS, type GenAiWeek, type RoadmapPaper } from "@/data/genaiRoadmapData";
+import {
+  GENAI_EXTENSIONS,
+  GENAI_LINKS_CHECKED,
+  GENAI_PACING,
+  GENAI_PREREQUISITES,
+  GENAI_PROJECT,
+  GENAI_READINESS_CHECK,
+  GENAI_ROADMAP_META,
+  GENAI_ROADMAP_STAGES,
+  GENAI_ROADMAP_WEEKS,
+  type GenAiWeek,
+  type ResourceRole,
+  type RoadmapPaper,
+} from "@/data/genaiRoadmapData";
 import { GENAI_STATS } from "@/components/roadmaps/roadmapMeta";
 import { HoverArrow, HoverSweep, sweepTitle } from "@/components/roadmaps/HoverSweep";
 
@@ -20,6 +33,14 @@ const TABS: { id: ViewTab; label: string }[] = [
 ];
 
 const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Progress keys are versioned: the v2 curriculum changed every week's items, so old checkmarks would land on the wrong ones. */
+const KEY_PREFIX = "g2-";
+
+const ROLE_ORDER: ResourceRole[] = ["lesson", "tutorial", "reference", "optional"];
+const ROLE_LABEL: Record<ResourceRole, string> = { lesson: "Main lesson", tutorial: "Hands-on", reference: "Reference", optional: "Optional" };
+const byRole = <T extends { role: ResourceRole }>(list: T[]) => [...list].sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));
+const GUIDED = "GUIDED";
 const ACCENT = "var(--rd-violet)";
 
 /* ─── Small building blocks ─────────────────────────────────────────────── */
@@ -63,7 +84,7 @@ function CheckItem({ checked, onToggle, children }: { checked: boolean; onToggle
   );
 }
 
-function LinkRow({ href, eyebrow, title, desc, tag }: { href: string; eyebrow: string; title: string; desc?: string; tag?: string }) {
+function LinkRow({ href, eyebrow, title, desc, note, tag }: { href: string; eyebrow: string; title: string; desc?: string; note?: string; tag?: string }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className="group relative flex items-start gap-4 overflow-hidden px-5 py-5 sm:px-6">
       <HoverSweep />
@@ -71,6 +92,7 @@ function LinkRow({ href, eyebrow, title, desc, tag }: { href: string; eyebrow: s
         <span className="rd-mono block text-[10px] text-rd-faint">{eyebrow}</span>
         <span className="mt-1.5 block text-[15px] font-semibold leading-snug text-rd-fg">{title}</span>
         {desc && <span className="mt-1.5 block text-sm leading-relaxed text-rd-muted">{desc}</span>}
+        {note && <span className="mt-2 block text-sm leading-relaxed text-rd-fg/85">{note}</span>}
       </span>
       <span className="relative flex shrink-0 items-center gap-3">
         {tag && <span className="rd-mono hidden rounded-full border border-rd-line px-2.5 py-1 text-[9.5px] text-rd-muted sm:inline">{tag}</span>}
@@ -104,12 +126,12 @@ export default function GenAiRoadmapView() {
   const [paperFilter, setPaperFilter] = useState("ALL");
   const [done, setDone] = useState<Record<string, boolean>>({});
 
-  // Every checkable item across all weeks. Keys are persisted in localStorage, so keep their format stable.
+  // Every checkable item across all weeks. Keys are persisted in localStorage: keep their format stable, and bump KEY_PREFIX if the items change meaning.
   const allItems = useMemo(
     () =>
       GENAI_ROADMAP_WEEKS.flatMap((w) => [
-        ...w.topics.map((_, i) => ({ key: `w${w.weekNumber}-topic-${i}`, weekNum: w.weekNumber })),
-        ...w.buildTasks.map((_, i) => ({ key: `w${w.weekNumber}-build-${i}`, weekNum: w.weekNumber })),
+        ...w.topics.map((_, i) => ({ key: `${KEY_PREFIX}w${w.weekNumber}-topic-${i}`, weekNum: w.weekNumber })),
+        ...w.buildTasks.map((_, i) => ({ key: `${KEY_PREFIX}w${w.weekNumber}-build-${i}`, weekNum: w.weekNumber })),
       ]),
     [],
   );
@@ -184,7 +206,7 @@ export default function GenAiRoadmapView() {
       `### Mission`,
       week.mission,
       ``,
-      `### Deliverable: ${week.deliverableName}`,
+      `### Milestone: ${week.deliverableName}`,
       `Done when: ${week.definitionOfDone}`,
       ``,
       `### Topics`,
@@ -193,11 +215,14 @@ export default function GenAiRoadmapView() {
       `### Build tasks`,
       ...week.buildTasks.map((b) => `- [ ] ${b}`),
       ``,
+      `### Go further (optional)`,
+      ...week.extensions.map((e) => `- ${e}`),
+      ``,
       `### Resources`,
-      ...week.resources.map((r) => `- [${r.title}](${r.url}) (${r.kind}): ${r.desc}`),
+      ...byRole(week.resources).map((r) => `- **${ROLE_LABEL[r.role]}:** [${r.title}](${r.url}) (${r.kind}): ${r.desc}${r.assign ? ` Focus: ${r.assign}` : ""}`),
       ``,
       `### Papers`,
-      ...week.papers.map((p) => `- Paper #${p.number}: [${p.title}](${p.url}) (${p.venue || "arXiv"}): ${p.notes}`),
+      ...week.papers.map((p) => `- ${p.guided ? "**Guided reading**" : "Optional"}: [${p.title}](${p.url}) (${p.venue || "arXiv"}): ${p.guided && p.readingGuide ? p.readingGuide : p.notes}`),
       ``,
       `Roadmap: https://aiclub.dau.ac.in/roadmaps/genai`,
     ].join("\n");
@@ -221,12 +246,12 @@ export default function GenAiRoadmapView() {
     GENAI_ROADMAP_WEEKS.forEach((w) => w.papers.forEach((p) => map.has(p.number) || map.set(p.number, { ...p, weekNum: w.weekNumber })));
     return Array.from(map.values()).sort((a, b) => a.number - b.number);
   }, []);
-  const paperCategories = useMemo(() => ["ALL", ...Array.from(new Set(allPapers.map((p) => p.category).filter(Boolean) as string[]))], [allPapers]);
+  const paperCategories = useMemo(() => ["ALL", GUIDED, ...Array.from(new Set(allPapers.map((p) => p.category).filter(Boolean) as string[]))], [allPapers]);
   const papers = useMemo(() => {
     const q = paperQuery.toLowerCase().trim();
     return allPapers.filter(
       (p) =>
-        (paperFilter === "ALL" || p.category === paperFilter) &&
+        (paperFilter === "ALL" || (paperFilter === GUIDED ? p.guided : p.category === paperFilter)) &&
         (!q || [p.title, p.notes, p.category, p.venue].some((s) => s?.toLowerCase().includes(q))),
     );
   }, [allPapers, paperFilter, paperQuery]);
@@ -261,8 +286,8 @@ export default function GenAiRoadmapView() {
       <Reveal className="mt-16 grid grid-cols-2 border-y border-rd-line lg:grid-cols-4">
         {[
           { v: pad(GENAI_STATS.weeks), l: "Weeks", s: `${GENAI_STATS.stages} stages` },
-          { v: pad(GENAI_STATS.projects), l: "Projects", s: "One per week" },
-          { v: pad(GENAI_STATS.papers), l: "Papers", s: "NeurIPS, ICLR, ACL" },
+          { v: pad(GENAI_STATS.milestones), l: "Milestones", s: "One app, grown weekly" },
+          { v: pad(GENAI_STATS.guidedPapers), l: "Guided papers", s: `+${GENAI_STATS.papers - GENAI_STATS.guidedPapers} optional references` },
         ].map((x, i) => (
           <div key={x.l} className={`px-4 py-7 sm:px-6 ${i % 2 === 1 ? "border-l border-rd-line" : ""} ${i === 2 ? "border-t border-rd-line lg:border-l lg:border-t-0" : ""}`}>
             <div className="rd-display text-4xl font-medium text-rd-fg">{x.v}</div>
@@ -311,6 +336,32 @@ export default function GenAiRoadmapView() {
         </div>
       </div>
 
+      {/* ── Before you start ── */}
+      <div className="mt-24 border-b border-rd-line">
+        <Block label="One project" meta={GENAI_PROJECT.name}>
+          <p className="max-w-3xl text-[15px] leading-relaxed text-rd-fg/85">{GENAI_PROJECT.summary}</p>
+          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-rd-muted">{GENAI_PACING}</p>
+        </Block>
+        <Block label="Before you start" meta="Week 0 · readiness">
+          <ul className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+            {GENAI_PREREQUISITES.map((p) => (
+              <li key={p.title}>
+                <div className="text-[15px] font-semibold text-rd-fg">{p.title}</div>
+                <p className="mt-1 text-sm leading-relaxed text-rd-muted">{p.detail}</p>
+                {p.link && (
+                  <a href={p.link.url} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-rd-fg underline-offset-4 hover:underline">
+                    {p.link.title} <ArrowUpRight size={13} />
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-8 border-l-2 pl-4 text-[15px] leading-relaxed text-rd-fg/85" style={{ borderColor: ACCENT }}>
+            {GENAI_READINESS_CHECK}
+          </p>
+        </Block>
+      </div>
+
       {/* ── Tabs ── */}
       <div id="genai-tabs" className="mt-24 scroll-mt-20 print:hidden">
         <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0">
@@ -335,7 +386,7 @@ export default function GenAiRoadmapView() {
                     <SpotlightCard glow={ACCENT} className="h-full" innerClassName="h-full">
                     <article className="flex h-full flex-col p-7">
                       <div className="rd-mono flex items-center justify-between text-[10.5px]">
-                        <span style={{ color: ACCENT }}>Week {pad(w.weekNumber)}</span>
+                        <span style={{ color: ACCENT }}>Milestone {pad(w.weekNumber)}</span>
                         <span className="text-rd-faint">{w.difficulty}</span>
                       </div>
                       <h3 className="rd-display mt-4 text-2xl font-medium text-rd-fg">{w.deliverableName}</h3>
@@ -384,7 +435,7 @@ export default function GenAiRoadmapView() {
                 <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
                   {paperCategories.map((c) => (
                     <Pill key={c} active={paperFilter === c} onClick={() => setPaperFilter(c)}>
-                      {c === "ALL" ? "All" : c}
+                      {c === "ALL" ? "All" : c === GUIDED ? "Guided only" : c}
                     </Pill>
                   ))}
                 </div>
@@ -398,9 +449,10 @@ export default function GenAiRoadmapView() {
                     <LinkRow
                       key={p.number}
                       href={p.url}
-                      eyebrow={`Paper ${pad(p.number)} · Week ${pad(p.weekNum)}${p.category ? ` · ${p.category}` : ""}`}
+                      eyebrow={`${p.guided ? "Guided reading" : "Optional"} · Week ${pad(p.weekNum)}${p.category ? ` · ${p.category}` : ""}`}
                       title={p.title}
                       desc={p.notes}
+                      note={p.guided ? p.readingGuide : undefined}
                       tag={p.venue}
                     />
                   ))}
@@ -422,12 +474,43 @@ export default function GenAiRoadmapView() {
         </motion.div>
       </AnimatePresence>
 
+      {/* ── Optional extensions ── */}
+      <div className="mt-24">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <div className="rd-mono text-[11px] text-rd-muted">Optional extensions</div>
+          <div className="rd-mono text-[10px] text-rd-faint">Not part of the core · links checked {GENAI_LINKS_CHECKED}</div>
+        </div>
+        <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-rd-muted">
+          Go deeper once the core milestone for that week works. Each one adds roughly a week.
+        </p>
+        <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {GENAI_EXTENSIONS.map((x, i) => (
+            <Reveal key={x.title} delay={(i % 3) * 0.05} className="h-full">
+              <article className="flex h-full flex-col rounded-[22px] border border-rd-line bg-rd-card p-6">
+                <div className="rd-mono text-[10px]" style={{ color: ACCENT }}>{x.when}</div>
+                <h3 className="mt-3 text-lg font-semibold leading-snug text-rd-fg">{x.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-rd-muted">{x.desc}</p>
+                <ul className="mt-auto space-y-1.5 pt-5">
+                  {x.links.map((l) => (
+                    <li key={l.url}>
+                      <a href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-rd-fg underline-offset-4 hover:underline">
+                        {l.title} <ArrowUpRight size={13} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+
       {/* ── Closing call to action ── */}
       <Reveal className="relative mt-24 overflow-hidden rounded-[26px] border border-rd-line bg-rd-card px-6 py-16 text-center sm:px-12 print:hidden">
         <ClosingWaves />
         <h3 className="rd-display relative text-[clamp(1.6rem,3vw,2.4rem)] font-medium text-rd-fg">Ready to build?</h3>
         <p className="relative mx-auto mt-3 max-w-lg text-[15px] leading-relaxed text-rd-muted">
-          Work through each week's build tasks, ship each week's project and read the papers as you go.
+          Check the Week 0 list, then grow your assistant one milestone at a time. Read the guided papers as you go.
         </p>
         <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
           <Magnetic>
@@ -552,7 +635,7 @@ function WeeklyTab({
       </blockquote>
 
       <div className="mt-14 border-b border-rd-line">
-        <Block label="Deliverable">
+        <Block label="Milestone" meta={`${week.weekNumber} of ${GENAI_ROADMAP_WEEKS.length}`}>
           <h3 className="text-xl font-semibold text-rd-fg">{week.deliverableName}</h3>
           <p className="mt-3 text-[15px] leading-relaxed text-rd-muted">
             <span className="font-semibold text-rd-fg/90">Done when: </span>
@@ -578,7 +661,7 @@ function WeeklyTab({
         >
           <ul className="-mx-3 space-y-0.5">
             {week.topics.map((t, i) => {
-              const key = `w${week.weekNumber}-topic-${i}`;
+              const key = `${KEY_PREFIX}w${week.weekNumber}-topic-${i}`;
               return (
                 <CheckItem key={key} checked={!!done[key]} onToggle={() => toggle(key)}>
                   {t}
@@ -591,7 +674,7 @@ function WeeklyTab({
         <Block label="Build" meta={`${week.buildTasks.length} tasks`}>
           <ul className="-mx-3 space-y-0.5">
             {week.buildTasks.map((t, i) => {
-              const key = `w${week.weekNumber}-build-${i}`;
+              const key = `${KEY_PREFIX}w${week.weekNumber}-build-${i}`;
               return (
                 <CheckItem key={key} checked={!!done[key]} onToggle={() => toggle(key)}>
                   {t}
@@ -601,19 +684,40 @@ function WeeklyTab({
           </ul>
         </Block>
 
-        <Block label="Resources" meta={`${week.resources.length} picks`}>
+        {week.extensions.length > 0 && (
+          <Block label="Go further" meta="Optional · not tracked">
+            <ul className="space-y-3">
+              {week.extensions.map((e, i) => (
+                <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-rd-muted">
+                  <span aria-hidden className="mt-[0.6em] h-1 w-1 shrink-0 rounded-full bg-rd-faint" />
+                  <span>{e}</span>
+                </li>
+              ))}
+            </ul>
+          </Block>
+        )}
+
+        <Block label="Resources" meta={`Study in this order · checked ${GENAI_LINKS_CHECKED}`}>
           <div className="divide-y divide-rd-line overflow-hidden rounded-[22px] border border-rd-line bg-rd-card">
-            {week.resources.map((r, i) => (
-              <LinkRow key={i} href={r.url} eyebrow={r.kind} title={r.title} desc={r.desc} />
+            {byRole(week.resources).map((r) => (
+              <LinkRow key={r.url + r.role} href={r.url} eyebrow={r.kind} title={r.title} desc={r.desc} note={r.assign ? `Focus: ${r.assign}` : undefined} tag={ROLE_LABEL[r.role]} />
             ))}
           </div>
         </Block>
 
         {week.papers.length > 0 && (
-          <Block label="Papers" meta={`${week.papers.length} to read`}>
+          <Block label="Papers" meta={`${week.papers.filter((p) => p.guided).length} guided · ${week.papers.filter((p) => !p.guided).length} optional`}>
             <div className="divide-y divide-rd-line overflow-hidden rounded-[22px] border border-rd-line bg-rd-card">
-              {week.papers.map((p) => (
-                <LinkRow key={p.number} href={p.url} eyebrow={`Paper ${pad(p.number)}${p.category ? ` · ${p.category}` : ""}`} title={p.title} desc={p.notes} tag={p.venue} />
+              {[...week.papers].sort((a, b) => Number(!!b.guided) - Number(!!a.guided)).map((p) => (
+                <LinkRow
+                  key={p.number}
+                  href={p.url}
+                  eyebrow={`${p.guided ? "Guided reading" : "Optional"}${p.category ? ` · ${p.category}` : ""}`}
+                  title={p.title}
+                  desc={p.notes}
+                  note={p.guided ? p.readingGuide : undefined}
+                  tag={p.venue}
+                />
               ))}
             </div>
           </Block>
