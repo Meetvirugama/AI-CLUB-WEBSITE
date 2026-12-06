@@ -60,7 +60,7 @@ function FeaturedBanner({ meta }: { meta: RoadmapMeta }) {
             <h2 className="rd-display mt-3 text-[clamp(2rem,4vw,3.4rem)] font-medium text-rd-fg">{meta.title}</h2>
             <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-rd-muted">{meta.description}</p>
             <div className="mt-6 flex flex-wrap gap-2">
-              {[`${GENAI_STATS.weeks} weeks`, `1 project · ${GENAI_STATS.milestones} milestones`, `${GENAI_STATS.guidedPapers} guided papers`].map(t => (
+              {[`${GENAI_STATS.weeks} weeks`, `1 project`, `${GENAI_STATS.sessions} short sessions`].map(t => (
                 <span key={t} className="rd-mono rounded-full border border-rd-line px-3 py-1.5 text-[10px] text-rd-muted">
                   {t}
                 </span>

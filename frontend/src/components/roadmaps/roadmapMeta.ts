@@ -132,6 +132,7 @@ export const GENAI_STATS = {
   papers: new Set(GENAI_ROADMAP_WEEKS.flatMap(w => w.papers.map(p => p.number))).size,
   guidedPapers: new Set(GENAI_ROADMAP_WEEKS.flatMap(w => w.papers.filter(p => p.guided).map(p => p.number))).size,
   extensions: GENAI_EXTENSIONS.length,
+  sessions: GENAI_ROADMAP_WEEKS.reduce((n, w) => n + w.sessions.length, 0),
 };
 
 export const pad2 = (n: number) => String(n).padStart(2, '0');

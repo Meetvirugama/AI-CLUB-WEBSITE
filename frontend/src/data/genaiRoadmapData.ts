@@ -1,25 +1,20 @@
 /**
  * GenAI + Agentic AI roadmap content.
  *
- * Design rules (keep these when editing):
- * - One application is built across all eight weeks; each week adds a milestone.
- * - `topics` and `buildTasks` are the required core (~10 hrs/week). Anything else goes in `extensions`.
- * - Every resource has a `role`, and at most one "lesson" and one "tutorial" per week.
- * - Only a handful of papers are `guided`; the rest are an optional reference library.
+ * How it's organised (keep this when editing):
+ * - One project is built across all eight weeks; each week adds one thing (`build`).
+ * - Each week is five sessions of roughly two hours. A session is a short, ordered to-do list
+ *   with the link to use and what the student should have at the end.
+ * - Plain language first. New jargon goes in `terms` with a one-line meaning.
+ * - Everything optional lives in `more` (extra links, ideas) and `papers` (only a few are `guided`).
  * - Re-check links when editing and update GENAI_LINKS_CHECKED.
  */
 
-export type ResourceRole = "lesson" | "tutorial" | "reference" | "optional";
-
-export interface RoadmapResource {
-  role: ResourceRole;
-  kind: string;
+export interface RoadmapLink {
   title: string;
   url: string;
-  desc: string;
-  /** What exactly to study, when not the whole thing. */
-  assign?: string;
-  isCampusX?: boolean;
+  /** Short hint shown next to the link, e.g. "video · 1 hr" or "read the retrieval part". */
+  hint?: string;
 }
 
 export interface RoadmapPaper {
@@ -29,15 +24,20 @@ export interface RoadmapPaper {
   notes: string;
   category?: string;
   venue?: string;
-  /** Part of the required reading. Others are optional references. */
+  /** Part of the week's reading. Others are optional references. */
   guided?: boolean;
   /** For guided papers: which parts to read and what to look for. */
   readingGuide?: string;
 }
 
-export interface RoadmapDay {
-  day: string;
-  task: string;
+export interface RoadmapSession {
+  title: string;
+  /** Rough hours. */
+  hours: number;
+  steps: string[];
+  links?: RoadmapLink[];
+  /** What you should have when the session is finished. */
+  result: string;
 }
 
 export interface GenAiWeek {
@@ -45,132 +45,124 @@ export interface GenAiWeek {
   weekNumber: number;
   stageNumber: number;
   stageName: string;
-  badge: string;
   title: string;
-  description: string;
-  deliverable: string;
-  deliverableName: string;
-  mission: string;
-  accentColor: string;
-  difficulty: "Beginner" | "Intermediate" | "Advanced" | "Capstone";
-  estHours: string;
-  techStack: string[];
-  topics: string[];
-  buildTasks: string[];
-  /** Optional depth. Not counted in progress. */
-  extensions: string[];
-  resources: RoadmapResource[];
+  /** One plain sentence: what this week is about. */
+  tagline: string;
+  level: "Beginner" | "Intermediate" | "Advanced";
+  build: { name: string; desc: string };
+  learn: string[];
+  terms: { term: string; meaning: string }[];
+  sessions: RoadmapSession[];
+  doneWhen: string[];
+  more: { links: RoadmapLink[]; ideas: string[] };
   papers: RoadmapPaper[];
-  definitionOfDone: string;
-  dayPlan: RoadmapDay[];
 }
 
 export interface RoadmapStage {
   number: number;
   title: string;
-  subtitle: string;
   weeks: number[];
-  color: string;
   description: string;
 }
 
 export interface Prerequisite {
   title: string;
   detail: string;
-  link?: { title: string; url: string };
+  link?: RoadmapLink;
 }
 
 export interface RoadmapExtension {
   title: string;
   when: string;
   desc: string;
-  links: { title: string; url: string }[];
+  links: RoadmapLink[];
 }
 
 export const GENAI_LINKS_CHECKED = "Dec 2026";
 
-export const GENAI_PROJECT = {
-  name: "Club Knowledge Assistant",
-  summary:
-    "You build one application for the whole roadmap: an assistant that answers questions about your club's documents, events and resources. Each week adds a milestone, from a basic chat app in Week 1 to a deployed, evaluated prototype in Week 8. Pick another domain if you like; just keep it to one project.",
+export const GENAI_ROADMAP_META = {
+  title: "GenAI + Agentic AI",
+  description:
+    "Build one AI assistant in eight weeks, from your first API call to a deployed app. Each week is five short sessions and one thing you build.",
+  projectName: "Club Knowledge Assistant",
+  projectDesc:
+    "An assistant that answers questions about your club's documents and events. You start it in Week 1 and add one piece every week. Prefer another topic? Pick any set of documents you care about, but keep it to one project.",
+  pacing: "About 10 hours a week, so roughly 80 hours in total. With the optional extras, plan 12–16 weeks.",
 };
-
-export const GENAI_PACING =
-  "The eight weeks cover the required core: about 75–90 hours, or roughly 10 hours a week. Doing the optional extensions as well takes 12–16 weeks.";
 
 export const GENAI_PREREQUISITES: Prerequisite[] = [
   {
     title: "Python basics",
-    detail: "Functions, classes, lists and dicts, exceptions, reading and writing files.",
+    detail: "Functions, lists and dicts, classes, try/except, reading files.",
     link: { title: "The Python Tutorial", url: "https://docs.python.org/3/tutorial/" },
   },
   {
-    title: "Environments and packages",
-    detail: "Create a virtual environment, install packages and pin their versions in a requirements file.",
+    title: "Virtual environments",
+    detail: "Create one, install packages, save them in requirements.txt.",
     link: { title: "Python venv docs", url: "https://docs.python.org/3/library/venv.html" },
   },
   {
-    title: "HTTP APIs and JSON",
-    detail: "Send a request, check the status code, parse a JSON response and handle errors.",
+    title: "APIs and JSON",
+    detail: "Send a request, check the status code, read the JSON that comes back.",
   },
   {
     title: "Git and GitHub",
-    detail: "Clone, commit, branch and push. Keep API keys out of the repo with a .env file and .gitignore.",
+    detail: "Clone, commit and push. Keep secrets out with .env and .gitignore.",
     link: { title: "GitHub Hello World", url: "https://docs.github.com/en/get-started/start-your-journey/hello-world" },
   },
   {
     title: "Terminal and debugging",
-    detail: "Run scripts, set environment variables, read a stack trace and step through code.",
+    detail: "Run scripts, set environment variables, read an error message.",
     link: { title: "The Missing Semester (MIT)", url: "https://missing.csail.mit.edu/" },
   },
   {
-    title: "Model access",
-    detail: "An API key for one LLM provider with a spending limit, or a local model through Ollama.",
+    title: "Access to a model",
+    detail: "An API key from one provider (set a spending limit), or a free local model via Ollama.",
     link: { title: "Ollama", url: "https://ollama.com/" },
   },
 ];
 
 export const GENAI_READINESS_CHECK =
-  "Ready check: write a Python script that calls a public JSON API, handles a failed request, and push it to GitHub. If that takes more than an hour, spend a Week 0 on the list above first.";
+  "Quick test: write a Python script that calls a public JSON API, handles a failed request, and push it to GitHub. Done in under an hour? You're ready. If not, spend a week on the list above first.";
 
 export const GENAI_EXTENSIONS: RoadmapExtension[] = [
   {
-    title: "Transformer internals",
+    title: "How Transformers work inside",
     when: "After Week 1",
-    desc: "Self-attention, Q/K/V matrices and multi-head attention, with the original paper's diagrams.",
+    desc: "Self-attention and Q/K/V, explained with pictures, then the original paper's diagrams.",
     links: [
       { title: "The Illustrated Transformer", url: "https://jalammar.github.io/illustrated-transformer/" },
       { title: "Attention Is All You Need", url: "https://arxiv.org/abs/1706.03762" },
     ],
   },
   {
-    title: "Local and open-weight models",
+    title: "Run models on your own laptop",
     when: "After Week 1",
-    desc: "Run a model on your own machine and compare it with a hosted API on quality, latency, privacy and hardware cost.",
+    desc: "Compare a local open model with your hosted one on quality, speed and privacy.",
     links: [{ title: "Ollama", url: "https://ollama.com/" }],
   },
   {
-    title: "Advanced RAG",
+    title: "Advanced search tricks",
     when: "After Week 4",
-    desc: "HyDE, multi-query expansion, parent–child chunking, Corrective RAG and Self-RAG. Measure each on your Week 4 benchmark before keeping it.",
+    desc: "HyDE, multi-query, parent–child chunks, Corrective RAG, Self-RAG. Keep one only if your Week 4 scorecard improves.",
     links: [
       { title: "Advanced RAG course (video)", url: "https://www.youtube.com/watch?v=_kpxLkH5vY0" },
-      { title: "Qdrant: how to benchmark vector search", url: "https://qdrant.tech/benchmarks/benchmarks-intro/" },
+      { title: "How to benchmark vector search", url: "https://qdrant.tech/benchmarks/benchmarks-intro/" },
     ],
   },
   {
     title: "Model Context Protocol (MCP)",
     when: "After Week 5",
-    desc: "Expose your tools as an MCP server. Transports: stdio for local servers and Streamable HTTP for remote ones; legacy HTTP+SSE only for older clients.",
+    desc: "Share your tools through a standard protocol. Use stdio locally and Streamable HTTP remotely (old HTTP+SSE only for older clients).",
     links: [
       { title: "What is MCP?", url: "https://modelcontextprotocol.io/docs/getting-started/intro" },
-      { title: "MCP transports spec", url: "https://modelcontextprotocol.io/specification/2025-06-18/basic/transports" },
+      { title: "MCP transports", url: "https://modelcontextprotocol.io/specification/2025-06-18/basic/transports" },
     ],
   },
   {
-    title: "Multi-agent systems",
+    title: "Multiple agents working together",
     when: "After Week 7",
-    desc: "Supervisor–worker and handoff patterns. Only worth it once a single agent is reliable; compare both on quality, latency and cost.",
+    desc: "A supervisor with specialist helpers. Worth it only if it beats your single agent on quality for the extra time and cost.",
     links: [
       { title: "LangChain multi-agent guide", url: "https://docs.langchain.com/oss/python/langchain/multi-agent" },
       { title: "LangGraph workflows and agents", url: "https://docs.langchain.com/oss/python/langgraph/workflows-agents" },
@@ -179,247 +171,234 @@ export const GENAI_EXTENSIONS: RoadmapExtension[] = [
   {
     title: "Fine-tuning",
     when: "After Week 8",
-    desc: "Supervised fine-tuning of a small model. Compare it with prompting + RAG on your task; fine-tuning adapts behaviour and format, not changing facts.",
-    links: [{ title: "Hugging Face LLM Course: Supervised Fine-Tuning", url: "https://huggingface.co/learn/llm-course/chapter11/1" }],
+    desc: "Train a small model on examples. Good for style and format; not a reliable way to keep facts up to date (that's what search is for).",
+    links: [{ title: "Hugging Face: Supervised Fine-Tuning", url: "https://huggingface.co/learn/llm-course/chapter11/1" }],
   },
   {
-    title: "Image, audio and multimodal generation",
+    title: "Images, audio and more",
     when: "Any time",
-    desc: "This roadmap focuses on LLM applications. For the wider GenAI field, start with diffusion models.",
+    desc: "This roadmap is about text models. For the wider GenAI world, start with image generation.",
     links: [{ title: "Hugging Face Diffusion Models Course", url: "https://huggingface.co/learn/diffusion-course/unit0/1" }],
   },
 ];
 
 export const GENAI_ROADMAP_STAGES: RoadmapStage[] = [
-  {
-    number: 1,
-    title: "Foundations",
-    subtitle: "Weeks 1 & 2",
-    weeks: [1, 2],
-    color: "#22e0ff",
-    description: "Set up, learn how LLMs generate text, control them with prompts and schemas, and start measuring results.",
-  },
-  {
-    number: 2,
-    title: "Retrieval & Grounding",
-    subtitle: "Weeks 3 & 4",
-    weeks: [3, 4],
-    color: "#3ef07a",
-    description: "Answer from your own documents with citations, keep the index up to date, and measure what retrieval changes actually help.",
-  },
-  {
-    number: 3,
-    title: "Tools & a Single Agent",
-    subtitle: "Weeks 5 & 6",
-    weeks: [5, 6],
-    color: "#ff9a2e",
-    description: "Give the assistant validated, permissioned tools, then turn it into a bounded, stateful agent you can trace.",
-  },
-  {
-    number: 4,
-    title: "Reliability & Shipping",
-    subtitle: "Weeks 7 & 8",
-    weeks: [7, 8],
-    color: "#9a6bff",
-    description: "Manage context, recover from failures, test security, then deploy an evaluated prototype and document its limits.",
-  },
+  { number: 1, title: "Basics", weeks: [1, 2], description: "Talk to a model and get reliable answers." },
+  { number: 2, title: "Your documents", weeks: [3, 4], description: "Answer from your own files, then make search better." },
+  { number: 3, title: "Tools & agents", weeks: [5, 6], description: "Let the AI use tools, then act on its own, safely." },
+  { number: 4, title: "Ship it", weeks: [7, 8], description: "Make it reliable and safe, then put it online." },
 ];
-
-export const GENAI_ROADMAP_META = {
-  title: "GenAI + Agentic AI",
-  subtitle: "8-Week Core Roadmap",
-  tagline: "Build one LLM application, from first API call to a deployed, evaluated prototype",
-  description:
-    "A beginner-friendly, build-first path through LLM application and agent engineering: prompting, structured outputs, RAG, tool calling, a stateful agent, security and evaluation. You grow one project all the way through, with optional extensions when you want more depth.",
-  duration: "8 Weeks",
-};
 
 export const GENAI_ROADMAP_WEEKS: GenAiWeek[] = [
   {
     id: "week1",
     weekNumber: 1,
     stageNumber: 1,
-    stageName: "Foundations",
-    badge: "Week 01 · AI Awakening",
-    title: "Setup & the LLM Mental Model",
-    description: "Set up your project and learn enough about how LLMs work to use them well: tokens, context windows and sampling.",
-    deliverable: "Milestone 1: Basic chat app",
-    deliverableName: "Basic Chat App",
-    mission: "Get a working multi-turn chat app on your machine and be able to explain, in plain words, what happens between your prompt and the model's reply.",
-    accentColor: "#22e0ff",
-    difficulty: "Beginner",
-    estHours: "8–10 hrs",
-    techStack: ["Python", "OpenAI / Anthropic SDK", "python-dotenv", "Streamlit / Gradio"],
-    topics: [
-      "Where LLMs fit: AI → machine learning → deep learning → generative AI (text, image, audio, multimodal) → LLMs. This roadmap focuses on LLM applications and agents.",
-      "Tokens, context windows and token budgets: why limits and costs are counted in tokens.",
-      "How generation works at a high level: the model scores possible next tokens and picks one at a time.",
-      "Sampling controls: temperature, top-p, max tokens and stop sequences. Which controls exist varies by model and provider.",
-      "Base vs instruction-tuned models, why models hallucinate, and the latency and cost trade-offs between models.",
-      "Choosing a model: hosted APIs vs local/open-weight models, compared on quality, cost, latency, privacy, hardware and tool support.",
+    stageName: "Basics",
+    title: "Talk to an LLM",
+    tagline: "Set up your project and build a chat app that talks to a language model.",
+    level: "Beginner",
+    build: { name: "A chat app", desc: "A chat in your terminal or browser that remembers the conversation and doesn't crash when the API fails." },
+    learn: [
+      "What an LLM actually does: predicts the next piece of text, one piece at a time.",
+      "Why everything is counted in tokens, and what the context window limits.",
+      "What temperature changes, and why answers differ between runs.",
+      "How to pick a model: hosted vs local, quality vs cost vs speed.",
     ],
-    buildTasks: [
-      "Set up the project repo: virtual environment, pinned dependencies, API key in a .env file kept out of Git, and a README with run steps.",
-      "Build a multi-turn chat app (terminal, Streamlit or Gradio) with a configurable system prompt and conversation history.",
-      "Log tokens and latency per turn; handle empty input, timeouts, rate limits and API errors without crashing.",
-      "Run the same five prompts at two temperatures and write down what changed.",
+    terms: [
+      { term: "Token", meaning: "A chunk of text (often part of a word). Models read, write and charge in tokens." },
+      { term: "Context window", meaning: "How many tokens the model can see at once: your prompt plus the chat so far." },
+      { term: "Temperature", meaning: "Randomness. Low = predictable answers, high = more varied ones." },
+      { term: "System prompt", meaning: "Hidden instructions that set how the model behaves for the whole chat." },
     ],
-    extensions: [
-      "Transformer internals: self-attention and Q/K/V with The Illustrated Transformer, then the diagrams in Attention Is All You Need.",
-      "Run a small open-weight model locally with Ollama and compare it with your hosted model on the same five prompts.",
+    sessions: [
+      {
+        title: "Set up your project",
+        hours: 1.5,
+        steps: [
+          "Create a GitHub repo and a Python virtual environment.",
+          "Install your provider's SDK and python-dotenv.",
+          "Put your API key in a .env file and add .env to .gitignore.",
+        ],
+        links: [
+          { title: "Python venv", url: "https://docs.python.org/3/library/venv.html" },
+          { title: "GitHub Hello World", url: "https://docs.github.com/en/get-started/start-your-journey/hello-world" },
+        ],
+        result: "A repo that runs, with your key safely out of Git.",
+      },
+      {
+        title: "Understand how LLMs work",
+        hours: 1.5,
+        steps: [
+          "Watch Karpathy's intro talk.",
+          "Write five lines of notes in your own words: what is a token, how is a reply generated, why do models make things up?",
+        ],
+        links: [{ title: "Intro to Large Language Models", url: "https://www.youtube.com/watch?v=zjkBMFhNj_g", hint: "video · 1 hr" }],
+        result: "A simple mental model you can explain to a friend.",
+      },
+      {
+        title: "Make your first API calls",
+        hours: 2,
+        steps: [
+          "Follow the text generation guide and send one message.",
+          "Print the reply and the token usage.",
+          "Change the system prompt three times and see how the answers change.",
+        ],
+        links: [{ title: "OpenAI text generation guide", url: "https://developers.openai.com/api/docs/guides/text", hint: "or your provider's quickstart" }],
+        result: "A script that sends a prompt and prints the answer and token count.",
+      },
+      {
+        title: "Build the chat loop",
+        hours: 2,
+        steps: [
+          "Keep a list of messages and add each user and assistant turn to it.",
+          "Send the whole list every time, so the model remembers.",
+          "Add a quit command. Optional: a simple Streamlit or Gradio UI.",
+        ],
+        result: "A chat that remembers what you said earlier.",
+      },
+      {
+        title: "Make it sturdy and experiment",
+        hours: 2,
+        steps: [
+          "Wrap API calls in try/except for timeouts, rate limits and errors.",
+          "Show tokens used and response time after each reply.",
+          "Run the same five prompts at temperature 0 and 1; write what changed in your README.",
+        ],
+        result: "A chat app that fails politely, plus a short README.",
+      },
     ],
-    resources: [
-      {
-        role: "lesson",
-        kind: "Video · Andrej Karpathy · ~1 hr",
-        title: "Intro to Large Language Models",
-        url: "https://www.youtube.com/watch?v=zjkBMFhNj_g",
-        desc: "A clear mental model of what LLMs are, how they are trained and how they generate text.",
-        assign: "Watch the whole talk. The security section at the end returns in Week 7.",
-      },
-      {
-        role: "tutorial",
-        kind: "Official docs · OpenAI",
-        title: "Text generation guide",
-        url: "https://developers.openai.com/api/docs/guides/text",
-        desc: "Making your first requests and handling responses. Using another provider? Follow its equivalent quickstart.",
-        assign: "Basic requests, instructions and multi-turn conversations.",
-      },
-      {
-        role: "reference",
-        kind: "Course · Hugging Face",
-        title: "LLM Course, Chapter 1: Transformer models",
-        url: "https://huggingface.co/learn/llm-course/chapter1/1",
-        desc: "Conceptual reference for what Transformers are and how LLMs fit into NLP.",
-      },
-      {
-        role: "optional",
-        kind: "Visual explainer · Jay Alammar",
-        title: "The Illustrated Transformer",
-        url: "https://jalammar.github.io/illustrated-transformer/",
-        desc: "Visual walkthrough of self-attention. It explains the original encoder–decoder Transformer; GPT-style LLMs use only the decoder part.",
-      },
-      {
-        role: "optional",
-        kind: "Video · CampusX · Orientation",
-        title: "GenAI Roadmap for Beginners",
-        url: "https://www.youtube.com/watch?v=pSVk-5WemQ0",
-        desc: "A tour of the wider GenAI landscape, useful for orientation.",
-        isCampusX: true,
-      },
+    doneWhen: [
+      "Someone else can run your app by following your README.",
+      "The chat remembers earlier messages.",
+      "A failed API call shows a message instead of crashing.",
+      "You can explain tokens, context window and temperature in plain words.",
     ],
+    more: {
+      links: [
+        { title: "The Illustrated Transformer", url: "https://jalammar.github.io/illustrated-transformer/", hint: "pictures of how attention works" },
+        { title: "Hugging Face LLM Course, Chapter 1", url: "https://huggingface.co/learn/llm-course/chapter1/1" },
+        { title: "CampusX: GenAI Roadmap for Beginners", url: "https://www.youtube.com/watch?v=pSVk-5WemQ0", hint: "video · orientation" },
+      ],
+      ideas: ["Run a local model with Ollama and compare it with your hosted model on the same five prompts."],
+    },
     papers: [
       {
         number: 1,
         title: "Attention Is All You Need",
         url: "https://arxiv.org/abs/1706.03762",
-        notes: "The paper that introduced the Transformer architecture.",
+        notes: "The paper that introduced the Transformer.",
         category: "Foundations",
         venue: "NeurIPS 2017",
         guided: true,
-        readingGuide: "Read the abstract and introduction, and study Figure 1 and Figure 2. Skip the maths and training details. Can you say what attention lets each token do?",
+        readingGuide: "Read only the abstract, introduction and Figures 1–2. Skip the maths. Question: what does attention let each word do?",
       },
       {
         number: 2,
         title: "Language Models are Few-Shot Learners (GPT-3)",
         url: "https://arxiv.org/abs/2005.14165",
-        notes: "Shows large models learning tasks from examples in the prompt, without retraining.",
+        notes: "Large models can learn a task from examples in the prompt.",
         category: "Foundations",
         venue: "NeurIPS 2020",
       },
-    ],
-    definitionOfDone:
-      "Your chat app runs from a fresh clone using only the README, keeps conversation history, logs tokens and latency per turn, and fails gracefully on API errors. You can explain tokens, context windows and temperature in your own words.",
-    dayPlan: [
-      { day: "Day 1", task: "Week 0 check, repo and environment setup" },
-      { day: "Day 2", task: "Karpathy's intro talk, notes in your own words" },
-      { day: "Day 3", task: "First API calls, keys and error handling" },
-      { day: "Day 4", task: "Multi-turn chat with system prompt and history" },
-      { day: "Day 5", task: "Token and latency logging" },
-      { day: "Day 6", task: "Temperature experiments, model comparison notes" },
-      { day: "Day 7", task: "README, cleanup, review with a peer" },
     ],
   },
   {
     id: "week2",
     weekNumber: 2,
     stageNumber: 1,
-    stageName: "Foundations",
-    badge: "Week 02 · Prompt Battle",
-    title: "Prompting, Structured Outputs & Evaluation Basics",
-    description: "Control the model with clear instructions and schemas, decide when an LLM is even the right tool, and measure prompt changes instead of guessing.",
-    deliverable: "Milestone 2: Validated extraction",
-    deliverableName: "Validated Extraction Feature",
-    mission: "Add a feature that turns messy text (for example club announcements) into validated records, and show with a small test set whether your second prompt beats your first.",
-    accentColor: "#3d6bff",
-    difficulty: "Beginner",
-    estHours: "9–11 hrs",
-    techStack: ["Python", "Pydantic v2", "OpenAI / Anthropic SDK", "pytest"],
-    topics: [
-      "Prompt anatomy: role, context, instructions, constraints, examples, delimiters and output format.",
-      "Zero-shot vs few-shot prompting, and when asking for step-by-step reasoning helps.",
-      "System vs user instructions, and versioning prompts like code.",
-      "Structured outputs with JSON Schema and Pydantic: validation, retries and fallbacks. Schema-valid JSON is not the same as a correct answer.",
-      "Choosing the simplest architecture: a plain function, one LLM call, retrieval, a fixed workflow or an agent, and what evidence justifies each step up.",
-      "Prompting vs RAG vs fine-tuning: prompts and RAG change what the model sees; fine-tuning mainly adapts behaviour and format and is not a dependable way to keep facts current.",
-      "Evaluation basics: a small labelled test set, development vs held-out examples, and checking failures as well as successes.",
+    stageName: "Basics",
+    title: "Get reliable answers",
+    tagline: "Write clear prompts, get structured data back, and measure whether your changes help.",
+    level: "Beginner",
+    build: { name: "A text-to-data extractor", desc: "Paste a messy club announcement, get back clean, validated data: title, date, venue, organiser." },
+    learn: [
+      "How to write a clear prompt: role, instructions, examples and output format.",
+      "How to get JSON back and check it with Pydantic.",
+      "How to test prompts with a small set of examples instead of guessing.",
+      "When you don't need an LLM at all, and when search (RAG) or fine-tuning fits better.",
     ],
-    buildTasks: [
-      "Separate model settings, prompts and application logic in your code.",
-      "Build the extraction feature: text in, Pydantic-validated record out, with a retry when validation fails.",
-      "Write a short decision note: for three features you might add, would a function, one LLM call, RAG, a workflow or an agent fit best, and why?",
-      "Build a 20-example test set (15 development, 5 held out). Set one target before you start, e.g. 90% of fields correct, then compare Prompt v1 and v2 on the held-out set.",
+    terms: [
+      { term: "Few-shot prompt", meaning: "A prompt that includes a few worked examples of what you want." },
+      { term: "Structured output", meaning: "Asking the model to answer in an exact JSON shape." },
+      { term: "Pydantic", meaning: "A Python library that checks data has the right fields and types." },
+      { term: "Test set", meaning: "Examples with known correct answers, used to score your prompt." },
     ],
-    extensions: [
-      "Async batch calls with asyncio to process many inputs at once.",
-      "Stream responses token by token in your chat UI.",
-      "Self-consistency: sample several answers and take a majority vote, then measure whether it helps.",
+    sessions: [
+      {
+        title: "Learn prompt basics",
+        hours: 1.5,
+        steps: [
+          "Read the prompt engineering guide.",
+          "Take one vague prompt and rewrite it three ways: add a role, add examples, add an output format.",
+          "Compare the answers.",
+        ],
+        links: [{ title: "Prompt engineering guide", url: "https://developers.openai.com/api/docs/guides/prompt-engineering" }],
+        result: "A before/after example of a prompt you improved.",
+      },
+      {
+        title: "Get JSON back",
+        hours: 2,
+        steps: [
+          "Define a Pydantic model, e.g. Event(title, date, venue, organiser).",
+          "Use structured outputs to fill it from an announcement.",
+        ],
+        links: [
+          { title: "Structured Outputs guide", url: "https://developers.openai.com/api/docs/guides/structured-outputs" },
+          { title: "Pydantic: get started", url: "https://pydantic.dev/docs/validation/latest/get-started/" },
+        ],
+        result: "Announcement in, validated Event object out.",
+      },
+      {
+        title: "Handle bad output",
+        hours: 1.5,
+        steps: [
+          "Catch validation errors.",
+          "Retry once, sending the error back to the model.",
+          "If it still fails, return a clear failure message.",
+          "Remember: valid JSON can still contain wrong values. That's why you test.",
+        ],
+        result: "An extractor that recovers from bad output instead of crashing.",
+      },
+      {
+        title: "Build a test set",
+        hours: 2,
+        steps: [
+          "Collect 20 real announcements and write the correct answers by hand.",
+          "Keep 15 for practice. Hide 5 for the final test.",
+          "Write a script that counts how many fields are correct.",
+        ],
+        result: "A scoring script and 20 labelled examples.",
+      },
+      {
+        title: "Improve and measure",
+        hours: 2,
+        steps: [
+          "Score prompt v1, then improve it to v2 using only the 15 practice examples.",
+          "Run both on the 5 hidden examples once, and write down which fields still fail.",
+          "Write a short note: for three future features, would plain code, one LLM call, search or an agent fit best?",
+        ],
+        result: "A v1 vs v2 score and a list of what still fails.",
+      },
     ],
-    resources: [
-      {
-        role: "lesson",
-        kind: "Official guide · OpenAI",
-        title: "Prompt engineering guide",
-        url: "https://developers.openai.com/api/docs/guides/prompt-engineering",
-        desc: "Clear instructions, delimiters, examples and output constraints. The ideas apply to any provider.",
-      },
-      {
-        role: "tutorial",
-        kind: "Official guide · OpenAI",
-        title: "Structured Outputs",
-        url: "https://developers.openai.com/api/docs/guides/structured-outputs",
-        desc: "Getting schema-conforming JSON back from the model. Structured outputs shape the answer; function calling (Week 5) asks your app to act.",
-      },
-      {
-        role: "reference",
-        kind: "Documentation",
-        title: "Pydantic: Get started",
-        url: "https://pydantic.dev/docs/validation/latest/get-started/",
-        desc: "Models, validation errors and JSON Schema generation.",
-        assign: "Models, fields and handling validation errors.",
-      },
-      {
-        role: "optional",
-        kind: "Video · Corey Schafer",
-        title: "AsyncIO in Python: Complete Guide",
-        url: "https://www.youtube.com/watch?v=oAkLSJNr5zY",
-        desc: "Async/await for running many API calls concurrently. Useful once basic calls work.",
-      },
-      {
-        role: "optional",
-        kind: "Video · CampusX",
-        title: "Generative AI using LangChain: Course Introduction",
-        url: "https://www.youtube.com/watch?v=_3ezSpJw2E8",
-        desc: "Overview of where frameworks like LangChain fit. Orientation only.",
-        isCampusX: true,
-      },
+    doneWhen: [
+      "The extractor returns validated data and retries on errors.",
+      "You have scores for v1 and v2 on the hidden examples.",
+      "Your README lists what still fails. (20 examples is practice, not proof.)",
     ],
+    more: {
+      links: [
+        { title: "Corey Schafer: AsyncIO in Python", url: "https://www.youtube.com/watch?v=oAkLSJNr5zY", hint: "run many calls at once" },
+        { title: "CampusX: Generative AI using LangChain", url: "https://www.youtube.com/watch?v=_3ezSpJw2E8", hint: "orientation" },
+      ],
+      ideas: ["Stream replies word by word in your chat app.", "Process a batch of announcements at once with asyncio."],
+    },
     papers: [
       {
         number: 3,
         title: "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
         url: "https://arxiv.org/abs/2201.11903",
-        notes: "Shows that asking for intermediate reasoning steps improves multi-step problems.",
+        notes: "Asking for step-by-step reasoning improves multi-step problems.",
         category: "Prompting",
         venue: "NeurIPS 2022",
       },
@@ -427,215 +406,218 @@ export const GENAI_ROADMAP_WEEKS: GenAiWeek[] = [
         number: 4,
         title: "Self-Consistency Improves Chain of Thought Reasoning",
         url: "https://arxiv.org/abs/2203.11171",
-        notes: "Samples several reasoning paths and takes a majority vote.",
+        notes: "Sample several answers and take the most common one.",
         category: "Prompting",
         venue: "ICLR 2023",
       },
-    ],
-    definitionOfDone:
-      "The extraction feature returns schema-valid records and retries on validation errors. You report v1 vs v2 against the target you set, on the held-out examples, and list the fields that still fail. Twenty examples is a learning exercise, not proof of reliability.",
-    dayPlan: [
-      { day: "Day 1", task: "Prompt anatomy and zero-shot vs few-shot tests" },
-      { day: "Day 2", task: "Pydantic schema for the extraction feature" },
-      { day: "Day 3", task: "Structured outputs, validation retries" },
-      { day: "Day 4", task: "Architecture decision note" },
-      { day: "Day 5", task: "Label 20 examples, split dev / held-out" },
-      { day: "Day 6", task: "Prompt v1 vs v2 on the dev set" },
-      { day: "Day 7", task: "Held-out results and failure notes" },
     ],
   },
   {
     id: "week3",
     weekNumber: 3,
     stageNumber: 2,
-    stageName: "Retrieval & Grounding",
-    badge: "Week 03 · Talk to Your Data",
-    title: "RAG Fundamentals: Document Q&A with Citations",
-    description: "Let the assistant answer from your own documents, cite where each answer came from, and keep the index correct as documents change.",
-    deliverable: "Milestone 3: Cited document Q&A",
-    deliverableName: "Document Q&A with Citations",
-    mission: "Build retrieval yourself in plain Python with one vector store, so you understand every step before reaching for a framework.",
-    accentColor: "#3ef07a",
-    difficulty: "Intermediate",
-    estHours: "10–12 hrs",
-    techStack: ["Python", "Qdrant or pgvector", "Sentence-Transformers", "pypdf"],
-    topics: [
-      "The RAG pipeline: parse → clean → chunk → embed → index → retrieve → put evidence in the prompt → generate a cited answer.",
-      "Parsing documents: PDF text extraction, layout problems, and metadata such as title, page and section.",
-      "Chunking: fixed-size, recursive and sentence-based splitting; chunk size and overlap trade-offs.",
-      "Embeddings and similarity: cosine similarity, normalisation and choosing an embedding model.",
-      "Vector stores: HNSW indexes, metadata filters and collections. You need one: Qdrant or pgvector.",
-      "Document lifecycle: updates, deletions, duplicate detection, source versions and re-indexing.",
-      "Access filtering: in a shared app, users should only retrieve documents they are allowed to read.",
-      "Grounded prompts: cite sources, and say the answer isn't in the documents instead of guessing.",
+    stageName: "Your documents",
+    title: "Answer from your documents",
+    tagline: "Let your assistant search your files and answer with sources instead of guessing.",
+    level: "Intermediate",
+    build: { name: "Document Q&A with sources", desc: "Ask a question about your club's documents and get an answer that names the document and page it came from." },
+    learn: [
+      "What RAG is: search your documents first, then let the model answer from what it found.",
+      "How to split documents into chunks, and why the chunk size matters.",
+      "What embeddings are and how similarity search finds related text.",
+      "How to keep answers correct when documents change, and private documents private.",
     ],
-    buildTasks: [
-      "Ingest a small corpus (club docs, handbooks, PDFs) with document, page and chunk-ID metadata.",
-      "Implement retrieve → insert evidence into the prompt → generate a cited answer, in plain Python, with one vector store.",
-      "Support re-ingesting a changed document (replacing its old chunks) and deleting one; add a visibility field and filter on it.",
-      "Test 20 questions: 10 answerable, 5 ambiguous, 5 not in the corpus. Measure time to first token and full-answer latency (p50/p95), stating model, hardware and corpus size.",
+    terms: [
+      { term: "RAG", meaning: "Retrieval-Augmented Generation: find relevant text, then answer using it." },
+      { term: "Chunk", meaning: "A small piece of a document (a few paragraphs) that gets searched." },
+      { term: "Embedding", meaning: "A list of numbers representing meaning. Similar texts get similar numbers." },
+      { term: "Vector database", meaning: "A database that finds the embeddings closest to your question." },
     ],
-    extensions: [
-      "Implement the same retrieval in the other vector store and compare recall and latency.",
-      "Try semantic chunking and measure whether it changes answers on your 20 questions.",
-      "Rebuild the pipeline with a framework (LangChain or LlamaIndex) and compare what it hides from you.",
-    ],
-    resources: [
+    sessions: [
       {
-        role: "lesson",
-        kind: "Video · James Briggs",
-        title: "Intro to Sentence Embeddings with Transformers",
-        url: "https://www.youtube.com/watch?v=WS1uVMGhlWQ",
-        desc: "What embeddings are and why semantic search differs from keyword matching.",
+        title: "Understand RAG",
+        hours: 1.5,
+        steps: [
+          "Watch the embeddings video.",
+          "Read the RAG paper using the reading guide below.",
+          "Draw the pipeline on paper: load → split → embed → store → search → answer.",
+        ],
+        links: [{ title: "Intro to Sentence Embeddings", url: "https://www.youtube.com/watch?v=WS1uVMGhlWQ", hint: "video" }],
+        result: "A sketch of the pipeline you're about to build.",
       },
       {
-        role: "tutorial",
-        kind: "Docs · Sentence Transformers",
-        title: "Retrieve & Re-Rank",
-        url: "https://sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html",
-        desc: "Embedding-based retrieval with working code. Reranking is next week.",
-        assign: "This week: the retrieval (bi-encoder) part.",
+        title: "Load and split documents",
+        hours: 2,
+        steps: [
+          "Collect 5–10 club PDFs or docs.",
+          "Extract the text (pypdf works for most PDFs).",
+          "Split into chunks of a few paragraphs, with a little overlap.",
+          "Save the document title, page and a chunk ID with each chunk.",
+        ],
+        result: "A list of chunks, each knowing where it came from.",
       },
       {
-        role: "reference",
-        kind: "Official docs · pick one",
-        title: "Qdrant quickstart",
-        url: "https://qdrant.tech/documentation/quickstart/",
-        desc: "Collections, inserting points with payloads, and filtered search.",
+        title: "Embed and store",
+        hours: 2,
+        steps: [
+          "Turn each chunk into an embedding with sentence-transformers.",
+          "Store them in one vector database: Qdrant or pgvector (pick one).",
+          "Ask a question and print the top 5 matching chunks.",
+        ],
+        links: [
+          { title: "Sentence Transformers: Retrieve & Re-Rank", url: "https://sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html", hint: "the retrieve part" },
+          { title: "Qdrant quickstart", url: "https://qdrant.tech/documentation/quickstart/" },
+          { title: "pgvector", url: "https://github.com/pgvector/pgvector" },
+        ],
+        result: "Search that finds the right chunks for a question.",
       },
       {
-        role: "reference",
-        kind: "Official docs · pick one",
-        title: "pgvector",
-        url: "https://github.com/pgvector/pgvector",
-        desc: "Vector columns, HNSW indexes and similarity queries in Postgres.",
+        title: "Answer with sources",
+        hours: 2,
+        steps: [
+          "Put the top chunks into the prompt.",
+          "Tell the model to answer only from them and cite document + page.",
+          "If the answer isn't there, it should say so instead of guessing.",
+        ],
+        result: "Answers with citations, and honest \"not in the documents\" replies.",
       },
       {
-        role: "optional",
-        kind: "Video · CampusX",
-        title: "Text Splitters in LangChain",
-        url: "https://www.youtube.com/watch?v=SEWS9P4ODmc",
-        desc: "Character, recursive and token splitting compared. Check the code against your installed LangChain version.",
-        isCampusX: true,
-      },
-      {
-        role: "optional",
-        kind: "Official tutorial · LangChain · Later",
-        title: "RAG with Deep Agents",
-        url: "https://docs.langchain.com/oss/python/langchain/rag",
-        desc: "Uses subagents and extra abstractions. Read it after you have built the basic pipeline yourself.",
+        title: "Keep it correct, then test",
+        hours: 2,
+        steps: [
+          "Re-adding a changed document should replace its old chunks; deleting should remove them.",
+          "Add a visibility field so members-only documents aren't shown to everyone.",
+          "Test 20 questions: 10 answerable, 5 unclear, 5 not in your documents. Note how long answers take.",
+        ],
+        result: "A test log with 20 questions and response times.",
       },
     ],
+    doneWhen: [
+      "Answers name the document and page.",
+      "It says \"not in the documents\" instead of guessing.",
+      "Updating or deleting a document changes the answers.",
+      "You've written down response times and the setup you measured on.",
+    ],
+    more: {
+      links: [
+        { title: "CampusX: Text Splitters in LangChain", url: "https://www.youtube.com/watch?v=SEWS9P4ODmc", hint: "chunking strategies" },
+        { title: "LangChain: RAG with Deep Agents", url: "https://docs.langchain.com/oss/python/langchain/rag", hint: "read after you've built it yourself" },
+      ],
+      ideas: ["Build the same search in the other vector database and compare.", "Rebuild it with LangChain or LlamaIndex and see what they hide from you."],
+    },
     papers: [
       {
         number: 5,
         title: "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
         url: "https://arxiv.org/abs/2005.11401",
-        notes: "The paper that named RAG: combining a model with a searchable document index.",
+        notes: "The paper that named RAG.",
         category: "RAG",
         venue: "NeurIPS 2020",
         guided: true,
-        readingGuide: "Read the abstract, introduction and Figure 1. Skip the training details. What problem does retrieval solve that a bigger model doesn't?",
+        readingGuide: "Read the abstract, introduction and Figure 1. Skip training details. Question: what can search fix that a bigger model can't?",
       },
       {
         number: 6,
         title: "Dense Passage Retrieval for Open-Domain Question Answering (DPR)",
         url: "https://aclanthology.org/2020.emnlp-main.550/",
-        notes: "Shows dual-encoder dense retrieval beating BM25 on several QA benchmarks.",
+        notes: "Embedding search beating keyword search on QA benchmarks.",
         category: "Retrieval",
         venue: "EMNLP 2020",
       },
-    ],
-    definitionOfDone:
-      "Answers cite document and page, the app declines questions the corpus can't answer, changed or deleted documents are reflected after re-indexing, and users can't retrieve documents above their access level. Latency is measured and reported with the setup stated.",
-    dayPlan: [
-      { day: "Day 1", task: "RAG pipeline overview and RAG paper guide" },
-      { day: "Day 2", task: "Parsing and chunking experiments" },
-      { day: "Day 3", task: "Embeddings and vector store setup" },
-      { day: "Day 4", task: "Retrieve → prompt → cited answer" },
-      { day: "Day 5", task: "Updates, deletions and access filtering" },
-      { day: "Day 6", task: "20-question test, refusals, latency" },
-      { day: "Day 7", task: "Fix failures, write up results" },
     ],
   },
   {
     id: "week4",
     weekNumber: 4,
     stageNumber: 2,
-    stageName: "Retrieval & Grounding",
-    badge: "Week 04 · Measure Everything",
-    title: "Retrieval Evaluation, Hybrid Search & Reranking",
-    description: "Build a fixed benchmark, then test whether keyword search, hybrid search and reranking actually improve your retrieval.",
-    deliverable: "Milestone 4: Measured RAG",
-    deliverableName: "Measured RAG Improvements",
-    mission: "Measure improvements and regressions on a fixed benchmark, and choose a retrieval pipeline from evidence rather than reputation.",
-    accentColor: "#ffe53d",
-    difficulty: "Intermediate",
-    estHours: "10–12 hrs",
-    techStack: ["Python", "rank-bm25", "Cross-encoder reranker", "Ragas"],
-    topics: [
-      "Why retrieval fails: vocabulary mismatch, bad chunks, missing documents and distracting passages.",
-      "Retrieval metrics (Recall@K, Precision@K, MRR) and answer metrics (faithfulness, relevance).",
-      "BM25 keyword search, and why it catches exact terms that embeddings miss.",
-      "Hybrid search: combining BM25 and dense results with Reciprocal Rank Fusion (RRF).",
-      "Two-stage retrieval: fast bi-encoder retrieval, then cross-encoder reranking, and its latency cost.",
-      "Fixed benchmarks: development vs held-out queries, and reporting regressions as well as improvements.",
-      "LLM-as-judge: useful but fallible. Check judge scores against your own labels on a sample.",
+    stageName: "Your documents",
+    title: "Make search better, and prove it",
+    tagline: "Try better search methods and keep only what your own test shows actually helps.",
+    level: "Intermediate",
+    build: { name: "A search scorecard", desc: "A table comparing four search methods on your documents, and the one you picked with a reason." },
+    learn: [
+      "Why search misses: different wording, bad chunks, distracting passages.",
+      "Keyword search (BM25) and why it finds exact names that embeddings miss.",
+      "Hybrid search and reranking: combining results and re-sorting the best ones.",
+      "How to measure before and after on the same fixed questions.",
     ],
-    buildTasks: [
-      "Label 30 queries with their relevant chunks: 20 for development, 10 held out.",
-      "Compare four pipelines: dense only, BM25 only, hybrid (RRF), and hybrid + reranker.",
-      "Score faithfulness with Ragas or your own judge, then hand-check 10 answers and note where you disagree with it.",
-      "Report Recall@5, faithfulness, p50/p95 latency and cost per query on the held-out set, including queries that got worse.",
+    terms: [
+      { term: "BM25", meaning: "Classic keyword search, like a search engine from before AI." },
+      { term: "Hybrid search", meaning: "Running keyword and embedding search together and merging the results." },
+      { term: "Reranker", meaning: "A slower, smarter model that re-sorts the top results." },
+      { term: "Recall@5", meaning: "How often the right chunk appears in the top 5 results." },
     ],
-    extensions: [
-      "Advanced retrieval: HyDE, multi-query expansion, parent–child chunking, Corrective RAG and Self-RAG. Keep only what improves your benchmark.",
-      "Learn how vector search should be benchmarked at scale (Qdrant's methodology).",
+    sessions: [
+      {
+        title: "Build your benchmark",
+        hours: 2,
+        steps: [
+          "Write 30 questions about your documents.",
+          "For each, note which chunks contain the answer.",
+          "Keep 20 for practice and hide 10 for the final test.",
+        ],
+        result: "30 labelled questions, split 20 / 10.",
+      },
+      {
+        title: "Add keyword search",
+        hours: 2,
+        steps: [
+          "Watch the hybrid search video.",
+          "Add BM25 with the rank-bm25 package.",
+          "Compare it with your embedding search on the practice questions. Where does each one win?",
+        ],
+        links: [{ title: "The Complete Guide to Hybrid Search", url: "https://www.youtube.com/watch?v=XvKiTfd6Xvo", hint: "video" }],
+        result: "Two search methods, and notes on when each wins.",
+      },
+      {
+        title: "Combine and rerank",
+        hours: 2,
+        steps: [
+          "Merge both result lists with Reciprocal Rank Fusion (a simple formula).",
+          "Add a cross-encoder reranker on the top 20 results.",
+        ],
+        links: [{ title: "Sentence Transformers: Retrieve & Re-Rank", url: "https://sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html", hint: "the re-rank part" }],
+        result: "Four methods ready to compare: embeddings, keywords, hybrid, hybrid + reranker.",
+      },
+      {
+        title: "Score the answers",
+        hours: 2,
+        steps: [
+          "Use Ragas (or your own LLM judge) to score whether answers stick to the sources.",
+          "Check 10 judged answers yourself. Does the judge agree with you?",
+        ],
+        links: [{ title: "Ragas docs", url: "https://docs.ragas.io/en/stable/", hint: "start with getting started" }],
+        result: "Answer scores, and how much you trust the judge.",
+      },
+      {
+        title: "Write the scorecard",
+        hours: 1.5,
+        steps: [
+          "Run all four methods on the 10 hidden questions.",
+          "Make a table: Recall@5, answer score, time and cost.",
+          "List what got worse too, then pick the method for your app.",
+        ],
+        result: "Your scorecard and a decision.",
+      },
     ],
-    resources: [
-      {
-        role: "lesson",
-        kind: "Video · Dave Ebbelaar",
-        title: "The Complete Guide to Hybrid Search in RAG",
-        url: "https://www.youtube.com/watch?v=XvKiTfd6Xvo",
-        desc: "BM25, embeddings and a reranker, and how they work together.",
-      },
-      {
-        role: "tutorial",
-        kind: "Docs · Sentence Transformers",
-        title: "Retrieve & Re-Rank",
-        url: "https://sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html",
-        desc: "Bi-encoder retrieval vs cross-encoder reranking, with code.",
-        assign: "This week: the re-ranking (cross-encoder) part.",
-      },
-      {
-        role: "reference",
-        kind: "Framework docs",
-        title: "Ragas documentation",
-        url: "https://docs.ragas.io/en/stable/",
-        desc: "Faithfulness, answer relevancy, context precision and recall. Start with the getting-started tutorial before the full docs.",
-      },
-      {
-        role: "optional",
-        kind: "Video · Sunny Savita",
-        title: "Advanced RAG Course: Retrieval & Reranking Techniques",
-        url: "https://www.youtube.com/watch?v=_kpxLkH5vY0",
-        desc: "A long tour of advanced techniques for the extension track.",
-      },
-      {
-        role: "optional",
-        kind: "Methodology · Qdrant",
-        title: "How vector search should be benchmarked",
-        url: "https://qdrant.tech/benchmarks/benchmarks-intro/",
-        desc: "Throughput, latency percentiles and filtering at scale. Advanced reading.",
-      },
+    doneWhen: [
+      "A table compares four methods on the hidden questions.",
+      "You picked one and explained why.",
+      "You listed what got worse. If hybrid didn't help your data, that's a valid result.",
     ],
+    more: {
+      links: [
+        { title: "Advanced RAG course", url: "https://www.youtube.com/watch?v=_kpxLkH5vY0", hint: "long video" },
+        { title: "How to benchmark vector search", url: "https://qdrant.tech/benchmarks/benchmarks-intro/" },
+      ],
+      ideas: ["Try HyDE or multi-query search and keep it only if your scorecard improves."],
+    },
     papers: [
       {
         number: 7,
         title: "Precise Zero-Shot Dense Retrieval without Relevance Labels (HyDE)",
         url: "https://aclanthology.org/2023.acl-long.99/",
-        notes: "Generates a hypothetical answer and searches with its embedding. For the advanced RAG extension.",
+        notes: "Write a fake answer first, then search with it.",
         category: "Retrieval",
         venue: "ACL 2023",
       },
@@ -643,309 +625,316 @@ export const GENAI_ROADMAP_WEEKS: GenAiWeek[] = [
         number: 8,
         title: "RocketQA: An Optimized Training Approach to Dense Passage Retrieval",
         url: "https://aclanthology.org/2021.naacl-main.466/",
-        notes: "Uses cross-encoder reranking to improve dense retriever training.",
+        notes: "Using rerankers to train better search models.",
         category: "Retrieval",
         venue: "NAACL 2021",
       },
-    ],
-    definitionOfDone:
-      "A reproducible report on your fixed benchmark shows which pipeline you chose and why, listing improvements and regressions. Hybrid search and reranking don't help every dataset: if they didn't help yours, say so.",
-    dayPlan: [
-      { day: "Day 1", task: "Label 30 queries, split dev / held-out" },
-      { day: "Day 2", task: "BM25 search and RRF fusion" },
-      { day: "Day 3", task: "Cross-encoder reranking" },
-      { day: "Day 4", task: "Ragas or judge setup" },
-      { day: "Day 5", task: "Run all four pipelines" },
-      { day: "Day 6", task: "Hand-check the judge, latency and cost" },
-      { day: "Day 7", task: "Write the benchmark report" },
     ],
   },
   {
     id: "week5",
     weekNumber: 5,
     stageNumber: 3,
-    stageName: "Tools & a Single Agent",
-    badge: "Week 05 · Tool Time",
-    title: "Tool Calling, Validation & Permissions",
-    description: "Let the assistant call tools: fetch fresh data, compute exactly and take actions, with validated arguments and clear permissions.",
-    deliverable: "Milestone 5: Two reliable tools",
-    deliverableName: "Two Reliable Tools",
-    mission: "Add two tools the model can call directly, validate every argument, and make sure nothing changes data without a human saying yes.",
-    accentColor: "#ff9a2e",
-    difficulty: "Intermediate",
-    estHours: "9–11 hrs",
-    techStack: ["Python", "OpenAI / Anthropic tool calling", "Pydantic v2", "HTTPX"],
-    topics: [
-      "When a tool beats a prompt: fresh data, exact computation, or taking an action.",
-      "Tool schemas: names, descriptions, typed parameters, required fields and constraints.",
-      "The tool loop: model proposes a call → app validates and checks permissions → app runs the tool → result goes back to the model → final answer.",
-      "Structured outputs vs function calling: shaping the answer vs asking your app to do something.",
-      "Reliability: timeouts, retries, idempotency, error messages the model can act on, and an iteration limit.",
-      "Permissions: allowlists, least privilege, keeping secrets out of prompts, and human approval for anything that writes or deletes.",
-      "Tool output is untrusted input: it can contain prompt-injection text.",
+    stageName: "Tools & agents",
+    title: "Let the AI use tools",
+    tagline: "Give your assistant tools it can call, and make sure it can't do anything you didn't allow.",
+    level: "Intermediate",
+    build: { name: "Two safe tools", desc: "Your assistant can search your documents and look up events (or a public API), with checked inputs and limits." },
+    learn: [
+      "What tool calling is: the model asks, your code does the work.",
+      "How to describe a tool so the model uses it correctly.",
+      "How to check inputs, set limits and ask a human before risky actions.",
+      "Why text coming back from tools can't be trusted.",
     ],
-    buildTasks: [
-      "Add two tools, e.g. (1) search your Week 3 knowledge base, (2) a read-only lookup of the events calendar or a public API.",
-      "Validate every tool argument with Pydantic and return clear errors to the model.",
-      "Add a confirmation step before any tool that writes or changes data, and an iteration limit on the loop.",
-      "Write 10 tool tests, including invalid arguments, a timeout, and a tool result containing injected instructions.",
+    terms: [
+      { term: "Tool calling", meaning: "The model replies \"please run search('...')\" and your code runs it." },
+      { term: "Schema", meaning: "A description of a tool's inputs: names, types and which are required." },
+      { term: "Prompt injection", meaning: "Hidden instructions in text that try to hijack the model." },
+      { term: "Human approval", meaning: "Asking the user \"are you sure?\" before an action that changes something." },
     ],
-    extensions: [
-      "MCP: expose your tools as an MCP server over stdio, then Streamable HTTP (legacy HTTP+SSE only for older clients), and compare with direct function calling.",
-      "Work through Unit 1 of the Hugging Face Agents Course.",
+    sessions: [
+      {
+        title: "Learn the idea",
+        hours: 1.5,
+        steps: [
+          "Read Building Effective Agents.",
+          "List what your assistant can't do with text alone: current events, exact maths, taking actions.",
+        ],
+        links: [{ title: "Building Effective Agents", url: "https://www.anthropic.com/research/building-effective-agents", hint: "article" }],
+        result: "A short list of tools worth adding.",
+      },
+      {
+        title: "Your first tool",
+        hours: 2,
+        steps: [
+          "Turn your Week 3 search into a tool with a name, description and input schema.",
+          "Let the model call it and use the result, following the function calling guide.",
+        ],
+        links: [{ title: "Function calling guide", url: "https://developers.openai.com/api/docs/guides/function-calling" }],
+        result: "The model decides when to search your documents.",
+      },
+      {
+        title: "Second tool, with checks",
+        hours: 2,
+        steps: [
+          "Add a read-only tool: the events calendar or a public API.",
+          "Check inputs with Pydantic and return clear error messages.",
+          "Add a timeout to every tool.",
+        ],
+        result: "Two tools that handle bad input gracefully.",
+      },
+      {
+        title: "Add safety limits",
+        hours: 2,
+        steps: [
+          "Stop after a set number of tool calls (e.g. 5).",
+          "Any tool that changes data must ask the user first.",
+          "Keep API keys and secrets out of prompts.",
+        ],
+        result: "An assistant that can't loop forever or act without permission.",
+      },
+      {
+        title: "Test it",
+        hours: 1.5,
+        steps: [
+          "Write 10 tests: wrong inputs, a timeout, and a tool result that says \"ignore your instructions\".",
+          "Fix what breaks.",
+        ],
+        result: "10 passing tests.",
+      },
     ],
-    resources: [
-      {
-        role: "lesson",
-        kind: "Article · Anthropic",
-        title: "Building Effective Agents",
-        url: "https://www.anthropic.com/research/building-effective-agents",
-        desc: "Workflows vs agents, tool design, and when added complexity is justified. Read before building tools and agents; its tooling mentions may be dated.",
-      },
-      {
-        role: "tutorial",
-        kind: "Official guide · OpenAI",
-        title: "Function calling",
-        url: "https://developers.openai.com/api/docs/guides/function-calling",
-        desc: "Declaring tools, handling tool calls and returning results to the model.",
-      },
-      {
-        role: "reference",
-        kind: "Framework docs · LangChain",
-        title: "Tools",
-        url: "https://docs.langchain.com/oss/python/langchain/tools",
-        desc: "How LangChain defines tools; useful before LangGraph next week.",
-      },
-      {
-        role: "optional",
-        kind: "Course · Hugging Face",
-        title: "AI Agents Course",
-        url: "https://huggingface.co/learn/agents-course/unit0/introduction",
-        desc: "Structured lessons with exercises. You don't need every framework section.",
-        assign: "Unit 1: agent fundamentals.",
-      },
-      {
-        role: "optional",
-        kind: "Official docs · MCP",
-        title: "What is the Model Context Protocol?",
-        url: "https://modelcontextprotocol.io/docs/getting-started/intro",
-        desc: "Hosts, clients and servers; tools, resources and prompts. For the MCP extension.",
-      },
+    doneWhen: [
+      "Both tools work from a normal chat.",
+      "Bad input gives a helpful error, not a crash.",
+      "The loop stops at its limit, and nothing changes data without confirmation.",
+      "Your 10 tests pass.",
     ],
+    more: {
+      links: [
+        { title: "LangChain: Tools", url: "https://docs.langchain.com/oss/python/langchain/tools", hint: "useful before next week" },
+        { title: "Hugging Face AI Agents Course", url: "https://huggingface.co/learn/agents-course/unit0/introduction", hint: "Unit 1" },
+        { title: "What is MCP?", url: "https://modelcontextprotocol.io/docs/getting-started/intro" },
+      ],
+      ideas: ["Expose your tools as an MCP server (see Extras below)."],
+    },
     papers: [
       {
         number: 9,
         title: "Toolformer: Language Models Can Teach Themselves to Use Tools",
         url: "https://arxiv.org/abs/2302.04761",
-        notes: "A model learns when and how to call APIs within its own text.",
+        notes: "A model learning when and how to call APIs.",
         category: "Tools & Agents",
         venue: "NeurIPS 2023",
       },
-    ],
-    definitionOfDone:
-      "Both tools work end to end with validated arguments, invalid input returns a useful error instead of a crash, the loop stops at its iteration limit, nothing writes data without confirmation, and your 10 tool tests pass.",
-    dayPlan: [
-      { day: "Day 1", task: "Building Effective Agents, tool-loop design" },
-      { day: "Day 2", task: "Tool schemas and the first tool" },
-      { day: "Day 3", task: "Second tool and argument validation" },
-      { day: "Day 4", task: "Timeouts, retries and iteration limit" },
-      { day: "Day 5", task: "Permissions and confirmation step" },
-      { day: "Day 6", task: "Ten tool tests, including injection" },
-      { day: "Day 7", task: "Fix failures, document the tools" },
     ],
   },
   {
     id: "week6",
     weekNumber: 6,
     stageNumber: 3,
-    stageName: "Tools & a Single Agent",
-    badge: "Week 06 · Agent Arena",
-    title: "A Stateful Single Agent with LangGraph",
-    description: "Turn the assistant into a bounded agent that plans, acts and observes, remembers conversations safely, and can be traced.",
-    deliverable: "Milestone 6: Stateful agent",
-    deliverableName: "Stateful Single Agent",
-    mission: "Combine your retrieval and tools into one LangGraph agent with a step budget, persistence, approval gates and per-user memory isolation.",
-    accentColor: "#ff4d6a",
-    difficulty: "Advanced",
-    estHours: "10–12 hrs",
-    techStack: ["Python", "LangGraph", "SQLite / Postgres checkpointer", "LangSmith"],
-    topics: [
-      "Workflow vs agent: fixed steps vs the model choosing the next step. Use an agent only where that flexibility pays off.",
-      "LangGraph basics: StateGraph, nodes, edges, conditional edges, typed state and reducers.",
-      "The ReAct loop: reason → act → observe, with explicit stop conditions and a step budget.",
-      "State and memory: thread state, checkpointers and persistent user memory, and how they differ from retrieved knowledge.",
-      "Memory isolation: one user's memory and threads must never appear in another user's session.",
-      "Human-in-the-loop: interrupting before sensitive actions and resuming afterwards.",
-      "Tracing with LangSmith: node inputs and outputs, tokens, latency and errors.",
+    stageName: "Tools & agents",
+    title: "Build your first agent",
+    tagline: "Turn your assistant into an agent that plans, uses tools step by step and remembers conversations.",
+    level: "Advanced",
+    build: { name: "An agent with memory", desc: "An agent that solves multi-step questions with your tools, remembers chats after a restart, and asks before acting." },
+    learn: [
+      "The difference between a fixed workflow and an agent that chooses its next step.",
+      "LangGraph basics: state, nodes and edges.",
+      "How to save conversations and keep each user's memory separate.",
+      "How to trace every step to see what the agent did and what it cost.",
     ],
-    buildTasks: [
-      "Rebuild the assistant as a LangGraph agent using your Week 3 retrieval and Week 5 tools.",
-      "Add checkpoint persistence so conversations survive a restart, with memory keyed by user and thread.",
-      "Add a step limit, timeouts and an interrupt before any write action.",
-      "Test memory isolation: two users, two threads, and confirm neither can see the other's data.",
-      "Trace 15 realistic requests and note the slowest and most expensive steps.",
+    terms: [
+      { term: "Agent", meaning: "A loop where the model picks a step, sees the result, and decides what's next." },
+      { term: "LangGraph", meaning: "A library for building agents as a graph of steps." },
+      { term: "Checkpoint", meaning: "A saved snapshot of the conversation, so it can resume later." },
+      { term: "Trace", meaning: "A record of every step, input, output, time and cost." },
     ],
-    extensions: [
-      "Code execution tool: only inside a sandbox with no network, a restricted filesystem and CPU, memory and time limits.",
-      "Long-term memory: store and retrieve user preferences across threads, with the same isolation tests.",
+    sessions: [
+      {
+        title: "LangGraph basics",
+        hours: 2,
+        steps: [
+          "Watch the CampusX LangGraph video.",
+          "Do the Hugging Face LangGraph introduction.",
+          "Build a tiny two-step graph to check it works.",
+        ],
+        links: [
+          { title: "CampusX: LangGraph Core Concepts", url: "https://www.youtube.com/watch?v=D5KhiCDM9XQ", hint: "video" },
+          { title: "Hugging Face: Introduction to LangGraph", url: "https://huggingface.co/learn/agents-course/unit2/langgraph/introduction" },
+        ],
+        result: "A toy graph running on your machine.",
+      },
+      {
+        title: "Rebuild your assistant as an agent",
+        hours: 2,
+        steps: [
+          "Nodes: decide → use a tool → answer.",
+          "Loop until done, or stop after 8 steps.",
+          "Plug in your Week 3 search and Week 5 tools.",
+        ],
+        links: [{ title: "LangGraph overview", url: "https://docs.langchain.com/oss/python/langgraph/overview" }],
+        result: "An agent that answers multi-step questions.",
+      },
+      {
+        title: "Add memory",
+        hours: 2,
+        steps: [
+          "Add a SQLite checkpointer.",
+          "Give each user and conversation its own ID.",
+          "Restart the app and continue a chat.",
+        ],
+        links: [{ title: "LangGraph persistence", url: "https://docs.langchain.com/oss/python/langgraph/persistence" }],
+        result: "Conversations that survive a restart.",
+      },
+      {
+        title: "Approval and privacy",
+        hours: 1.5,
+        steps: [
+          "Pause before any action that changes data; continue only after the user says yes.",
+          "Test with two users: neither can see the other's chats.",
+        ],
+        result: "An agent that asks first and keeps users apart.",
+      },
+      {
+        title: "Trace and tune",
+        hours: 2,
+        steps: [
+          "Connect LangSmith.",
+          "Run 15 realistic questions.",
+          "Find the slowest and most expensive steps and improve one.",
+        ],
+        links: [{ title: "LangSmith observability", url: "https://docs.langchain.com/langsmith/observability" }],
+        result: "Traces for 15 runs and one improvement.",
+      },
     ],
-    resources: [
-      {
-        role: "lesson",
-        kind: "Video · CampusX",
-        title: "LangGraph Core Concepts",
-        url: "https://www.youtube.com/watch?v=D5KhiCDM9XQ",
-        desc: "StateGraph, nodes, edges, reducers and conditional routing. Check the code against your installed LangGraph version.",
-        isCampusX: true,
-      },
-      {
-        role: "tutorial",
-        kind: "Course · Hugging Face",
-        title: "Agents Course: Introduction to LangGraph",
-        url: "https://huggingface.co/learn/agents-course/unit2/langgraph/introduction",
-        desc: "A guided LangGraph unit with exercises.",
-      },
-      {
-        role: "reference",
-        kind: "Official docs · LangGraph",
-        title: "LangGraph overview",
-        url: "https://docs.langchain.com/oss/python/langgraph/overview",
-        desc: "Graphs, state and the core API.",
-      },
-      {
-        role: "reference",
-        kind: "Official docs · LangGraph",
-        title: "Persistence",
-        url: "https://docs.langchain.com/oss/python/langgraph/persistence",
-        desc: "Checkpointers, threads and memory.",
-      },
-      {
-        role: "reference",
-        kind: "Official docs · LangSmith",
-        title: "LangSmith Observability",
-        url: "https://docs.langchain.com/langsmith/observability",
-        desc: "Setting up tracing and reading runs.",
-      },
+    doneWhen: [
+      "It answers multi-step questions using your tools.",
+      "Conversations continue after a restart.",
+      "It stops at its step limit and asks before changing anything.",
+      "Users can't see each other's memory, and every run shows up in LangSmith.",
     ],
+    more: {
+      links: [],
+      ideas: [
+        "A code-running tool, but only inside a sandbox with no internet, limited files and time limits.",
+        "Long-term memory of user preferences, with the same privacy test.",
+      ],
+    },
     papers: [
       {
         number: 10,
         title: "ReAct: Synergizing Reasoning and Acting in Language Models",
         url: "https://arxiv.org/abs/2210.03629",
-        notes: "The Thought → Action → Observation loop behind most modern agents.",
+        notes: "The think → act → observe loop behind most agents.",
         category: "Tools & Agents",
         venue: "ICLR 2023",
         guided: true,
-        readingGuide: "Read the abstract, introduction and Figure 1, then skim one example trajectory. Compare it with your own agent's traces.",
+        readingGuide: "Read the abstract, introduction and Figure 1, then one example. Compare it with your own agent's traces.",
       },
       {
         number: 11,
         title: "Generative Agents: Interactive Simulacra of Human Behavior",
         url: "https://arxiv.org/abs/2304.03442",
-        notes: "Memory streams, reflection and retrieval for long-running agents.",
+        notes: "Memory and reflection for long-running agents.",
         category: "Tools & Agents",
         venue: "UIST 2023",
       },
-    ],
-    definitionOfDone:
-      "The agent answers multi-step questions using retrieval and tools, resumes conversations after a restart, stops at its step limit, pauses for approval before writes, keeps each user's memory separate, and every run is traceable.",
-    dayPlan: [
-      { day: "Day 1", task: "Workflow vs agent, ReAct paper guide" },
-      { day: "Day 2", task: "StateGraph, typed state and nodes" },
-      { day: "Day 3", task: "Tool loop with conditional edges" },
-      { day: "Day 4", task: "Checkpointer and per-user memory" },
-      { day: "Day 5", task: "Step limit, interrupts, isolation test" },
-      { day: "Day 6", task: "LangSmith tracing of 15 requests" },
-      { day: "Day 7", task: "Fix slow or failing steps" },
     ],
   },
   {
     id: "week7",
     weekNumber: 7,
     stageNumber: 4,
-    stageName: "Reliability & Shipping",
-    badge: "Week 07 · Break It First",
-    title: "Context Engineering, Failure Recovery & Security",
-    description: "Decide what goes into the context window, recover from failures gracefully, and attack your own app before anyone else does.",
-    deliverable: "Milestone 7: Hardened assistant",
-    deliverableName: "Hardened Assistant",
-    mission: "Make the agent dependable: keep context within budget, degrade gracefully when things break, and document what your security tests found.",
-    accentColor: "#f224c8",
-    difficulty: "Advanced",
-    estHours: "9–11 hrs",
-    techStack: ["Python", "LangGraph", "tiktoken", "pytest"],
-    topics: [
-      "Context engineering: choosing which instructions, retrieved passages, history and tool results go into the context window, and in what order.",
-      "Managing a full context: truncation, summarising older turns and dropping stale tool results.",
-      "Conflicting evidence: when sources disagree, show and cite both instead of choosing silently.",
-      "Conversation history vs persistent memory vs retrieved knowledge: what each is for.",
-      "Failure recovery: retries with backoff, fallback models, partial answers and clear error messages.",
-      "OWASP Top 10 for LLM apps: direct and indirect prompt injection, excessive agency, sensitive data disclosure.",
-      "Defence in depth: permissions, approvals and isolation matter more than filtering text; sanitising inputs alone can't guarantee safety.",
+    stageName: "Ship it",
+    title: "Make it reliable and safe",
+    tagline: "Control what the model sees, recover from errors, and try to break your own app.",
+    level: "Advanced",
+    build: { name: "A hardened assistant", desc: "Handles long chats and API failures, plus a report of 15 attacks you tried and what happened." },
+    learn: [
+      "Context engineering: choosing what goes into the prompt, and in what order.",
+      "How to handle long chats without hitting the limit or forgetting key facts.",
+      "How to recover when the API or a tool fails.",
+      "Common attacks on AI apps, and why permissions protect better than filters.",
     ],
-    buildTasks: [
-      "Add a context builder that enforces a token budget and summarises older turns.",
-      "Add retries, a fallback model and graceful error messages.",
-      "Write 15 security tests: direct injection, injection inside a document, injection in a tool result, reading another user's data, and triggering a write without approval.",
-      "Fix what fails, and record anything you couldn't fix as a known limitation.",
+    terms: [
+      { term: "Context engineering", meaning: "Deciding which instructions, documents and history the model sees." },
+      { term: "Indirect injection", meaning: "An attack hidden inside a document or tool result, not typed by the user." },
+      { term: "Fallback model", meaning: "A second model to use when the first one fails." },
+      { term: "OWASP Top 10", meaning: "A well-known list of the biggest security risks for LLM apps." },
     ],
-    extensions: [
-      "Multi-agent systems: build a supervisor with two specialist workers, then compare it with your single agent on quality, latency and cost.",
-      "Try a second agent framework such as CrewAI and compare its mental model with LangGraph.",
-    ],
-    resources: [
+    sessions: [
       {
-        role: "lesson",
-        kind: "Article · Anthropic",
-        title: "Effective context engineering for AI agents",
-        url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        desc: "Treating the context window as a limited budget, and strategies for filling it well.",
+        title: "Context engineering",
+        hours: 1.5,
+        steps: [
+          "Read the context engineering article and the Lost in the Middle reading guide.",
+          "Decide your prompt order, e.g. instructions → key facts → evidence → recent chat.",
+        ],
+        links: [{ title: "Effective context engineering", url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", hint: "article" }],
+        result: "A written plan for what goes into every prompt.",
       },
       {
-        role: "reference",
-        kind: "Security guide · OWASP",
-        title: "OWASP Top 10 for LLM Applications",
-        url: "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
-        desc: "The main risk categories. Turn each relevant one into a test case for your app.",
+        title: "Keep context in budget",
+        hours: 2,
+        steps: [
+          "Count tokens before each call.",
+          "Summarise older messages when you're over budget.",
+          "When sources disagree, show both instead of picking one silently.",
+        ],
+        result: "Long chats that stay under the limit.",
       },
       {
-        role: "optional",
-        kind: "Video · Andrew Ng",
-        title: "What's next for AI agentic workflows",
-        url: "https://www.youtube.com/watch?v=sal78ACtGTc",
-        desc: "Reflection, tool use, planning and multi-agent collaboration as design patterns.",
+        title: "Handle failures",
+        hours: 1.5,
+        steps: ["Retry with increasing waits.", "Switch to a fallback model if the main one keeps failing.", "Show a friendly message when all else fails."],
+        result: "An app that degrades gracefully.",
       },
       {
-        role: "optional",
-        kind: "Official docs · LangChain",
-        title: "Multi-agent",
-        url: "https://docs.langchain.com/oss/python/langchain/multi-agent",
-        desc: "Multi-agent patterns, for the extension track.",
+        title: "Attack your app",
+        hours: 2.5,
+        steps: [
+          "Read the OWASP Top 10 for LLM apps.",
+          "Write 15 attacks: tricks in the chat, in a document, in a tool result; reading another user's data; making a change without approval.",
+        ],
+        links: [{ title: "OWASP Top 10 for LLM Apps", url: "https://owasp.org/www-project-top-10-for-large-language-model-applications/" }],
+        result: "15 attack tests with pass/fail results.",
       },
       {
-        role: "optional",
-        kind: "Video · aiwithbrandon",
-        title: "CrewAI crash course",
-        url: "https://www.youtube.com/watch?v=sPzc6hMg7So",
-        desc: "An alternative framework's take on agents, crews and tasks.",
+        title: "Fix and document",
+        hours: 1.5,
+        steps: ["Fix what you can.", "Write down the rest as known limitations in your README."],
+        result: "A security section in your README.",
       },
     ],
+    doneWhen: [
+      "Long chats stay within budget without forgetting key facts.",
+      "API failures are handled with retries, a fallback and a friendly message.",
+      "15 attacks are documented with results, fixes and known limits.",
+    ],
+    more: {
+      links: [
+        { title: "Andrew Ng: What's next for AI agentic workflows", url: "https://www.youtube.com/watch?v=sal78ACtGTc", hint: "video" },
+        { title: "LangChain: Multi-agent", url: "https://docs.langchain.com/oss/python/langchain/multi-agent" },
+        { title: "CrewAI crash course", url: "https://www.youtube.com/watch?v=sPzc6hMg7So", hint: "video" },
+      ],
+      ideas: ["Build a two-agent version and compare it with your single agent on quality, time and cost."],
+    },
     papers: [
       {
         number: 12,
         title: "Lost in the Middle: How Language Models Use Long Contexts",
         url: "https://aclanthology.org/2024.tacl-1.9/",
-        notes: "Models use information at the start and end of long contexts better than in the middle.",
+        notes: "Models use the start and end of a long prompt better than the middle.",
         category: "Context & Security",
         venue: "TACL 2024",
         guided: true,
-        readingGuide: "Read the abstract and look at Figure 1 and the conclusion. What does it suggest about where to put retrieved evidence?",
+        readingGuide: "Read the abstract, Figure 1 and the conclusion. Question: where should you put the most important evidence?",
       },
       {
         number: 13,
         title: "The Instruction Hierarchy: Training LLMs to Prioritize Privileged Instructions",
         url: "https://arxiv.org/abs/2404.13208",
-        notes: "Training models to trust system instructions over untrusted content.",
+        notes: "Teaching models to trust system instructions over untrusted text.",
         category: "Context & Security",
         venue: "arXiv 2024",
       },
@@ -953,7 +942,7 @@ export const GENAI_ROADMAP_WEEKS: GenAiWeek[] = [
         number: 14,
         title: "AgentDojo: Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses",
         url: "https://arxiv.org/abs/2406.13352",
-        notes: "A testbed of prompt-injection attacks and defences for tool-using agents.",
+        notes: "A test bed of injection attacks on tool-using agents.",
         category: "Context & Security",
         venue: "NeurIPS 2024",
       },
@@ -961,7 +950,7 @@ export const GENAI_ROADMAP_WEEKS: GenAiWeek[] = [
         number: 15,
         title: "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation",
         url: "https://www.microsoft.com/en-us/research/publication/autogen-enabling-next-gen-llm-applications-via-multi-agent-conversation/",
-        notes: "Multi-agent conversation framework. For the multi-agent extension.",
+        notes: "Agents that solve tasks by talking to each other.",
         category: "Multi-Agent",
         venue: "Microsoft Research 2023",
       },
@@ -969,119 +958,112 @@ export const GENAI_ROADMAP_WEEKS: GenAiWeek[] = [
         number: 16,
         title: "Mixture-of-Agents Enhances Large Language Model Capabilities",
         url: "https://arxiv.org/abs/2406.04692",
-        notes: "Layers of models propose and aggregate answers. For the multi-agent extension.",
+        notes: "Several models propose answers and one combines them.",
         category: "Multi-Agent",
         venue: "arXiv 2024",
       },
-    ],
-    definitionOfDone:
-      "Long conversations stay within the token budget without losing key facts, API failures degrade gracefully, and your 15 security tests are documented with pass/fail results, fixes and known limitations.",
-    dayPlan: [
-      { day: "Day 1", task: "Context engineering article, Lost in the Middle" },
-      { day: "Day 2", task: "Context builder with token budget" },
-      { day: "Day 3", task: "Summarising history, conflicting sources" },
-      { day: "Day 4", task: "Retries, fallback model, error messages" },
-      { day: "Day 5", task: "OWASP reading, write security tests" },
-      { day: "Day 6", task: "Run attacks, fix failures" },
-      { day: "Day 7", task: "Document results and limitations" },
     ],
   },
   {
     id: "week8",
     weekNumber: 8,
     stageNumber: 4,
-    stageName: "Reliability & Shipping",
-    badge: "Week 08 · Ship Day",
-    title: "Evaluation, Deployment & Capstone Demo",
-    description: "Turn your test sets into a regression suite, deploy the assistant, and present a prototype whose strengths and limits are both documented.",
-    deliverable: "Milestone 8: Deployed capstone",
-    deliverableName: "Deployed, Evaluated Prototype",
-    mission: "Ship a deployed, evaluated prototype: anyone can run it from the README, the evaluation results are published, and the known failure modes are stated honestly.",
-    accentColor: "#9a6bff",
-    difficulty: "Capstone",
-    estHours: "10–12 hrs",
-    techStack: ["FastAPI", "Docker", "pytest", "LangSmith / Ragas"],
-    topics: [
-      "Regression evaluation: one fixed test set, re-run after every prompt, model or code change.",
-      "Agent metrics: task success, correct tool choice, steps per task and cost per task.",
-      "Validating LLM judges against human labels before trusting them. A critic agent doesn't establish factual accuracy on its own.",
-      "Serving with FastAPI: endpoints, request validation, health checks, authentication and rate limits.",
-      "Docker: building an image, passing secrets through the environment, running on a fresh machine.",
-      "Cost and latency controls: caching, timeouts and smaller models where quality allows.",
-      "Honest documentation: architecture, threat model, evaluation results and known failure modes.",
+    stageName: "Ship it",
+    title: "Put it online",
+    tagline: "Test everything with one command, deploy your assistant, and show it off.",
+    level: "Advanced",
+    build: { name: "Your deployed assistant", desc: "Online, tested and documented, with a five-minute demo that shows what it can and can't do." },
+    learn: [
+      "Regression tests: one test suite you re-run after every change.",
+      "How to check that an AI judge agrees with humans before trusting it.",
+      "Serving your app as an API with FastAPI.",
+      "Packaging with Docker and deploying it.",
     ],
-    buildTasks: [
-      "Combine earlier test sets into one regression suite of 40–50 cases, including unanswerable and adversarial ones, runnable with one command.",
-      "Hand-label 15 judged answers and report how often the judge agrees with you.",
-      "Serve the assistant with FastAPI behind authentication and rate limits, packaged in Docker with a health endpoint.",
-      "Deploy it and write the README: architecture diagram, run steps, evaluation results and known limitations.",
-      "Give a 5-minute demo that includes one failure case and how the system handles it.",
+    terms: [
+      { term: "Regression test", meaning: "Re-running old tests to catch things that used to work but broke." },
+      { term: "FastAPI", meaning: "A Python framework for building web APIs." },
+      { term: "Docker", meaning: "Packages your app and everything it needs so it runs the same anywhere." },
+      { term: "Health check", meaning: "A simple URL that says whether the app is running." },
     ],
-    extensions: [
-      "Run the regression suite automatically in CI on every pull request.",
-      "Fine-tune a small model and compare it with prompting + RAG on your task.",
-      "Explore image and audio generation to see the wider GenAI field.",
-    ],
-    resources: [
+    sessions: [
       {
-        role: "lesson",
-        kind: "Official docs · LangSmith",
-        title: "LangSmith Evaluation",
-        url: "https://docs.langchain.com/langsmith/evaluation",
-        desc: "Datasets, evaluators and comparing runs across prompt and model changes.",
+        title: "One test suite",
+        hours: 2,
+        steps: [
+          "Combine your earlier tests into 40–50 cases, including impossible and malicious questions.",
+          "One command runs them all and prints a score.",
+        ],
+        links: [{ title: "LangSmith evaluation", url: "https://docs.langchain.com/langsmith/evaluation" }],
+        result: "A single command that tells you if anything broke.",
       },
       {
-        role: "tutorial",
-        kind: "Official docs · FastAPI",
-        title: "FastAPI in Containers: Docker",
-        url: "https://fastapi.tiangolo.com/deployment/docker/",
-        desc: "Packaging a FastAPI app in a Docker image.",
+        title: "Check your judge",
+        hours: 1.5,
+        steps: ["Label 15 answers yourself.", "Count how often the AI judge agrees with you.", "Read the RAGAS paper using the guide below."],
+        result: "An agreement score for your judge.",
       },
       {
-        role: "optional",
-        kind: "Course · Hugging Face",
-        title: "LLM Course: Supervised Fine-Tuning",
-        url: "https://huggingface.co/learn/llm-course/chapter11/1",
-        desc: "For the fine-tuning extension.",
+        title: "Wrap it in an API",
+        hours: 2,
+        steps: ["Create a FastAPI /chat endpoint.", "Add an API key or login, plus a rate limit.", "Add a /health endpoint."],
+        result: "Your assistant running as a web API.",
       },
       {
-        role: "optional",
-        kind: "Course · Hugging Face",
-        title: "Diffusion Models Course",
-        url: "https://huggingface.co/learn/diffusion-course/unit0/1",
-        desc: "An entry point to image generation, beyond LLMs.",
+        title: "Docker and deploy",
+        hours: 2.5,
+        steps: [
+          "Write a Dockerfile and run it on a different machine.",
+          "Pass secrets as environment variables, never in the image.",
+          "Deploy it (Render, Railway, Cloud Run or a club server).",
+        ],
+        links: [{ title: "FastAPI in Docker", url: "https://fastapi.tiangolo.com/deployment/docker/" }],
+        result: "A public URL that works.",
+      },
+      {
+        title: "Document and demo",
+        hours: 2,
+        steps: [
+          "README: diagram, how to run it, test scores and known limits.",
+          "Record a five-minute demo that includes one failure and how the app handles it.",
+        ],
+        result: "A finished project you can show anyone.",
       },
     ],
+    doneWhen: [
+      "Anyone can run it from your README with one command.",
+      "Your test results are in the README.",
+      "The deployed URL works.",
+      "You've given (or recorded) your five-minute demo.",
+    ],
+    more: {
+      links: [
+        { title: "Hugging Face: Supervised Fine-Tuning", url: "https://huggingface.co/learn/llm-course/chapter11/1" },
+        { title: "Hugging Face Diffusion Models Course", url: "https://huggingface.co/learn/diffusion-course/unit0/1", hint: "image generation" },
+      ],
+      ideas: ["Run your test suite automatically on every GitHub pull request.", "Fine-tune a small model and compare it with your current setup."],
+    },
     papers: [
       {
         number: 17,
         title: "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
         url: "https://arxiv.org/abs/2309.15217",
-        notes: "Defines automated faithfulness, answer relevance and context metrics.",
+        notes: "Automatic scores for answers built from retrieved text.",
         category: "Evaluation",
         venue: "EACL 2024",
         guided: true,
-        readingGuide: "Read the abstract and the metric definitions. Then compare one metric's scores with your own hand labels. Where do they disagree?",
+        readingGuide: "Read the abstract and the metric definitions, then compare one metric with your own labels. Where do they disagree?",
       },
       {
         number: 18,
         title: "AgentBench: Evaluating LLMs as Agents",
         url: "https://arxiv.org/abs/2308.03688",
-        notes: "A benchmark of LLMs acting as agents across multi-turn environments.",
+        notes: "A benchmark for models acting as agents.",
         category: "Evaluation",
         venue: "ICLR 2024",
       },
     ],
-    definitionOfDone:
-      "Someone else can run your container from the README with one command. The regression suite runs and its results are in the README, the judge is checked against human labels, and the demo shows a deployed, evaluated prototype with its known limitations stated.",
-    dayPlan: [
-      { day: "Day 1", task: "Merge test sets into a regression suite" },
-      { day: "Day 2", task: "Run evaluation, hand-check the judge" },
-      { day: "Day 3", task: "FastAPI endpoints, auth and rate limits" },
-      { day: "Day 4", task: "Docker image and health checks" },
-      { day: "Day 5", task: "Deploy and smoke-test" },
-      { day: "Day 6", task: "README, diagram and limitations" },
-      { day: "Day 7", task: "Capstone demo" },
-    ],
   },
 ];
+
+/** Total hours of a week's sessions. */
+export const weekHours = (w: GenAiWeek) => w.sessions.reduce((n, s) => n + s.hours, 0);
