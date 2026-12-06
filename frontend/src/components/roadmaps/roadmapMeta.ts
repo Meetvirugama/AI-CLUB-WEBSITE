@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getApiUrl } from '@/lib/api';
-import { GENAI_EXTENSIONS, GENAI_ROADMAP_STAGES, GENAI_ROADMAP_WEEKS } from '@/data/genaiRoadmapData';
+import { GENAI_DAYS, GENAI_PHASES } from '@/data/genaiRoadmapData';
 
 /** One accent for every path keeps the pages calm; colour is reserved for emphasis. */
 export const ACCENT = 'var(--rd-violet)';
@@ -68,8 +68,8 @@ export const ROADMAPS: RoadmapMeta[] = [
     slug: 'genai',
     number: '06',
     title: 'GenAI + Agentic AI',
-    subtitle: 'Week-by-week study roadmap',
-    description: 'Build one LLM app week by week: prompting, structured outputs, RAG, tool calling, a LangGraph agent, security and evaluation.',
+    subtitle: 'Day-by-day study roadmap',
+    description: 'A 44-day full-depth path: LLM APIs, prompting, LangChain, LangGraph, RAG, agents, fine-tuning, security, evaluation and deployment.',
     accent: ACCENT,
   },
   {
@@ -125,14 +125,9 @@ export function useRoadmapPhases() {
 
 /** GenAI curriculum totals, derived from its content file so they stay correct when the curriculum changes. */
 export const GENAI_STATS = {
-  weeks: GENAI_ROADMAP_WEEKS.length,
-  stages: GENAI_ROADMAP_STAGES.length,
-  /** One project grown across the roadmap: one milestone per week. */
-  milestones: GENAI_ROADMAP_WEEKS.length,
-  papers: new Set(GENAI_ROADMAP_WEEKS.flatMap(w => w.papers.map(p => p.number))).size,
-  guidedPapers: new Set(GENAI_ROADMAP_WEEKS.flatMap(w => w.papers.filter(p => p.guided).map(p => p.number))).size,
-  extensions: GENAI_EXTENSIONS.length,
-  sessions: GENAI_ROADMAP_WEEKS.reduce((n, w) => n + w.sessions.length, 0),
+  days: GENAI_DAYS.length,
+  phases: GENAI_PHASES.length,
+  tasks: GENAI_DAYS.reduce((n, d) => n + d.blocks.length, 0),
 };
 
 export const pad2 = (n: number) => String(n).padStart(2, '0');

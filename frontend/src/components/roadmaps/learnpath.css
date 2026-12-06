@@ -1,0 +1,136 @@
+/* LearnPath A2Z look for the GenAI roadmap: warm paper, serif phase headings, rust accent.
+   Scoped to .lp so it doesn't leak into the rest of the site. Dark values follow the site's
+   .dark class on <html>. */
+
+.lp {
+  --lp-bg: #faf7f1;
+  --lp-card: #fffdf9;
+  --lp-ink: #2a2420;
+  --lp-muted: #6b625a;
+  --lp-faint: #9a9086;
+  --lp-line: #e2dacd;
+  --lp-line-strong: #cfc5b6;
+  --lp-accent: #a8442a;
+  --lp-accent-soft: rgba(168, 68, 42, 0.08);
+  --lp-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --lp-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  background: var(--lp-bg);
+  color: var(--lp-ink);
+  border: 1px solid var(--lp-line);
+  border-radius: 14px;
+}
+
+.dark .lp {
+  --lp-bg: #16140f;
+  --lp-card: #1c1914;
+  --lp-ink: #eee7dc;
+  --lp-muted: #b2a89b;
+  --lp-faint: #82786c;
+  --lp-line: #332d26;
+  --lp-line-strong: #4a4238;
+  --lp-accent: #e0805f;
+  --lp-accent-soft: rgba(224, 128, 95, 0.1);
+}
+
+.lp-serif { font-family: var(--lp-serif); font-optical-sizing: auto; letter-spacing: -0.01em; }
+.lp-mono { font-family: var(--lp-mono); }
+.lp-muted { color: var(--lp-muted); }
+.lp-faint { color: var(--lp-faint); }
+.lp-accent { color: var(--lp-accent); }
+.lp-line { border-color: var(--lp-line); }
+
+.lp-callout {
+  border: 1px solid var(--lp-line-strong);
+  border-radius: 6px;
+  background: var(--lp-card);
+}
+
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--lp-line-strong);
+  border-radius: 6px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--lp-ink);
+  background: var(--lp-card);
+  transition: border-color 0.15s, background 0.15s;
+}
+.lp-btn:hover { border-color: var(--lp-accent); }
+.lp-btn-primary { background: var(--lp-accent); border-color: var(--lp-accent); color: #fff; }
+.lp-btn-primary:hover { filter: brightness(1.05); }
+
+.lp-phase-head { border-bottom: 1.5px solid var(--lp-accent); }
+
+.lp-daynum {
+  display: flex;
+  height: 2rem;
+  width: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--lp-line-strong);
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--lp-card);
+}
+.lp-daynum[data-done="true"] { background: var(--lp-accent); border-color: var(--lp-accent); color: #fff; }
+
+.lp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--lp-line-strong);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.82rem;
+  background: var(--lp-card);
+  transition: border-color 0.15s, background 0.15s;
+}
+.lp-chip:hover { border-color: var(--lp-accent); }
+.lp-chip[aria-checked="true"] { background: var(--lp-accent-soft); border-color: var(--lp-accent); }
+
+.lp-box {
+  display: flex;
+  height: 0.95rem;
+  width: 0.95rem;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--lp-line-strong);
+  border-radius: 3px;
+  color: #fff;
+}
+.lp-chip[aria-checked="true"] .lp-box { background: var(--lp-accent); border-color: var(--lp-accent); }
+
+.lp-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--lp-accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lp-link:hover { text-decoration-thickness: 2px; }
+
+.lp-dash li { position: relative; padding-left: 1.4rem; }
+.lp-dash li::before { content: "—"; position: absolute; left: 0; color: var(--lp-faint); }
+
+.lp-heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 8px); gap: 3px; }
+.lp-heat span { width: 8px; height: 8px; border: 1px solid var(--lp-line-strong); border-radius: 1.5px; }
+.lp-heat span[data-on="true"] { background: var(--lp-accent); border-color: var(--lp-accent); }
+.lp-heat span[data-today="true"] { outline: 1px solid var(--lp-accent); outline-offset: 1px; }
+
+.lp-ring { transform: rotate(-90deg); }
+.lp-ring circle { fill: none; stroke-width: 5; }
+.lp-ring .lp-ring-bg { stroke: var(--lp-line-strong); }
+.lp-ring .lp-ring-fg { stroke: var(--lp-accent); stroke-linecap: round; transition: stroke-dashoffset 0.5s ease; }
+
+@media print {
+  .lp { border: 0; background: #fff; }
+}

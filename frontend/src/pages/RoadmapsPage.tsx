@@ -46,7 +46,7 @@ function FeaturedBanner({ meta }: { meta: RoadmapMeta }) {
 
           <div className="relative flex flex-col p-7 sm:p-10">
             <div className="flex flex-wrap items-center gap-3">
-              <FeaturedTag label={`Featured · ${GENAI_STATS.weeks}-week roadmap`} />
+              <FeaturedTag label={`Featured · ${GENAI_STATS.days}-day roadmap`} />
               <span className="rd-mono rounded-full border border-rd-line bg-rd-bg/60 px-3 py-1.5 text-[10px] text-rd-muted backdrop-blur-md">
                 Official 2026 academic curriculum
               </span>
@@ -60,7 +60,7 @@ function FeaturedBanner({ meta }: { meta: RoadmapMeta }) {
             <h2 className="rd-display mt-3 text-[clamp(2rem,4vw,3.4rem)] font-medium text-rd-fg">{meta.title}</h2>
             <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-rd-muted">{meta.description}</p>
             <div className="mt-6 flex flex-wrap gap-2">
-              {[`${GENAI_STATS.weeks} weeks`, `1 project`, `${GENAI_STATS.sessions} short sessions`].map(t => (
+              {[`${GENAI_STATS.days} days`, `${GENAI_STATS.phases} phases`, `${GENAI_STATS.tasks} tasks`].map(t => (
                 <span key={t} className="rd-mono rounded-full border border-rd-line px-3 py-1.5 text-[10px] text-rd-muted">
                   {t}
                 </span>
@@ -107,7 +107,7 @@ function RoadmapCard({ meta, phases, index }: { meta: RoadmapMeta; phases: Roadm
             <p className="mt-3 text-sm leading-relaxed text-rd-muted">{meta.description}</p>
             <div className="mt-6 flex items-center justify-between border-t border-rd-line pt-4">
               <span className="rd-mono text-[10px] text-rd-muted">
-                {featured ? `${GENAI_STATS.weeks} weeks · ${GENAI_STATS.milestones} milestones` : `${phases.length} phases · ${topics} topics`}
+                {featured ? `${GENAI_STATS.days} days · ${GENAI_STATS.phases} phases` : `${phases.length} phases · ${topics} topics`}
               </span>
               <span
                 className="flex h-8 w-8 items-center justify-center rounded-full transition-all duration-300 group-hover:-rotate-45"
