@@ -166,7 +166,6 @@ export default function EventDetailModal({
 
               {isRegistrationOpen ? (
                 <span className="text-xs font-mono font-semibold uppercase tracking-wider px-3 py-1 rounded-md bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   Open for Registration
                 </span>
               ) : event.status === 'upcoming' ? (

@@ -113,7 +113,6 @@ function Countdown({ week }: { week?: WeeklyVenezaWeek }) {
   return (
     <div className="rounded-[22px] border border-rd-line bg-rd-card p-5 sm:p-6">
       <div className="rd-mono flex items-center gap-2 text-[10.5px] text-rd-muted">
-        <span className="rd-live-dot relative h-1.5 w-1.5 rounded-full bg-[var(--rd-green)]" />
         {week ? `Week ${pad(week.week_number)} closes in` : "This week closes in"}
       </div>
       <div className="mt-4 flex items-end gap-2 sm:gap-3">

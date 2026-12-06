@@ -44,7 +44,6 @@ export default function AboutHero() {
       <>
       <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-6 pt-14 text-center">
         <motion.div {...fade(0.1)} className="rd-mono mb-3 inline-flex items-center gap-2 rounded-full border border-rd-line bg-rd-bg/70 px-3.5 py-1.5 text-[10.5px] text-rd-muted backdrop-blur-md">
-          <span className="rd-live-dot relative h-1.5 w-1.5 rounded-full bg-[var(--rd-green)]" />
           AI Club · Dhirubhai Ambani University
         </motion.div>
 
