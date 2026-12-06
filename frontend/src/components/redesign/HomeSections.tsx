@@ -132,7 +132,7 @@ function FeaturedEvent({ event }: { event: ClubEvent }) {
         <SafeImage src={event.banner} className="h-full w-full transition-transform duration-700 group-hover:scale-[1.04]" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
         <span className="rd-mono absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-black/55 px-3 py-1.5 text-[10px] text-white backdrop-blur-md">
-          <span className={`${upcoming ? 'rd-live-dot ' : ''}relative h-1.5 w-1.5 rounded-full`} style={{ background: badgeColor }} />
+          {!open && <span className={`${upcoming ? 'rd-live-dot ' : ''}relative h-1.5 w-1.5 rounded-full`} style={{ background: badgeColor }} />}
           {badge}
         </span>
         {left && (
@@ -674,7 +674,7 @@ function HomeRoadmaps() {
       <div className="flex h-[420px] w-[300px] shrink-0 flex-col justify-between rounded-[26px] border border-dashed border-rd-line p-7 sm:w-[340px]">
         <div className="rd-mono text-[10.5px] text-rd-faint">Keep going</div>
         <div className="space-y-3">
-          <Link to="/resources" className="group flex items-center justify-between rounded-2xl border border-rd-line p-4 text-rd-fg transition-colors hover:border-rd-fg/30">
+          <Link to="/roadmaps#resources" className="group flex items-center justify-between rounded-2xl border border-rd-line p-4 text-rd-fg transition-colors hover:border-rd-fg/30">
             <span><span className="block font-semibold">Resources</span><span className="text-sm text-rd-muted">Courses, papers, books</span></span>
             <ArrowUpRight size={18} className="transition-transform group-hover:rotate-45" />
           </Link>
