@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import EventWinnersPage from '../pages/EventWinnersPage';
+import { ThemeProvider } from '../components/redesign/theme';
 import { INITIAL_SHOWCASE_EVENTS } from '../components/winners/initialData';
 
 vi.mock('@/lib/apiClient', () => ({
@@ -37,12 +38,14 @@ function renderPage(initialEntries = ['/winners']) {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={initialEntries}>
-        <Routes>
-          <Route path="/winners" element={<EventWinnersPage />} />
-          <Route path="/events/:id/winners" element={<EventWinnersPage />} />
-        </Routes>
-      </MemoryRouter>
+      <ThemeProvider>
+        <MemoryRouter initialEntries={initialEntries}>
+          <Routes>
+            <Route path="/winners" element={<EventWinnersPage />} />
+            <Route path="/events/:id/winners" element={<EventWinnersPage />} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

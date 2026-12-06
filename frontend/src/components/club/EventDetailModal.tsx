@@ -275,7 +275,7 @@ export default function EventDetailModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2.5 rounded-xl text-xs font-semibold border border-border text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer"
+                className="btn-secondary"
               >
                 Close
               </button>
@@ -287,7 +287,7 @@ export default function EventDetailModal({
                     onClose();
                     navigate(`/events/${event.id}`);
                   }}
-                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-primary hover:bg-primary/10 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="btn-ghost text-primary"
                 >
                   <span>Event Page</span>
                   <ExternalLink size={12} />
@@ -298,7 +298,7 @@ export default function EventDetailModal({
                     <button
                       type="button"
                       onClick={handleRegisterClick}
-                      className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 hover:bg-emerald-500/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="btn border-success/30 bg-success/10 text-success hover:bg-success/15 cursor-pointer"
                     >
                       <Check size={13} />
                       <span>Registered</span>
@@ -307,7 +307,7 @@ export default function EventDetailModal({
                     <button
                       type="button"
                       onClick={handleRegisterClick}
-                      className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-all flex items-center gap-1.5 shadow-md cursor-pointer"
+                      className="btn-primary"
                     >
                       <span>Register Now</span>
                       <ArrowRight size={13} />

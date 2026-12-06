@@ -572,479 +572,10 @@ const displayedUpcomingEvents = filteredEvents;
 const resultCount = displayedUpcomingEvents.length;
 
 
-  // ── Homepage: calendar list style ──────────────────────────────
-  if (isHomepage) {
-    return (
-      <>
-      <section
-        id="events"
-        style={{
-          background: 'hsl(228, 28%, 91%)',
-          borderTop: '1px solid hsl(228, 20%, 80%)',
-        }}
-      >
-        <div style={{ maxWidth: 1280, margin: '0 auto', padding: '5rem 2rem' }}>
-          {/* Title */}
-          <h2
-            style={{
-              fontFamily: 'Playfair Display, Georgia, serif',
-              fontSize: 'clamp(2rem, 4vw, 3.5rem)',
-              fontWeight: 700,
-              letterSpacing: '-0.025em',
-              color: 'hsl(230, 25%, 10%)',
-              marginBottom: '0.6rem',
-            }}
-          >
-            Calendar
-          </h2>
-          <p
-            style={{
-              fontFamily: 'Inter, sans-serif',
-              fontSize: '1rem',
-              color: 'hsl(230, 15%, 45%)',
-              marginBottom: '2.5rem',
-            }}
-          >
-            Sessions are open to every DA-IICT student. Walk in; nothing is ticketed.
-          </p>
-
-          {/* Event list */}
-          <div>
-            {loadingEvents ? (
-              <p style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '0.8rem', color: 'hsl(230, 15%, 50%)' }}>Loading events...</p>
-            ) : displayedUpcomingEvents.length === 0 ? (
-              <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.9rem', color: 'hsl(230, 15%, 50%)', padding: '2rem 0', borderTop: '1px solid hsl(228, 20%, 80%)' }}>
-                No upcoming events at the moment. Check back soon.
-              </p>
-            ) : (
-              displayedUpcomingEvents.map((ev) => {
-                const hasDate = Boolean(ev.event_start_date || ev.event_date);
-                const dateObj = hasDate ? new Date((ev.event_start_date || ev.event_date)!) : null;
-                const day = dateObj ? dateObj.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase() : 'TBA';
-                const month = dateObj ? dateObj.toLocaleDateString('en-US', { month: 'short' }) : '';
-                const date = dateObj ? dateObj.getDate() : '';
-                
-                const metaParts = [];
-                if (ev.venue) metaParts.push(ev.venue);
-                if (ev.start_time) metaParts.push(ev.start_time);
-                if (ev.event_type) metaParts.push(ev.event_type);
-                return (
-                  <div
-                    key={ev.id}
-                    style={{
-                      display: 'flex',
-                      gap: '2rem',
-                      padding: '1.5rem',
-                      borderRadius: '16px',
-                      background: 'white',
-                      border: '1px solid hsl(228, 20%, 84%)',
-                      alignItems: 'flex-start',
-                      marginBottom: '1rem',
-                      transition: 'all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)',
-                      cursor: 'pointer',
-                    }}
-                    onMouseEnter={e => {
-                      (e.currentTarget as HTMLElement).style.transform = 'translateY(-4px) scale(1.01)';
-                      (e.currentTarget as HTMLElement).style.boxShadow = '0 12px 24px -6px rgba(99, 102, 241, 0.18)';
-                      (e.currentTarget as HTMLElement).style.borderColor = 'hsl(243, 75%, 59%)';
-                    }}
-                    onMouseLeave={e => {
-                      (e.currentTarget as HTMLElement).style.transform = 'translateY(0) scale(1)';
-                      (e.currentTarget as HTMLElement).style.boxShadow = 'none';
-                      (e.currentTarget as HTMLElement).style.borderColor = 'hsl(228, 20%, 84%)';
-                    }}
-                  >
-                    {/* Date column */}
-                    <div style={{ minWidth: 70, flexShrink: 0 }}>
-                      <p
-                        style={{
-                          fontFamily: 'JetBrains Mono, monospace',
-                          fontSize: '0.65rem',
-                          letterSpacing: '0.1em',
-                          color: 'hsl(230, 15%, 50%)',
-                          marginBottom: 2,
-                          textTransform: 'uppercase',
-                        }}
-                      >
-                        {day}
-                      </p>
-                      <p
-                        style={{
-                          fontFamily: 'Playfair Display, Georgia, serif',
-                          fontSize: '1.15rem',
-                          fontWeight: 700,
-                          color: 'hsl(243, 75%, 59%)',
-                          lineHeight: 1.1,
-                        }}
-                      >
-                        {month ? `${month} ${date}` : 'TBA'}
-                      </p>
-                    </div>
-
-                    {/* Content */}
-                    <div style={{ flex: 1 }}>
-                      <h3
-                        style={{
-                          fontFamily: 'Playfair Display, Georgia, serif',
-                          fontSize: '1.1rem',
-                          fontWeight: 700,
-                          color: 'hsl(230, 25%, 12%)',
-                          marginBottom: '0.35rem',
-                          letterSpacing: '-0.01em',
-                        }}
-                      >
-                        {ev.title}
-                      </h3>
-                      <p
-                        style={{
-                          fontFamily: 'Inter, sans-serif',
-                          fontSize: '0.88rem',
-                          color: 'hsl(230, 15%, 40%)',
-                          lineHeight: 1.6,
-                          marginBottom: '0.75rem',
-                          maxWidth: 600,
-                        }}
-                      >
-                        {ev.description}
-                      </p>
-                      <p
-                        style={{
-                          fontFamily: 'JetBrains Mono, monospace',
-                          fontSize: '0.75rem',
-                          color: 'hsl(230, 15%, 48%)',
-                        }}
-                      >
-                        {metaParts.join(' · ')}
-                        {ev.status === 'registration_open' && (
-                          <span style={{ color: 'hsl(243, 75%, 59%)', marginLeft: metaParts.length > 0 ? 8 : 0 }}>· Open for registration</span>
-                        )}
-                      </p>
-
-                      {/* Register button + View Details */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
-                        {ev.status === 'registration_open' && !authLoading && (
-                          registeredEventIds.includes(Number(ev.id)) ? (
-                            <span style={{ display: 'inline-block', fontFamily: 'JetBrains Mono, monospace', fontSize: '0.72rem', color: 'hsl(243,75%,59%)', padding: '4px 12px', border: '1px solid hsl(243,75%,80%)', borderRadius: 2 }}>
-                              Registered ✓
-                            </span>
-                          ) : ev.registration_link ? (
-                            <a
-                              href={ev.registration_link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{ display: 'inline-block', fontFamily: 'JetBrains Mono, monospace', fontSize: '0.72rem', color: 'hsl(228,30%,93%)', background: 'hsl(230,25%,12%)', padding: '5px 14px', borderRadius: 2, textDecoration: 'none', border: '1px solid hsl(230,25%,12%)' }}
-                            >
-                              Register now
-                            </a>
-                          ) : (
-                            <button
-                              onClick={() => navigate(`/events/${ev.id}`)}
-                              style={{ display: 'inline-block', fontFamily: 'JetBrains Mono, monospace', fontSize: '0.72rem', color: 'hsl(228,30%,93%)', background: 'hsl(230,25%,12%)', padding: '5px 14px', borderRadius: 2, border: '1px solid hsl(230,25%,12%)', cursor: 'pointer' }}
-                            >
-                              Register now
-                            </button>
-                          )
-                        )}
-                        <button
-                          onClick={() => navigate(`/events/${ev.id}`)}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: 'JetBrains Mono, monospace', fontSize: '0.72rem', color: 'hsl(243,75%,59%)', background: 'transparent', padding: '4px 10px', border: '1px solid hsl(243,75%,75%)', borderRadius: 2, cursor: 'pointer' }}
-                          onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'hsl(243,75%,97%)'}
-                          onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
-                        >
-                          <ArrowRight size={11} /> View Details
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-
-            {/* Footnote */}
-            <p
-              style={{
-                fontFamily: 'JetBrains Mono, monospace',
-                fontSize: '0.72rem',
-                color: 'hsl(230, 15%, 55%)',
-                marginTop: '1.5rem',
-                borderTop: '1px solid hsl(228, 20%, 80%)',
-                paddingTop: '1rem',
-              }}
-            >
-              Dates shift occasionally around institute schedules — check the Discord for updates.
-            </p>
-          </div>
-
-          {/* Past Events Highlights (2 Past Events on Homepage) */}
-          {pastEvents.length > 0 && (
-            <div style={{ marginTop: '3rem', paddingTop: '2.5rem', borderTop: '1px solid hsl(228, 20%, 80%)' }}>
-              <h3
-                style={{
-                  fontFamily: 'Playfair Display, Georgia, serif',
-                  fontSize: '1.5rem',
-                  fontWeight: 700,
-                  color: 'hsl(230, 25%, 10%)',
-                  marginBottom: '1.25rem',
-                }}
-              >
-                Past Events & Workshops
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {pastEvents.slice(0, 2).map((pe) => (
-                  <div
-                    key={pe.id}
-                    onClick={() => navigate(`/events/${pe.id}`)}
-                    className="glass-card relative overflow-hidden p-6 flex flex-col justify-between cursor-pointer group bg-white border border-slate-200 rounded-2xl hover:border-indigo-400 hover:shadow-xl transition-all"
-                  >
-                    <div>
-                      {pe.image_url && (
-                        <div className="w-full mb-4 rounded-xl overflow-hidden bg-secondary">
-                          <img src={normalizeBannerUrl(pe.image_url)} referrerPolicy="no-referrer" alt={pe.title} className="w-full object-contain group-hover:scale-105 transition-transform duration-500" style={{ maxHeight: '220px' }} />
-                        </div>
-                      )}
-                      <span className="font-mono text-[10px] tracking-widest uppercase px-3 py-1 rounded bg-primary/10 text-primary border border-primary/20">{pe.category || 'Workshop'}</span>
-                      <h4 className="font-display font-bold text-lg text-foreground mt-3 mb-1">{pe.title}</h4>
-                      {pe.date_label && <p className="text-xs font-semibold text-primary mb-2">{pe.date_label}</p>}
-                      <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">{pe.description}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* View all CTA */}
-          <div style={{ marginTop: '2.5rem' }}>
-            <Link
-              to="/events"
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 6,
-                fontFamily: 'JetBrains Mono, monospace', fontSize: '0.8rem',
-                color: 'hsl(243, 75%, 59%)', textDecoration: 'none', letterSpacing: '0.02em',
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.textDecoration = 'underline'; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.textDecoration = 'none'; }}
-            >
-              View all events {'&'} archive <ArrowRight size={13} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Registration Modal Overlay (shared with full page) */}
-      <AnimatePresence>
-        {selectedEvent && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSelectedEvent(null)}
-              className="fixed inset-0 bg-background/80 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: 'spring', duration: 0.5 }}
-              className="relative w-full max-w-lg rounded-2xl bg-card border border-border p-6 shadow-2xl overflow-y-auto max-h-[90vh] z-10"
-              style={{ background: 'linear-gradient(135deg, hsl(217 91% 60% / 0.05), hsl(217 91% 60% / 0.02))' }}
-            >
-              <button
-                onClick={() => setSelectedEvent(null)}
-                className="absolute top-4 right-4 p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors z-20"
-              >
-                <X size={16} />
-              </button>
-
-              {(selectedEvent.banner || (selectedEvent as any).image_url) && (
-                <div className="w-full mb-4 rounded-xl overflow-hidden bg-secondary border border-border/50">
-                  <img
-                    src={normalizeBannerUrl(selectedEvent.banner || (selectedEvent as any).image_url)}
-                    referrerPolicy="no-referrer"
-                    alt={selectedEvent.title}
-                    className="w-full object-contain"
-                    style={{ maxHeight: '320px' }}
-                  />
-                </div>
-              )}
-
-              {(() => {
-                const evStatus = selectedEvent.status;
-                const isPastOrCompleted = evStatus === 'completed' || evStatus === 'registration_closed' || !evStatus;
-                return (
-                  <>
-                    <h3 className="font-display font-extrabold text-foreground text-xl mb-1">{selectedEvent.title}</h3>
-                    <p className="text-xs text-muted-foreground mb-2">
-                      {isPastOrCompleted ? 'Event Details' : 'Event Details & Registration'}
-                    </p>
-
-                    {/* Always show description */}
-                    <p className="text-sm text-muted-foreground leading-relaxed mb-3">
-                      {selectedEvent.description}
-                    </p>
-
-                    {/* Event metadata */}
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-muted-foreground mb-4">
-                      {selectedEvent.venue && <span>📍 {selectedEvent.venue}</span>}
-                      {(selectedEvent.event_start_date || selectedEvent.event_date) && (
-                        <span>📅 {new Date((selectedEvent.event_start_date || selectedEvent.event_date)!).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                      )}
-                      {selectedEvent.start_time && <span>🕐 {selectedEvent.start_time}{selectedEvent.end_time ? ` – ${selectedEvent.end_time}` : ''}</span>}
-                      {selectedEvent.event_type && <span>👥 {selectedEvent.event_type === 'team' ? 'Team Event' : 'Individual'}</span>}
-                    </div>
-
-                    {isPastOrCompleted ? (
-                      <div className="p-4 rounded-lg bg-secondary/50 border border-border/50 text-center">
-                        <p className="text-sm font-medium text-muted-foreground">This event has ended.</p>
-                        <p className="text-xs text-muted-foreground/70 mt-1">Registration is no longer available.</p>
-                      </div>
-                    ) : (
-                      <>
-                        {submitMessage && (
-                          <div
-                            className={`p-3 rounded-lg text-xs font-medium mb-4 ${
-                              submitMessage.type === 'success' ? 'bg-accent/10 border border-accent/20 text-accent' : 'bg-destructive/10 border border-destructive/20 text-destructive'
-                            }`}
-                          >
-                            {submitMessage.text}
-                          </div>
-                        )}
-
-                        {loadingSchema ? (
-                          <div className="flex flex-col items-center justify-center py-12 gap-3">
-                            <Loader2 className="animate-spin text-primary" size={24} />
-                            <span className="text-xs text-muted-foreground">Loading registration fields...</span>
-                          </div>
-                        ) : (
-                          <form onSubmit={handleSubmit} className="space-y-4">
-                            {formFields.map((field) => {
-                              const isRequired = field.required;
-                              return (
-                                <div key={field.id}>
-                                  <label className="block text-xs font-mono tracking-wider text-muted-foreground uppercase mb-1">
-                                    {field.label} {isRequired && <span className="text-destructive">*</span>}
-                                  </label>
-
-                                  {field.field_type === 'file' ? (
-                                    <div className="relative">
-                                      <label className="flex items-center justify-center gap-2 w-full bg-secondary border border-border border-dashed rounded-lg px-3 py-3 text-sm text-muted-foreground cursor-pointer hover:border-primary hover:text-foreground transition-colors">
-                                        <Upload size={16} />
-                                        <span>{uploadedFiles[field.id] ? uploadedFiles[field.id].name : field.placeholder || 'Choose File'}</span>
-                                        <input
-                                          type="file"
-                                          required={isRequired && !uploadedFiles[field.id]}
-                                          onChange={(e) => {
-                                            if (e.target.files && e.target.files[0]) {
-                                              handleFileChange(field.id, e.target.files[0]);
-                                            }
-                                          }}
-                                          className="hidden"
-                                        />
-                                      </label>
-                                    </div>
-                                  ) : field.field_type === 'dropdown' ? (
-                                    <select
-                                      required={isRequired}
-                                      value={responses[field.id] || ''}
-                                      onChange={(e) => handleInputChange(field.id, e.target.value)}
-                                      className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-sm text-foreground outline-none focus:border-primary transition-colors appearance-none"
-                                    >
-                                      <option value="" disabled>{field.placeholder || 'Select option...'}</option>
-                                      {field.options_json && JSON.parse(field.options_json).map((opt: string) => (
-                                        <option key={opt} value={opt}>{opt}</option>
-                                      ))}
-                                    </select>
-                                  ) : field.field_type === 'checkbox' ? (
-                                    <div className="space-y-2 mt-1">
-                                      {field.options_json && JSON.parse(field.options_json).map((opt: string) => (
-                                        <label key={opt} className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
-                                          <input
-                                            type="checkbox"
-                                            checked={(responses[field.id] || []).includes(opt)}
-                                            onChange={(e) => handleCheckboxChange(field.id, opt, e.target.checked)}
-                                            className="rounded bg-secondary border border-border outline-none focus:ring-primary text-primary w-4 h-4"
-                                          />
-                                          <span>{opt}</span>
-                                        </label>
-                                      ))}
-                                    </div>
-                                  ) : field.field_type === 'radio' ? (
-                                    <div className="space-y-2 mt-1">
-                                      {field.options_json && JSON.parse(field.options_json).map((opt: string) => (
-                                        <label key={opt} className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
-                                          <input
-                                            type="radio"
-                                            name={`radio-${field.id}`}
-                                            checked={responses[field.id] === opt}
-                                            onChange={() => handleInputChange(field.id, opt)}
-                                            className="bg-secondary border border-border outline-none focus:ring-primary text-primary w-4 h-4"
-                                          />
-                                          <span>{opt}</span>
-                                        </label>
-                                      ))}
-                                    </div>
-                                  ) : field.field_type === 'textarea' ? (
-                                    <textarea
-                                      required={isRequired}
-                                      placeholder={field.placeholder || ''}
-                                      value={responses[field.id] || ''}
-                                      onChange={(e) => handleInputChange(field.id, e.target.value)}
-                                      rows={3}
-                                      className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-sm text-foreground outline-none focus:border-primary transition-colors resize-none"
-                                    />
-                                  ) : (
-                                    <input
-                                      type={field.field_type === 'phone' ? 'tel' : field.field_type}
-                                      required={isRequired}
-                                      placeholder={field.placeholder || ''}
-                                      value={responses[field.id] || ''}
-                                      onChange={(e) => handleInputChange(field.id, e.target.value)}
-                                      className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-sm text-foreground outline-none focus:border-primary transition-colors"
-                                    />
-                                  )}
-                                </div>
-                              );
-                            })}
-
-
-
-                            <div className="pt-4 border-t border-border/50">
-                              <button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className="w-full py-2.5 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary/95 transition-all duration-300 disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(37,99,235,0.2)]"
-                              >
-                                {isSubmitting ? (
-                                  <>
-                                    <Loader2 size={14} className="animate-spin" />
-                                    Submitting Registration...
-                                  </>
-                                ) : (
-                                  <>
-                                    Register for Event
-                                    <ArrowRight size={14} />
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                          </form>
-                        )}
-                      </>
-                    )}
-                  </>
-                );
-              })()}
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-      </>
-    );
-  }
+  // The homepage uses components/redesign/HomeSections; this component only renders the full /events page.
 
   
-  // ── Full page: premium dark events page ──────────────────────────
+  // ── Full page: events listing (token-themed) ──────────────────────────
   return (
     <section
       id="events"
@@ -1053,24 +584,24 @@ const resultCount = displayedUpcomingEvents.length;
         isolation: 'isolate',
         minHeight: '100vh',
         overflow: 'hidden',
-        color: '#F4F5FF',
+        color: 'hsl(var(--foreground))',
         background: `
           radial-gradient(
             ellipse at 12% 4%,
-            rgba(124, 58, 237, 0.20),
+            hsl(var(--primary) / 0.10),
             transparent 34%
           ),
           radial-gradient(
             ellipse at 92% 18%,
-            rgba(6, 182, 212, 0.12),
+            color-mix(in srgb, var(--rd-cyan) 8%, transparent),
             transparent 30%
           ),
-          #080A12
+          hsl(var(--background))
         `,
       }}
     >
 
-        <div style={{ maxWidth: 1280, margin: '0 auto', padding: '4rem 2rem' }}>
+        <div className="page-container" style={{ paddingBlock: '4rem' }}>
           <motion.div
   initial={{ opacity: 0, y: 20 }}
   animate={{ opacity: 1, y: 0 }}
@@ -1081,7 +612,7 @@ const resultCount = displayedUpcomingEvents.length;
   className="text-xs font-semibold uppercase tracking-[0.2em] mb-3"
   data-events-style="events-inline-31"
   style={{
-    color: '#A78BFA',
+    color: 'hsl(var(--primary))',
     fontSize: '0.72rem',
     fontWeight: 700,
     letterSpacing: '0.22em',
@@ -1100,7 +631,7 @@ const resultCount = displayedUpcomingEvents.length;
     lineHeight: 1.02,
     letterSpacing: '-0.055em',
     fontWeight: 800,
-    color: '#F8FAFC',
+    color: 'hsl(var(--foreground))',
     margin: 0,
   }}
 >
@@ -1109,7 +640,7 @@ const resultCount = displayedUpcomingEvents.length;
   <span
     data-events-style="events-inline-33"
     style={{
-      background: 'linear-gradient(90deg, #A78BFA 0%, #818CF8 45%, #67E8F9 100%)',
+      background: 'linear-gradient(90deg, var(--rd-violet), var(--rd-blue) 50%, var(--rd-cyan))',
       WebkitBackgroundClip: 'text',
       WebkitTextFillColor: 'transparent',
       backgroundClip: 'text',
@@ -1126,7 +657,7 @@ const resultCount = displayedUpcomingEvents.length;
   style={{
     fontSize: '1rem',
     lineHeight: 1.8,
-    color: '#A1A1B5',
+    color: 'hsl(var(--muted-foreground))',
     maxWidth: '42rem',
   }}
 >
@@ -1144,11 +675,11 @@ const resultCount = displayedUpcomingEvents.length;
         {/* Highlight banner */}
         {featured && (
           <motion.div
-            className="rounded-2xl p-8 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+            className="rounded-card p-8 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
             style={{
-              background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.16) 0%, rgba(6, 182, 212, 0.08) 100%)',
-              border: '1px solid rgba(167, 139, 250, 0.25)',
-              boxShadow: '0 12px 35px rgba(0, 0, 0, 0.3)',
+              background: 'hsl(var(--card))',
+              border: '1px solid hsl(var(--border))',
+              boxShadow: 'var(--shadow-sm)',
             }}
             initial={{ opacity: 0, scale: 0.97 }}
             whileInView={{ opacity: 1, scale: 1 }}
@@ -1156,12 +687,12 @@ const resultCount = displayedUpcomingEvents.length;
             transition={{ duration: 0.6, delay: 0.15 }}
           >
             <div>
-              <span className="text-xs font-mono tracking-widest uppercase font-semibold text-[#A78BFA]">Next Up</span>
-              <h3 className="font-display font-bold text-2xl text-[#F8FAFC] mt-2">{featured.title}</h3>
-              <p className="text-sm text-[#94A3B8] mt-2 max-w-md leading-relaxed">{featured.description}</p>
+              <span className="text-xs font-mono tracking-widest uppercase font-semibold text-primary">Next Up</span>
+              <h3 className="font-display font-bold text-2xl text-foreground mt-2">{featured.title}</h3>
+              <p className="text-sm text-muted-foreground mt-2 max-w-md leading-relaxed">{featured.description}</p>
               {featured.status === 'registration_open' && !authLoading && (
                 registeredEventIds.includes(Number(featured.id)) ? (
-                  <button disabled className="mt-4 px-4 py-2 text-xs font-semibold rounded-lg bg-violet-500/20 text-violet-300 border border-violet-500/30 cursor-not-allowed">
+                  <button disabled className="mt-4 px-4 py-2 text-xs font-semibold rounded-full bg-primary/10 text-primary border border-primary/25 cursor-not-allowed">
                     Already Registered
                   </button>
                 ) : featured.registration_link ? (
@@ -1169,14 +700,14 @@ const resultCount = displayedUpcomingEvents.length;
                     href={featured.registration_link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 px-5 py-2.5 text-xs font-semibold rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:opacity-95 hover:scale-105 transition-all duration-300 inline-flex items-center gap-2 shadow-lg shadow-violet-500/25"
+                    className="mt-4 px-5 py-2.5 text-xs font-semibold rounded-full bg-foreground text-background hover:bg-foreground/85 transition-colors inline-flex items-center gap-2"
                   >
                     Register Now
                   </a>
                 ) : (
                   <button
                     onClick={() => navigate(`/events/${featured.id}`)}
-                    className="mt-4 px-5 py-2.5 text-xs font-semibold rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:opacity-95 hover:scale-105 transition-all duration-300 shadow-lg shadow-violet-500/25"
+                    className="mt-4 px-5 py-2.5 text-xs font-semibold rounded-full bg-foreground text-background hover:bg-foreground/85 transition-colors"
                   >
                     Register Now
                   </button>
@@ -1185,7 +716,7 @@ const resultCount = displayedUpcomingEvents.length;
             </div>
             <div className="flex gap-5">
               {timeLeft.d === '00' && timeLeft.h === '00' && timeLeft.m === '00' && timeLeft.s === '00' ? (
-                <div className="flex items-center justify-center bg-violet-500/15 border border-violet-500/30 px-4 py-2 rounded-xl text-violet-300 font-mono text-sm font-semibold tracking-wider animate-pulse self-center">
+                <div className="flex items-center justify-center bg-primary/10 border border-primary/25 px-4 py-2 rounded-full text-primary font-mono text-sm font-semibold tracking-wider animate-pulse self-center">
                   COMING SOON
                 </div>
               ) : (
@@ -1195,11 +726,11 @@ const resultCount = displayedUpcomingEvents.length;
                       key={value}
                       initial={{ y: -8, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
-                      className="font-mono text-3xl font-bold text-cyan-300 block"
+                      className="font-mono text-3xl font-bold text-foreground block"
                     >
                       {value}
                     </motion.span>
-                    <span className="text-[10px] text-[#94A3B8] tracking-widest uppercase mt-1 block font-mono">
+                    <span className="text-[10px] text-muted-foreground tracking-widest uppercase mt-1 block font-mono">
                       {unit === 'd' ? 'Days' : unit === 'h' ? 'Hours' : unit === 'm' ? 'Mins' : 'Secs'}
                     </span>
                   </div>
@@ -1215,11 +746,11 @@ const resultCount = displayedUpcomingEvents.length;
     initial={{ opacity: 0, y: 15 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.4 }}
-    className="rounded-2xl p-4 md:p-5 mb-8"
+    className="rounded-card p-4 md:p-5 mb-8"
     style={{
-      background: 'rgba(17, 21, 38, 0.75)',
-      border: '1px solid rgba(167, 139, 250, 0.18)',
-      boxShadow: '0 12px 40px rgba(0, 0, 0, 0.35)',
+      background: 'hsl(var(--card))',
+      border: '1px solid hsl(var(--border))',
+      boxShadow: 'var(--shadow-sm)',
       backdropFilter: 'blur(16px)',
     }}
   >
@@ -1238,10 +769,10 @@ const resultCount = displayedUpcomingEvents.length;
             onClick={() => setActiveTab(tab.value)}
             whileTap={{ scale: 0.96 }}
             className={`
-              px-5 py-2 rounded-xl text-[13px] font-semibold transition-all duration-300 relative overflow-hidden
+              px-5 py-2 rounded-full text-[13px] font-semibold transition-all duration-300 relative overflow-hidden
               ${activeTab === tab.value
-                ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-600/30'
-                : 'bg-transparent text-slate-400 hover:bg-white/5 hover:text-white hover:-translate-y-0.5'
+                ? 'bg-foreground text-background'
+                : 'bg-transparent text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
               }
             `}
           >
@@ -1252,7 +783,7 @@ const resultCount = displayedUpcomingEvents.length;
                 className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full"
                 style={{
                   background:
-                    activeTab === 'live' ? 'white' : 'rgb(34,197,94)',
+                    activeTab === 'live' ? 'currentColor' : 'var(--rd-green)',
                 }}
               />
             )}
@@ -1261,11 +792,11 @@ const resultCount = displayedUpcomingEvents.length;
       </div>
 
       {/* Divider */}
-      <div className="hidden xl:block w-px h-7 bg-white/10" />
+      <div className="hidden xl:block w-px h-7 bg-border" />
 
       {/* Categories */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-xs font-semibold text-slate-400 mr-1">
+        <span className="text-xs font-semibold text-muted-foreground mr-1">
           Category
         </span>
 
@@ -1282,8 +813,8 @@ const resultCount = displayedUpcomingEvents.length;
             className={`
               px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all duration-300
               ${categoryFilter === category.value
-                ? 'bg-violet-500/20 text-violet-300 border-violet-400/40 shadow-sm'
-                : 'bg-white/[0.03] text-slate-400 border-white/10 hover:border-violet-400/30 hover:text-white hover:bg-white/5 hover:-translate-y-0.5'
+                ? 'bg-primary/10 text-primary border-primary/40'
+                : 'bg-transparent text-muted-foreground border-border hover:border-foreground/30 hover:text-foreground'
               }
             `}
           >
@@ -1302,7 +833,7 @@ const resultCount = displayedUpcomingEvents.length;
         >
           <Search
             size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
 
           <input
@@ -1310,13 +841,13 @@ const resultCount = displayedUpcomingEvents.length;
             placeholder="Search events..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-9 py-2.5 rounded-xl text-xs outline-none bg-[#0a0c18]/90 border border-violet-400/20 text-white placeholder:text-slate-500 hover:border-violet-400/40 focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20 transition-all duration-300"
+            className="w-full pl-9 pr-9 py-2.5 rounded-full text-xs outline-none bg-background border border-input text-foreground placeholder:text-muted-foreground hover:border-foreground/30 focus:border-ring focus:ring-2 focus:ring-ring/20 transition-all duration-300"
           />
 
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
               <X size={14} />
             </button>
@@ -1333,9 +864,9 @@ const resultCount = displayedUpcomingEvents.length;
     animate={{ opacity: 1 }}
     className="flex items-center justify-between mb-5"
   >
-    <div className="text-xs text-slate-400">
+    <div className="text-xs text-muted-foreground">
       Showing{' '}
-      <span className="font-semibold text-white">
+      <span className="font-semibold text-foreground">
         {displayedUpcomingEvents.length}
       </span>{' '}
       {displayedUpcomingEvents.length === 1 ? 'event' : 'events'}
@@ -1348,7 +879,7 @@ const resultCount = displayedUpcomingEvents.length;
           setCategoryFilter('');
           setActiveTab('all');
         }}
-        className="text-xs font-medium text-violet-300 hover:text-violet-200 hover:underline"
+        className="text-xs font-medium text-primary hover:text-primary/80 hover:underline"
       >
         Clear filters
       </button>
@@ -1405,13 +936,12 @@ const resultCount = displayedUpcomingEvents.length;
             },
           }}
           onClick={() => navigate(`/events/${card.id}`)}
-          className="group relative flex h-full flex-col overflow-hidden rounded-3xl cursor-pointer"
+          className="group relative flex h-full flex-col overflow-hidden rounded-card cursor-pointer"
           style={{
             background:
-              'linear-gradient(155deg, rgba(24,27,48,0.98) 0%, rgba(13,15,29,0.99) 58%, rgba(19,15,37,0.99) 100%)',
-            border: '1px solid rgba(167,139,250,0.20)',
-            boxShadow:
-              '0 12px 35px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.045)',
+              'hsl(var(--card))',
+            border: '1px solid hsl(var(--border))',
+            boxShadow: 'var(--shadow-sm)',
             transition:
               'box-shadow 300ms ease, border-color 300ms ease',
           }}
@@ -1432,7 +962,7 @@ const resultCount = displayedUpcomingEvents.length;
             style={{
               height: '210px',
               background:
-                'linear-gradient(135deg, hsl(243,75%,59%,0.12), hsl(270,80%,65%,0.08))',
+                'hsl(var(--muted))',
             }}
           >
             {eventImage ? (
@@ -1469,9 +999,9 @@ const resultCount = displayedUpcomingEvents.length;
                 className="px-3 py-1.5 rounded-full text-[10px] font-semibold tracking-[0.14em] uppercase"
                 style={{
                   background: 'rgba(10, 12, 24, 0.85)',
-                  color: '#C4B5FD',
+                  color: 'white',
                   backdropFilter: 'blur(8px)',
-                  border: '1px solid rgba(167, 139, 250, 0.35)',
+                  border: '1px solid rgba(255, 255, 255, 0.18)',
                 }}
               >
                 {card.category}
@@ -1512,7 +1042,7 @@ const resultCount = displayedUpcomingEvents.length;
                 <span
                   className="px-3 py-1.5 rounded-full text-[10px] font-semibold tracking-wider uppercase"
                   style={{
-                    background: 'rgba(99,102,241,0.9)',
+                    background: 'hsl(var(--primary))',
                     color: 'white',
                     backdropFilter: 'blur(8px)',
                   }}
@@ -1541,7 +1071,7 @@ const resultCount = displayedUpcomingEvents.length;
             <h4
               className="font-display font-bold text-xl leading-tight mb-3"
               style={{
-                color: '#F8FAFC',
+                color: 'hsl(var(--foreground))',
                 letterSpacing: '-0.02em',
               }}
             >
@@ -1551,7 +1081,7 @@ const resultCount = displayedUpcomingEvents.length;
             <p
               className="text-sm leading-relaxed mb-5"
               style={{
-                color: '#94A3B8',
+                color: 'hsl(var(--muted-foreground))',
                 display: '-webkit-box',
                 WebkitLineClamp: 2,
                 WebkitBoxOrient: 'vertical',
@@ -1565,7 +1095,7 @@ const resultCount = displayedUpcomingEvents.length;
             <div
               className="space-y-2.5 pt-4"
               style={{
-                borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                borderTop: '1px solid hsl(var(--border))',
               }}
             >
               {(card.venue || card.event_type) && (
@@ -1573,8 +1103,8 @@ const resultCount = displayedUpcomingEvents.length;
                   <div
                     className="w-7 h-7 rounded-lg flex items-center justify-center"
                     style={{
-                      background: 'rgba(124, 58, 237, 0.18)',
-                      color: '#A78BFA',
+                      background: 'hsl(var(--primary) / 0.1)',
+                      color: 'hsl(var(--primary))',
                     }}
                   >
                     <CalendarDays size={13} />
@@ -1582,7 +1112,7 @@ const resultCount = displayedUpcomingEvents.length;
 
                   <span
                     style={{
-                      color: '#CBD5E1',
+                      color: 'hsl(var(--foreground) / 0.8)',
                     }}
                   >
                     {card.venue || 'Online'}
@@ -1590,13 +1120,13 @@ const resultCount = displayedUpcomingEvents.length;
 
                   {card.event_type && (
                     <>
-                      <span className="text-slate-500">
+                      <span className="text-muted-foreground">
                         •
                       </span>
                       <span
                         className="capitalize"
                         style={{
-                          color: '#CBD5E1',
+                          color: 'hsl(var(--foreground) / 0.8)',
                         }}
                       >
                         {card.event_type} event
@@ -1611,8 +1141,8 @@ const resultCount = displayedUpcomingEvents.length;
                   <div
                     className="w-7 h-7 rounded-lg flex items-center justify-center"
                     style={{
-                      background: 'rgba(6, 182, 212, 0.18)',
-                      color: '#22D3EE',
+                      background: 'color-mix(in srgb, var(--rd-cyan) 14%, transparent)',
+                      color: 'var(--rd-cyan)',
                     }}
                   >
                     <Mic size={13} />
@@ -1620,7 +1150,7 @@ const resultCount = displayedUpcomingEvents.length;
 
                   <span
                     style={{
-                      color: '#CBD5E1',
+                      color: 'hsl(var(--foreground) / 0.8)',
                     }}
                   >
                     {card.speaker}
@@ -1641,7 +1171,7 @@ const resultCount = displayedUpcomingEvents.length;
                   border: '1px solid rgba(234,179,8,0.25)',
                 }}
               >
-                <div className="flex items-center gap-2 text-xs font-semibold text-yellow-400 mb-1">
+                <div className="flex items-center gap-2 text-xs font-semibold text-warning mb-1">
                   <span>🏆</span>
                   Winners
                 </div>
@@ -1649,7 +1179,7 @@ const resultCount = displayedUpcomingEvents.length;
                 <div
                   className="text-xs leading-relaxed"
                   style={{
-                    color: '#FEF08A',
+                    color: 'hsl(var(--foreground) / 0.8)',
                   }}
                 >
                   {card.winners}
@@ -1659,7 +1189,7 @@ const resultCount = displayedUpcomingEvents.length;
                   <Link
                     to={`/events/${card.id}/winners`}
                     onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F4B942] hover:text-[#fbbf24] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-warning hover:text-warning/80 hover:underline"
                   >
                     View Winners Page →
                   </Link>
@@ -1670,7 +1200,7 @@ const resultCount = displayedUpcomingEvents.length;
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-300 hover:text-cyan-200 hover:underline"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 hover:underline"
                     >
                       Official Results
                       <ExternalLink size={11} />
@@ -1686,11 +1216,11 @@ const resultCount = displayedUpcomingEvents.length;
                 {registeredEventIds.includes(Number(card.id)) ? (
                   <button
                     disabled
-                    className="w-full py-2.5 rounded-xl text-xs font-semibold"
+                    className="w-full py-2.5 rounded-full text-xs font-semibold"
                     style={{
-                      background: 'rgba(124, 58, 237, 0.15)',
-                      color: '#A78BFA',
-                      border: '1px solid rgba(167, 139, 250, 0.25)',
+                      background: 'hsl(var(--primary) / 0.1)',
+                      color: 'hsl(var(--primary))',
+                      border: '1px solid hsl(var(--primary) / 0.25)',
                     }}
                   >
                     Already Registered
@@ -1701,13 +1231,10 @@ const resultCount = displayedUpcomingEvents.length;
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="group/button w-full py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2"
+                    className="group/button w-full py-2.5 rounded-full text-xs font-semibold flex items-center justify-center gap-2"
                     style={{
-                      background:
-                        'linear-gradient(135deg, #7C3AED 0%, #6366F1 50%, #06B6D4 100%)',
-                      color: 'white',
-                      boxShadow:
-                        '0 5px 20px rgba(124, 58, 237, 0.35)',
+                      background: 'hsl(var(--foreground))',
+                      color: 'hsl(var(--background))',
                     }}
                   >
                     Register Now
@@ -1722,13 +1249,10 @@ const resultCount = displayedUpcomingEvents.length;
                       e.stopPropagation();
                       navigate(`/events/${card.id}`);
                     }}
-                    className="group/button w-full py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2"
+                    className="group/button w-full py-2.5 rounded-full text-xs font-semibold flex items-center justify-center gap-2"
                     style={{
-                      background:
-                        'linear-gradient(135deg, #7C3AED 0%, #6366F1 50%, #06B6D4 100%)',
-                      color: 'white',
-                      boxShadow:
-                        '0 5px 20px rgba(124, 58, 237, 0.35)',
+                      background: 'hsl(var(--foreground))',
+                      color: 'hsl(var(--background))',
                     }}
                   >
                     Register Now
@@ -1747,7 +1271,7 @@ const resultCount = displayedUpcomingEvents.length;
             className="absolute bottom-0 left-0 right-0 h-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
             style={{
               background:
-                'linear-gradient(90deg, hsl(243,75%,59%), hsl(270,80%,65%))',
+                'var(--rd-spectrum)',
             }}
           />
         </motion.div>
@@ -1778,8 +1302,7 @@ const resultCount = displayedUpcomingEvents.length;
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ type: 'spring', duration: 0.5 }}
-              className="relative w-full max-w-lg rounded-2xl bg-card border border-border p-6 shadow-2xl overflow-y-auto max-h-[90vh] z-10"
-              style={{ background: 'linear-gradient(135deg, hsl(217 91% 60% / 0.05), hsl(217 91% 60% / 0.02))' }}
+              className="relative w-full max-w-lg rounded-card bg-card border border-border p-6 shadow-2xl overflow-y-auto max-h-[90vh] z-10"
             >
               {/* Close Button */}
               <button
@@ -1821,7 +1344,7 @@ const resultCount = displayedUpcomingEvents.length;
                         {submitMessage && (
                           <div
                             className={`p-3 rounded-lg text-xs font-medium mb-4 ${
-                              submitMessage.type === 'success' ? 'bg-accent/10 border border-accent/20 text-accent' : 'bg-destructive/10 border border-destructive/20 text-destructive'
+                              submitMessage.type === 'success' ? 'bg-success/10 border border-success/20 text-success' : 'bg-destructive/10 border border-destructive/20 text-destructive'
                             }`}
                           >
                             {submitMessage.text}
@@ -2010,7 +1533,7 @@ const resultCount = displayedUpcomingEvents.length;
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full py-2.5 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary/95 transition-all duration-300 disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(37,99,235,0.2)]"
+                      className="w-full py-2.5 text-xs font-bold rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       {isSubmitting ? (
                         <>

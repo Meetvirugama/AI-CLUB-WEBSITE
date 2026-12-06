@@ -1,0 +1,1203 @@
+/* ==========================================================================
+   AURA page (/aura). Intentionally its own black-and-orange world, so its
+   palette and fonts stay scoped under .aura-page and this file.
+   Imported by pages/AuraPage.tsx only.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:wght@400;600;700;800&display=swap');
+
+/* AURA keeps its own editorial serif for headings. */
+.aura-root :is(h1, h2, h3, h4) {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.aura-page {
+  --aura-bg: #050505;
+  --aura-panel: rgba(255, 255, 255, 0.045);
+  --aura-line: rgba(255, 146, 0, 0.22);
+  --aura-line-soft: rgba(255, 146, 0, 0.09);
+  --aura-orange: #ff9200;
+  --aura-amber: #ffc15a;
+  position: relative;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background:
+    radial-gradient(circle at 50% 22%, rgba(255, 120, 0, 0.075), transparent 30%),
+    #050505;
+  color: #fff;
+}
+
+.aura-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("/noise.png");
+  mix-blend-mode: overlay;
+}
+
+.aura-progress {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 2px;
+  z-index: 100;
+  transform-origin: left;
+  background: linear-gradient(90deg, #ff6a00, #ff9200, #ffd166);
+}
+
+.aura-cursor-glow {
+  position: fixed;
+  width: 500px;
+  height: 500px;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 130, 0, 0.09), transparent 68%);
+  filter: blur(4px);
+}
+
+.aura-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 80;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(5, 5, 5, 0.72);
+  backdrop-filter: blur(18px);
+}
+
+.aura-header-inner {
+  width: min(1280px, calc(100% - 48px));
+  height: 76px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.aura-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.55);
+  text-decoration: none;
+  font-size: 13px;
+  transition: color 180ms ease, transform 180ms ease;
+}
+
+.aura-back:hover {
+  color: #fff;
+  transform: translateX(-3px);
+}
+
+.aura-header-logo {
+  width: auto;
+  height: 42px;
+  object-fit: contain;
+}
+
+.aura-hero {
+  position: relative;
+  z-index: 2;
+  min-height: 100svh;
+  padding: 150px 24px 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  isolation: isolate;
+}
+
+.hero-logo-wrap {
+  position: relative;
+  width: 116px;
+  height: 116px;
+  margin-bottom: 28px;
+}
+
+.hero-logo-wrap img {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: aura-logo-float 6s ease-in-out infinite;
+}
+
+.hero-logo-wrap span {
+  position: absolute;
+  inset: -45%;
+  z-index: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 130, 0, 0.32), transparent 67%);
+  animation: aura-breathe 4.5s ease-in-out infinite;
+}
+
+.aura-eyebrow {
+  margin: 0 0 14px;
+  color: rgba(255, 168, 70, 0.9);
+  font-family: "IBM Plex Mono", "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.aura-hero h1 {
+  margin: 0;
+  max-width: 900px;
+  color: #fff;
+  font-family: "Fraunces", "Playfair Display", Georgia, serif;
+  font-size: clamp(56px, 9vw, 118px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+}
+
+.hero-copy {
+  max-width: 680px;
+  margin: 28px auto 38px;
+  color: rgba(255, 255, 255, 0.48);
+  font-size: clamp(15px, 2vw, 18px);
+  line-height: 1.75;
+}
+
+.aura-launch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 180, 80, 0.4);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff7a00, #d85f00);
+  color: #fff;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 0 35px rgba(255, 120, 0, 0.22);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.aura-launch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,.3), transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 500ms ease;
+}
+
+.aura-launch:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 50px rgba(255, 120, 0, 0.35);
+}
+
+.aura-launch:hover::after {
+  transform: translateX(120%);
+}
+
+.aura-stats {
+  width: min(900px, 100%);
+  margin-top: 72px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.aura-stat {
+  padding: 22px 14px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 18px;
+  background: rgba(255,255,255,.035);
+  backdrop-filter: blur(16px);
+}
+
+.aura-stat strong {
+  display: block;
+  margin-bottom: 6px;
+  color: rgba(255,255,255,.95);
+  font-size: 25px;
+  font-weight: 650;
+}
+
+.aura-stat span {
+  color: rgba(255,255,255,.35);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.aura-network-section,
+.faculty-section {
+  position: relative;
+  z-index: 2;
+  padding: 130px 24px;
+}
+
+.aura-network-section {
+  min-height: 1050px;
+}
+
+.section-intro {
+  position: relative;
+  z-index: 10;
+  width: min(780px, 100%);
+  margin: 0 auto 70px;
+  text-align: center;
+}
+
+.section-intro h2 {
+  margin: 0 0 18px;
+  color: #fff;
+  font-family: "Fraunces", "Playfair Display", Georgia, serif;
+  font-size: clamp(42px, 6vw, 76px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.045em;
+}
+
+.section-intro > p:last-child {
+  margin: 0 auto;
+  max-width: 620px;
+  color: rgba(255,255,255,.42);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.desktop-network {
+  width: min(1000px, 100%);
+  margin: 0 auto;
+}
+
+.aura-network {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  isolation: isolate;
+}
+
+.aura-network::before {
+  content: "";
+  position: absolute;
+  inset: 15%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,120,0,.10), transparent 68%);
+  filter: blur(24px);
+  animation: aura-breathe 5s ease-in-out infinite;
+}
+
+/* =========================================================
+   AURA NEURAL FLOW — POLISHED / ACCURATE VERSION
+   ========================================================= */
+
+.background-glow {
+  position: absolute;
+  width: 650px;
+  height: 650px;
+  left: 50%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      rgba(255, 132, 0, 0.11),
+      rgba(255, 100, 0, 0.035) 35%,
+      transparent 70%
+    );
+  filter: blur(15px);
+  pointer-events: none;
+  z-index: 0;
+  animation: breathingGlow 5s ease-in-out infinite;
+}
+
+@keyframes breathingGlow {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(0.95);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.08);
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------
+   SVG NETWORK
+   The React/GSAP implementation uses a 0..100 viewBox.
+   Therefore stroke widths here are deliberately small.
+   --------------------------------------------------------- */
+
+.flow-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.flow-base {
+  fill: none;
+  stroke: rgba(255, 145, 0, 0.35);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 2 4;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.8;
+}
+
+.flow-active {
+  fill: none;
+  stroke: rgba(255, 166, 0, 1);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 4 6;
+  vector-effect: non-scaling-stroke;
+  filter: url(#flowGlow);
+  will-change: opacity;
+}
+
+.flow-particle {
+  fill: #ff9b00;
+  filter: url(#particleGlow);
+}
+
+/* ---------------------------------------------------------
+   AURA CORE
+   The core is explicitly centered inside the network.
+   This prevents the old AURA/logo-to-line coordinate drift.
+   --------------------------------------------------------- */
+
+.aura-core {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: 200px;
+  height: 200px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 15;
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, filter;
+}
+
+.aura-reactor-glow {
+  background:
+    radial-gradient(
+      circle,
+      rgba(255, 120, 0, 0.25) 0%,
+      transparent 70%
+    );
+  animation: reactorPulse 6s ease-in-out infinite;
+}
+
+@keyframes reactorPulse {
+  0%, 100% {
+    opacity: 0.5;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.05);
+  }
+}
+
+.aura-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 147, 0, 0.15);
+  transform-origin: center;
+  pointer-events: none;
+}
+
+.aura-ring-outer {
+  width: 160px;
+  height: 160px;
+  animation: ringRotate 40s linear infinite;
+  border-left-color: rgba(255, 147, 0, 0.2);
+  border-right-color: rgba(255, 147, 0, 0.2);
+}
+
+.aura-ring-inner {
+  width: 130px;
+  height: 130px;
+  animation: ringRotateReverse 35s linear infinite;
+  border-top-color: rgba(255, 147, 0, 0.3);
+}
+
+.aura-ring-dashed {
+  width: 190px;
+  height: 190px;
+  border: 1px dashed rgba(255, 147, 0, 0.15);
+  animation: ringRotate 50s linear infinite;
+}
+
+.aura-vortex-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  background: #ff9200;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #ff9200;
+  opacity: 0;
+  animation: vortexSpin 5s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.4s);
+}
+
+@keyframes vortexSpin {
+  0% {
+    transform:
+      rotate(calc(var(--i) * 30deg))
+      translateX(60px)
+      scale(0.5);
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 0.6;
+  }
+
+  70% {
+    opacity: 0.6;
+  }
+
+  100% {
+    transform:
+      rotate(calc(var(--i) * 30deg + 90deg))
+      translateX(0)
+      scale(1.2);
+    opacity: 0;
+  }
+}
+
+@keyframes ringRotate {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ringRotateReverse {
+  from {
+    transform: rotate(360deg);
+  }
+
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.aura-logo {
+  position: relative;
+  z-index: 5;
+  text-align: center;
+}
+
+.aura-symbol {
+  font-size: 53px;
+  line-height: 48px;
+  font-weight: 800;
+  color: #ff9200;
+  text-shadow:
+    0 0 10px rgba(255, 145, 0, 0.5),
+    0 0 30px rgba(255, 120, 0, 0.25);
+}
+
+.aura-title {
+  font-size: 25px;
+  line-height: 27px;
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+
+.aura-subtitle {
+  margin-top: 3px;
+  font-size: 6px;
+  letter-spacing: 0.7px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.aura-pulse-emitter {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 147, 0, 0.4);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.5);
+  transform-origin: center;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------
+   TEAM NODES
+   IMPORTANT: the container itself NEVER receives an animated
+   x/y transform. Only ring/portrait children animate.
+   --------------------------------------------------------- */
+
+.neural-node-container {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-width: 100px;
+  z-index: 20;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transform-origin: center center;
+  color: inherit;
+  outline: none;
+}
+
+.neural-node-container:focus-visible {
+  outline: 1px solid rgba(255, 146, 0, 0.9);
+  outline-offset: 10px;
+  border-radius: 999px;
+}
+
+.neural-node-ring {
+  position: absolute;
+  width: 70px;
+  height: 70px;
+  inset: auto;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 146, 0, 0.32);
+  box-shadow:
+    0 0 15px rgba(255, 146, 0, 0.10),
+    inset 0 0 10px rgba(255, 146, 0, 0.04);
+  transform-origin: center;
+  pointer-events: none;
+  will-change: transform, border-color, box-shadow;
+}
+
+.neural-node-portrait {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #111;
+  border: 2px solid rgba(0, 0, 0, 0.8);
+  object-fit: cover;
+  position: relative;
+  z-index: 2;
+  transition:
+    transform 0.3s ease,
+    filter 0.3s ease;
+  will-change: transform;
+  user-select: none;
+}
+
+.neural-node-glow {
+  position: absolute;
+  width: 86px;
+  height: 86px;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(
+      circle,
+      rgba(255, 146, 0, 0.42) 0%,
+      rgba(255, 146, 0, 0.12) 35%,
+      transparent 72%
+    );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.neural-node-info {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  width: max-content;
+  pointer-events: none;
+}
+
+.neural-node-name {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.neural-node-role {
+  font-size: 0.55rem;
+  color: rgba(255, 146, 0, 0.8);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* Hover is visual only. It does not move the node itself. */
+
+.neural-node-container:hover .neural-node-ring {
+  border-color: rgba(255, 146, 0, 0.82);
+  box-shadow:
+    0 0 25px rgba(255, 146, 0, 0.4),
+    inset 0 0 12px rgba(255, 146, 0, 0.08);
+}
+
+.neural-node-container:hover .neural-node-glow {
+  opacity: 1;
+}
+
+.neural-node-container:hover .neural-node-portrait {
+  transform: scale(1.05);
+  filter: saturate(1.08);
+}
+
+/* ---------------------------------------------------------
+   PERFORMANCE / ACCESSIBILITY
+   --------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-reactor-glow,
+  .aura-ring-outer,
+  .aura-ring-inner,
+  .aura-ring-dashed,
+  .aura-vortex-particle {
+    animation: none !important;
+  }
+
+  .neural-node-portrait,
+  .neural-node-ring,
+  .neural-node-glow {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .aura-core {
+    width: 160px;
+    height: 160px;
+  }
+
+  .neural-node-container {
+    min-width: 0;
+  }
+}
+
+.mobile-network {
+  display: none;
+}
+
+.faculty-section {
+  background: linear-gradient(180deg, #050505, #070605 50%, #050505);
+}
+
+.faculty-grid {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.faculty-card {
+  min-height: 430px;
+  padding: 28px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 28px;
+  background: rgba(255,255,255,.035);
+  backdrop-filter: blur(18px);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.faculty-card:hover {
+  border-color: rgba(255,146,0,.28);
+  box-shadow: 0 20px 70px rgba(0,0,0,.28);
+}
+
+.faculty-head {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 24px;
+}
+
+.faculty-photo {
+  width: 68px;
+  height: 68px;
+  flex: 0 0 68px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 18px;
+  background: rgba(255,255,255,.04);
+  color: rgba(255,255,255,.7);
+  font-weight: 700;
+}
+
+.faculty-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.faculty-head h3 {
+  margin: 0 0 4px;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.faculty-head p,
+.faculty-head span {
+  display: block;
+  margin: 0;
+  color: rgba(255,255,255,.52);
+  font-size: 12px;
+}
+
+.faculty-head span {
+  margin-top: 2px;
+  color: rgba(255,255,255,.3);
+  font-size: 10px;
+}
+
+.faculty-meta {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.faculty-meta > div {
+  padding: 13px;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 14px;
+  background: rgba(255,255,255,.025);
+}
+
+.faculty-meta small {
+  display: block;
+  margin-bottom: 5px;
+  color: rgba(255,255,255,.28);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 8px;
+  letter-spacing: .08em;
+}
+
+.faculty-meta strong {
+  display: block;
+  color: rgba(255,255,255,.8);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.faculty-meta > div:first-child strong {
+  color: rgba(255,157,36,.9);
+}
+
+.faculty-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-height: 58px;
+}
+
+.faculty-skills span {
+  align-self: flex-start;
+  padding: 6px 9px;
+  border: 1px solid rgba(255,146,0,.16);
+  border-radius: 999px;
+  background: rgba(255,146,0,.06);
+  color: rgba(255,255,255,.62);
+  font-size: 10px;
+}
+
+.faculty-card blockquote {
+  margin: 26px 0 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255,255,255,.07);
+  color: rgba(255,255,255,.48);
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.faculty-link {
+  color: rgba(255,157,36,.85);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.aura-timeline {
+  position: relative;
+  width: min(900px, 100%);
+  margin: 110px auto 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.aura-timeline::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,146,0,.45), transparent);
+}
+
+.timeline-step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.timeline-step span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255,146,0,.5);
+  border-radius: 50%;
+  background: #050505;
+  color: rgba(255,157,36,.9);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+}
+
+.timeline-step strong {
+  color: rgba(255,255,255,.48);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.aura-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0,0,0,.72);
+  backdrop-filter: blur(18px);
+}
+
+.aura-modal {
+  position: relative;
+  width: min(540px, 100%);
+  padding: 30px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 28px;
+  background: rgba(10,10,10,.94);
+  box-shadow: 0 30px 100px rgba(0,0,0,.55);
+}
+
+.aura-modal-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 50%;
+  background: rgba(255,255,255,.04);
+  color: rgba(255,255,255,.55);
+  cursor: pointer;
+}
+
+.modal-profile {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-right: 42px;
+}
+
+.modal-profile img,
+.modal-profile > span {
+  width: 82px;
+  height: 82px;
+  flex: 0 0 82px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255,146,0,.25);
+  border-radius: 22px;
+  background: rgba(255,255,255,.04);
+  object-fit: cover;
+  color: rgba(255,255,255,.8);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.modal-profile h3 {
+  margin: 4px 0 0;
+  color: #fff;
+  font-size: 25px;
+  line-height: 1.1;
+}
+
+.modal-bio {
+  margin: 28px 0;
+  color: rgba(255,255,255,.62);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.modal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+
+.modal-links a {
+  padding: 9px 14px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 999px;
+  color: rgba(255,255,255,.72);
+  text-decoration: none;
+  font-size: 11px;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.modal-links a:hover {
+  background: rgba(255,146,0,.1);
+  color: #fff;
+}
+
+.aura-loader {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+}
+
+.aura-loader-mark {
+  color: #ff9b26;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(56px, 10vw, 110px);
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-shadow: 0 0 40px rgba(255,130,0,.25);
+  animation: loader-pulse 1.8s ease-in-out infinite;
+}
+
+.aura-loader-line {
+  width: 120px;
+  height: 1px;
+  margin: 22px auto;
+  background: linear-gradient(90deg, transparent, #ff9200, transparent);
+}
+
+.aura-loader p {
+  margin: 0;
+  color: rgba(255,146,0,.5);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+@keyframes aura-logo-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes aura-breathe {
+  0%, 100% { transform: scale(.92); opacity: .55; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+@keyframes node-ring-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes loader-pulse {
+  0%, 100% { opacity: .72; transform: scale(.98); }
+  50% { opacity: 1; transform: scale(1.02); }
+}
+
+@media (max-width: 900px) {
+  .faculty-grid {
+    grid-template-columns: 1fr;
+    max-width: 620px;
+  }
+
+  .faculty-card {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .aura-header-inner {
+    width: calc(100% - 28px);
+    height: 64px;
+  }
+
+  .aura-back span {
+    display: none;
+  }
+
+  .aura-header-logo {
+    height: 34px;
+  }
+
+  .aura-hero {
+    min-height: auto;
+    padding-top: 130px;
+    padding-bottom: 90px;
+  }
+
+  .hero-logo-wrap {
+    width: 88px;
+    height: 88px;
+  }
+
+  .aura-hero h1 {
+    font-size: clamp(48px, 15vw, 76px);
+  }
+
+  .aura-stats {
+    grid-template-columns: repeat(2, 1fr);
+    margin-top: 52px;
+  }
+
+  .aura-network-section,
+  .faculty-section {
+    padding: 90px 16px;
+  }
+
+  .aura-network-section {
+    min-height: auto;
+  }
+
+  .section-intro {
+    margin-bottom: 48px;
+  }
+
+  .section-intro h2 {
+    font-size: 45px;
+  }
+
+  .desktop-network {
+    display: none;
+  }
+
+  .mobile-network {
+    display: grid;
+    gap: 10px;
+    width: min(560px, 100%);
+    margin: 0 auto;
+  }
+
+  .mobile-person {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 18px;
+    background: rgba(255,255,255,.035);
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .mobile-person img,
+  .mobile-person > span {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #111;
+    border: 1px solid rgba(255,146,0,.2);
+    object-fit: cover;
+    color: rgba(255,255,255,.7);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .mobile-person strong,
+  .mobile-person small {
+    display: block;
+  }
+
+  .mobile-person strong {
+    font-size: 14px;
+  }
+
+  .mobile-person small {
+    margin-top: 3px;
+    color: rgba(255,146,0,.7);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 8px;
+    text-transform: uppercase;
+  }
+
+  .faculty-card {
+    padding: 22px;
+    border-radius: 22px;
+  }
+
+  .aura-timeline {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 32px 0;
+  }
+
+  .aura-timeline::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-logo-wrap img,
+  .hero-logo-wrap span,
+  .neural-node-ring,
+  .aura-loader-mark {
+    animation: none;
+  }
+
+  .aura-launch,
+  .neural-node-portrait {
+    transition: none;
+  }
+}

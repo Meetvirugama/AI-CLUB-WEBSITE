@@ -1,7 +1,6 @@
 import Resources from '@/components/club/Resources';
 import Roadmap from '@/components/club/Roadmap';
-import Footer from '@/components/club/Footer';
-import Chatbot from '@/chatbot/Chatbot';
+import Footer from '@/components/redesign/SiteFooter';
 
 const ResourcesPage = () => {
   return (
@@ -9,7 +8,6 @@ const ResourcesPage = () => {
       <Roadmap isHomepage={false} />
       <Resources isHomepage={false} />
       <Footer short />
-      <Chatbot />
     </div>
   );
 };

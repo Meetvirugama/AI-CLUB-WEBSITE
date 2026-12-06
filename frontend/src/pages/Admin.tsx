@@ -20,8 +20,6 @@ import {
   Bot, BarChart2, Clock, Trash2, Sparkles,
 } from 'lucide-react';
 
-import Navbar from '@/components/club/Navbar';
-import Footer from '@/components/club/Footer';
 
 import { useAuth } from '../contexts/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
@@ -299,7 +297,7 @@ const Admin = () => {
   return (
     <>
       {/* Root wrapper: full viewport height, allows native page scrolling */}
-      <div className="min-h-screen flex bg-background text-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>
+      <div className="min-h-screen flex bg-background text-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
 
         {/* ── Sidebar — truly fixed, never scrolls ────────────────── */}
         <aside
@@ -500,7 +498,7 @@ const Admin = () => {
                         </div>
 
                         {fieldMessage && (
-                          <div className={`mb-4 px-4 py-2 rounded-lg text-xs font-medium border ${fieldMessage.type === 'success' ? 'bg-accent/10 text-accent border-accent/30' : 'bg-destructive/10 text-destructive border-destructive/30'}`}>
+                          <div className={`mb-4 px-4 py-2 rounded-lg text-xs font-medium border ${fieldMessage.type === 'success' ? 'bg-success/10 text-success border-success/30' : 'bg-destructive/10 text-destructive border-destructive/30'}`}>
                             {fieldMessage.text}
                           </div>
                         )}
