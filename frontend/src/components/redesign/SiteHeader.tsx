@@ -17,7 +17,7 @@ const NAV = [
   { label: 'Events', href: '/events', pagePath: '/events', count: 'events' as const },
   { label: 'Winners', href: '/winners', pagePath: '/winners' },
   { label: 'Projects', href: '/projects', pagePath: '/projects', count: 'projects' as const },
-  { label: 'Resources', href: '/resources', pagePath: '/resources' },
+  { label: 'Roadmaps', href: '/roadmaps', pagePath: '/roadmaps', alsoActive: ['/resources', '/roadmap', '/genai-roadmap'] },
   { label: 'Team', href: '/team', pagePath: '/team', count: 'members' as const },
   { label: 'Achievements', href: '/achievements', pagePath: '/achievements' },
 ];
@@ -90,8 +90,12 @@ export default function SiteHeader() {
     setMenuOpen(false);
   };
 
-  const isActive = (item: (typeof NAV)[number]) =>
-    item.pagePath ? location.pathname === item.pagePath : location.pathname === '/' && location.hash === `#${item.href.split('#')[1]}`;
+  const isActive = (item: (typeof NAV)[number]) => {
+    if (!item.pagePath) return location.pathname === '/' && location.hash === `#${item.href.split('#')[1]}`;
+    if (location.pathname === item.pagePath) return true;
+    const extra = 'alsoActive' in item ? item.alsoActive : undefined;
+    return [item.pagePath, ...(extra ?? [])].some(p => location.pathname.startsWith(`${p}/`) || location.pathname === p);
+  };
 
   const launchVeneza = (e: MouseEvent<HTMLAnchorElement>) => {
     const r = venezaRef.current?.getBoundingClientRect();
@@ -147,7 +151,7 @@ export default function SiteHeader() {
                   <span aria-hidden className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                   <span className="relative">Weekly Veneza</span>
                   <span className="rd-mono relative inline-flex items-center gap-1 rounded-full bg-white/20 px-1.5 py-0.5 text-[9px]">
-                    <span className="rd-live-dot relative h-1.5 w-1.5 rounded-full bg-[#3ef07a]" /> Live
+                    Live
                   </span>
                   {venezaActive && <span aria-hidden className="absolute inset-x-4 bottom-0.5 h-px bg-white/70" />}
                 </a>
