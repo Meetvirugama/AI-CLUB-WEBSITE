@@ -1,32 +1,30 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
-
-/* ── AI Club Championship Showcase Theme ──────────────────────────── */
-:root {
-  --showcase-bg: #0B0D12;
-  --showcase-card: #151922;
-  --showcase-card-hover: #1A202C;
+/* ==========================================================================
+   Winners showcase (/winners). Page-specific medal palette (gold, silver,
+   bronze) for the podium and badges. Fonts and base colours come from the
+   global tokens; variables are scoped to the page root so they cannot leak.
+   ========================================================================== */
+.winners-page-root {
+  --showcase-bg: hsl(var(--rd-bg));
+  --showcase-card: hsl(var(--rd-card));
+  --showcase-card-hover: hsl(var(--rd-fg) / 0.06);
   --showcase-gold: #F4B942;
   --showcase-gold-glow: rgba(244, 185, 66, 0.25);
   --showcase-silver: #E2E8F0;
   --showcase-silver-glow: rgba(226, 232, 240, 0.15);
   --showcase-bronze: #CD7F32;
   --showcase-bronze-glow: rgba(205, 127, 50, 0.15);
-  --showcase-muted: #8B9BB4;
-  --showcase-border: rgba(255, 255, 255, 0.08);
-  --showcase-border-subtle: rgba(255, 255, 255, 0.04);
+  --showcase-muted: hsl(var(--rd-muted));
+  --showcase-border: hsl(var(--rd-line));
+  --showcase-border-subtle: hsl(var(--rd-line) / 0.5);
 }
 
 .winners-page-root {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
   background-color: var(--showcase-bg);
-  color: #F1F5F9;
+  color: hsl(var(--rd-fg));
   min-height: 100vh;
   position: relative;
   overflow-x: hidden;
-}
-
-.font-heading {
-  font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 /* Ambient backdrop gradient grid */
@@ -61,7 +59,7 @@
 .showcase-card {
   background-color: var(--showcase-card);
   border: 1px solid var(--showcase-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -72,7 +70,7 @@
 
 /* Gold championship dominant styling */
 .podium-card-first {
-  background: linear-gradient(180deg, rgba(244, 185, 66, 0.10) 0%, rgba(21, 25, 34, 0.95) 45%, #151922 100%);
+  background: linear-gradient(180deg, rgba(244, 185, 66, 0.10) 0%, hsl(var(--rd-card) / 0.95) 45%, hsl(var(--rd-card)) 100%);
   border: 1px solid rgba(244, 185, 66, 0.45);
   box-shadow: 
     0 12px 36px -8px rgba(244, 185, 66, 0.18),
@@ -89,7 +87,7 @@
 
 /* Silver podium styling */
 .podium-card-second {
-  background: linear-gradient(180deg, rgba(226, 232, 240, 0.06) 0%, rgba(21, 25, 34, 0.95) 45%, #151922 100%);
+  background: linear-gradient(180deg, rgba(226, 232, 240, 0.06) 0%, hsl(var(--rd-card) / 0.95) 45%, hsl(var(--rd-card)) 100%);
   border: 1px solid rgba(226, 232, 240, 0.25);
   box-shadow: 0 8px 24px -8px rgba(226, 232, 240, 0.1);
 }
@@ -100,7 +98,7 @@
 
 /* Bronze podium styling */
 .podium-card-third {
-  background: linear-gradient(180deg, rgba(205, 127, 50, 0.06) 0%, rgba(21, 25, 34, 0.95) 45%, #151922 100%);
+  background: linear-gradient(180deg, rgba(205, 127, 50, 0.06) 0%, hsl(var(--rd-card) / 0.95) 45%, hsl(var(--rd-card)) 100%);
   border: 1px solid rgba(205, 127, 50, 0.25);
   box-shadow: 0 8px 24px -8px rgba(205, 127, 50, 0.1);
 }

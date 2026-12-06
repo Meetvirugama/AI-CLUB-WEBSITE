@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, MapPin, Users, ChevronDown, ChevronUp, FileText, ExternalLink, ClipboardList } from 'lucide-react';
-import Navbar from '../components/club/Navbar';
-import Footer from '../components/club/Footer';
+import Footer from '@/components/redesign/SiteFooter';
 import { getApiUrl } from '../lib/api';
 
 interface TeamMember { id: number; member_name: string; member_email: string; }
@@ -66,7 +65,7 @@ function RegistrationCard({ reg }: { reg: Registration }) {
           {hasDetails && (
             <button
               onClick={() => setExpanded(e => !e)}
-              className="flex items-center gap-1 px-3 py-1.5 border border-border rounded-lg bg-secondary/50 hover:bg-secondary text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-3 py-1.5 border border-border rounded-full bg-secondary/50 hover:bg-secondary text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               {expanded ? <><ChevronUp size={13} /> Hide</> : <><ChevronDown size={13} /> Details</>}
             </button>
@@ -135,7 +134,7 @@ function RegistrationCard({ reg }: { reg: Registration }) {
                   <div className="flex flex-wrap gap-2">
                     {reg.uploaded_files.map(f => (
                       <a key={f.id} href={f.file_url} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-card border border-primary/30 rounded-lg text-xs font-medium text-primary hover:bg-primary/10 transition-colors">
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-card border border-primary/30 rounded-full text-xs font-medium text-primary hover:bg-primary/10 transition-colors">
                         <FileText size={13} /> <span>{f.original_name || f.field_label}</span> <ExternalLink size={10} />
                       </a>
                     ))}
@@ -190,7 +189,6 @@ export default function MyRegistrationsPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col justify-between">
-      <Navbar />
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16 flex-1">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
           <div className="flex items-center gap-3 mb-8">
@@ -221,7 +219,7 @@ export default function MyRegistrationsPage() {
             </p>
             <Link
               to="/events"
-              className="inline-flex items-center px-5 py-2.5 bg-primary text-primary-foreground rounded-lg font-sans text-sm font-semibold hover:bg-primary/90 transition-colors shadow-sm"
+              className="btn-primary"
             >
               Browse Events
             </Link>
@@ -239,7 +237,7 @@ export default function MyRegistrationsPage() {
             </p>
             <Link
               to="/events"
-              className="inline-flex items-center px-5 py-2.5 bg-primary text-primary-foreground rounded-lg font-sans text-sm font-semibold hover:bg-primary/90 transition-colors shadow-sm"
+              className="btn-primary"
             >
               Browse Events
             </Link>

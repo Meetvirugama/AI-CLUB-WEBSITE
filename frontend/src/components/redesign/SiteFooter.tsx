@@ -4,7 +4,6 @@ import { ArrowUpRight, Check, Mail } from 'lucide-react';
 import aiClubLogo from '@/assets/ai-club-logo.png';
 import FlyingButton from '@/components/reactbits/FlyingButton';
 import { useTheme } from '@/components/redesign/theme';
-import '@/components/redesign/redesign.css';
 
 
 const DiscordIcon = () => (
@@ -94,7 +93,8 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export default function Footer({ short = false }: { short?: boolean }) {
-  const { theme } = useTheme();
+  // The footer sits on every page, including dark-only ones, so it follows what is shown.
+  const { effective: theme } = useTheme();
   const time = useIstClock();
   const [copied, setCopied] = useState(false);
 

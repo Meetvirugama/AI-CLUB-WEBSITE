@@ -66,7 +66,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
           <button
             onClick={onRetry}
             disabled={isRetrying}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-destructive/10 hover:bg-destructive/20 text-destructive font-medium text-xs transition-colors disabled:opacity-50"
+            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-destructive/10 hover:bg-destructive/20 text-destructive font-medium text-xs transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRetrying ? 'animate-spin' : ''}`} />
             Retry
@@ -101,7 +101,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
           <button
             onClick={onRetry}
             disabled={isRetrying}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 font-medium text-sm transition-all shadow-sm disabled:opacity-50"
+            className="btn-primary"
           >
             <RefreshCw className={`w-4 h-4 ${isRetrying ? 'animate-spin' : ''}`} />
             {isRetrying ? 'Retrying…' : 'Try Again'}
@@ -111,7 +111,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         {onBack && (
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80 font-medium text-sm transition-colors border border-border"
+            className="btn-secondary"
           >
             <ArrowLeft className="w-4 h-4" />
             Go Back

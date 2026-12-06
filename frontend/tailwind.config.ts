@@ -13,13 +13,30 @@ export default {
       },
     },
     extend: {
+      // All families come from the design tokens in src/styles/tokens.css.
+      // `display`, `serif` and `heading` are kept as aliases so older markup
+      // renders in the site's display face instead of a one-off serif.
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
-        display: ['Playfair Display', 'Georgia', 'serif'],
-        mono: ['JetBrains Mono', 'Courier New', 'monospace'],
-        serif: ['Playfair Display', 'Georgia', 'serif'],
+        sans: ['var(--font-sans)'],
+        display: ['var(--font-display)'],
+        heading: ['var(--font-display)'],
+        serif: ['var(--font-display)'],
+        mono: ['var(--font-mono)'],
+      },
+      maxWidth: {
+        container: "var(--container-max)",
+      },
+      boxShadow: {
+        "token-sm": "var(--shadow-sm)",
+        "token-md": "var(--shadow-md)",
+        "token-lg": "var(--shadow-lg)",
+        overlay: "var(--shadow-overlay)",
       },
       colors: {
+        success: "hsl(var(--success) / <alpha-value>)",
+        warning: "hsl(var(--warning) / <alpha-value>)",
+        danger: "hsl(var(--danger) / <alpha-value>)",
+        highlight: "hsl(var(--highlight) / <alpha-value>)",
         rd: {
           bg: "hsl(var(--rd-bg) / <alpha-value>)",
           bg2: "hsl(var(--rd-bg-2) / <alpha-value>)",
@@ -84,6 +101,8 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        card: "var(--radius-xl)",
+        pill: "var(--radius-pill)",
       },
       keyframes: {
         "accordion-down": {

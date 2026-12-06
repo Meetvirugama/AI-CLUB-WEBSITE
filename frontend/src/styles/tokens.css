@@ -1,0 +1,168 @@
+/* ==========================================================================
+   AI Club DAU — Design tokens
+   The single source of truth for colour, type, radius, shadow, spacing,
+   motion and stacking. Every other stylesheet and every Tailwind colour reads
+   from here. Light values live on :root, dark values on .dark (set on <html>
+   by components/redesign/theme.tsx).
+
+   Colour values are bare HSL triples ("H S% L%") so they work with alpha:
+   hsl(var(--rd-fg) / 0.5)  or Tailwind's  bg-rd-fg/50.
+   ========================================================================== */
+
+:root {
+  /* ── Core palette ─────────────────────────────────────────────────────── */
+  --rd-bg: 40 20% 97%;        /* page background            */
+  --rd-bg-2: 40 14% 93%;      /* recessed panels, hovers    */
+  --rd-card: 0 0% 100%;       /* raised surfaces            */
+  --rd-fg: 240 12% 7%;        /* primary text               */
+  --rd-muted: 240 5% 38%;     /* secondary text             */
+  --rd-faint: 240 4% 58%;     /* captions, meta             */
+  --rd-line: 240 8% 86%;      /* borders and dividers       */
+  --rd-accent: 252 88% 60%;   /* brand violet: links, focus */
+
+  /* Spectrum: brand illustration colours, also used for status. */
+  --rd-blue: #1f4bff;
+  --rd-cyan: #00c8f0;
+  --rd-green: #18c75a;
+  --rd-yellow: #f5c800;
+  --rd-orange: #ff7a00;
+  --rd-red: #ff2a4d;
+  --rd-magenta: #f224c8;
+  --rd-violet: #6d2bff;
+  --rd-spectrum: linear-gradient(90deg, var(--rd-blue), var(--rd-cyan), var(--rd-green), var(--rd-yellow), var(--rd-orange), var(--rd-red), var(--rd-magenta), var(--rd-violet));
+
+  /* Status (HSL triples for alpha use). */
+  --success: 152 64% 38%;
+  --warning: 38 92% 46%;
+  --danger: 350 80% 52%;
+  --info: 252 88% 60%;
+  --highlight: 316 88% 52%;   /* decorative pink accent (glows, gradients) */
+
+  /* ── Typography ───────────────────────────────────────────────────────── */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  --text-base: 1rem;
+  --leading-body: 1.6;
+  --leading-tight: 1.1;
+  --tracking-display: -0.035em;
+  --tracking-heading: -0.02em;
+  --tracking-mono: 0.08em;
+
+  /* ── Radius ───────────────────────────────────────────────────────────── */
+  --radius: 0.75rem;          /* shadcn base: rounded-lg = 12px, md = 10px, sm = 8px */
+  --radius-sm: 0.5rem;        /*  8px  chips, small controls   */
+  --radius-md: 0.75rem;       /* 12px  inputs, list rows        */
+  --radius-lg: 1rem;          /* 16px  menus, small cards       */
+  --radius-xl: 1.5rem;        /* 24px  cards, panels, modals    */
+  --radius-pill: 9999px;      /*       buttons, tags, toggles   */
+
+  /* ── Elevation ────────────────────────────────────────────────────────── */
+  --shadow-sm: 0 1px 2px hsl(240 12% 7% / 0.06);
+  --shadow-md: 0 6px 20px -6px hsl(240 12% 7% / 0.14);
+  --shadow-lg: 0 18px 48px -12px hsl(240 12% 7% / 0.22);
+  --shadow-overlay: 0 30px 80px -20px hsl(240 12% 7% / 0.35);
+
+  /* ── Layout & spacing ─────────────────────────────────────────────────── */
+  --container-max: 1200px;
+  --gutter: 1.25rem;           /* px-5 */
+  --header-h: 3rem;            /* SiteHeader height */
+  --page-top: 7rem;            /* clears the fixed header (pt-28) */
+  --section-y: 5rem;
+
+  /* ── Motion ───────────────────────────────────────────────────────────── */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+
+  /* ── Stacking ─────────────────────────────────────────────────────────── */
+  --z-header: 50;
+  --z-overlay: 100;
+  --z-modal: 200;
+}
+
+/* ── Semantic aliases (shadcn/ui + legacy pages) ─────────────────────────
+   These point at the core palette so every component shares one theme.
+   Declared on .dark as well as :root so a nested .dark subtree (e.g. a
+   dark-only panel on a light page) re-resolves them from its own palette. */
+:root,
+.dark {
+  --background: var(--rd-bg);
+  --foreground: var(--rd-fg);
+  --card: var(--rd-card);
+  --card-foreground: var(--rd-fg);
+  --popover: var(--rd-card);
+  --popover-foreground: var(--rd-fg);
+  --primary: var(--rd-accent);
+  --primary-foreground: 0 0% 100%;
+  --secondary: var(--rd-bg-2);
+  --secondary-foreground: var(--rd-fg);
+  --muted: var(--rd-bg-2);
+  --muted-foreground: var(--rd-muted);
+  --accent: var(--rd-bg-2);              /* neutral hover surface (menus, ghost buttons); for a pink highlight use --highlight */
+  --accent-foreground: var(--rd-fg);
+  --destructive: var(--danger);
+  --destructive-foreground: 0 0% 100%;
+  --border: var(--rd-line);
+  --input: var(--rd-line);
+  --ring: var(--rd-accent);
+
+  --surface: var(--rd-bg-2);
+  --surface-2: var(--rd-bg-2);
+  --surface-elevated: var(--rd-card);
+
+  --sidebar-background: var(--rd-bg);
+  --sidebar-foreground: var(--rd-fg);
+  --sidebar-primary: var(--rd-accent);
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: var(--rd-bg-2);
+  --sidebar-accent-foreground: var(--rd-fg);
+  --sidebar-border: var(--rd-line);
+  --sidebar-ring: var(--rd-accent);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --gutter: 2rem;            /* sm:px-8 */
+    --page-top: 8rem;          /* sm:pt-32 */
+  }
+}
+
+.dark {
+  --rd-bg: 240 10% 3.5%;
+  --rd-bg-2: 240 8% 6%;
+  --rd-card: 240 7% 7.5%;
+  --rd-fg: 0 0% 97%;
+  --rd-muted: 240 5% 66%;
+  --rd-faint: 240 4% 46%;
+  --rd-line: 240 6% 15%;
+  --rd-accent: 252 100% 72%;
+
+  --rd-blue: #3d6bff;
+  --rd-cyan: #22e0ff;
+  --rd-green: #3ef07a;
+  --rd-yellow: #ffe53d;
+  --rd-orange: #ff9a2e;
+  --rd-red: #ff4d6a;
+  --rd-magenta: #ff4be0;
+  --rd-violet: #9a6bff;
+
+  --success: 145 70% 58%;
+  --warning: 45 100% 62%;
+  --danger: 350 100% 65%;
+  --info: 252 100% 72%;
+  --highlight: 312 100% 68%;
+
+  /* Raised surfaces sit a step above the page in dark mode. */
+  --accent: 240 6% 11%;
+  --secondary: 240 6% 11%;
+  --muted: 240 6% 11%;
+  --input: 240 6% 18%;
+
+  --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.4);
+  --shadow-md: 0 6px 20px -6px hsl(0 0% 0% / 0.55);
+  --shadow-lg: 0 18px 48px -12px hsl(0 0% 0% / 0.65);
+  --shadow-overlay: 0 30px 80px -20px hsl(0 0% 0% / 0.75);
+}

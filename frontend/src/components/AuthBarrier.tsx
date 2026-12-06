@@ -47,10 +47,10 @@ export default function AuthBarrier({ children, requireAdmin = false }: AuthBarr
 
   if (!isAuthenticated) {
     return (
-      <div className="fixed inset-0 bg-[#07090e] flex items-center justify-center p-4 z-[9999] overflow-hidden">
+      <div className="dark fixed inset-0 bg-background text-foreground flex items-center justify-center p-4 z-[9999] overflow-hidden">
         {/* Abstract animated glowing background elements */}
         <div className="absolute top-[-10%] right-[-10%] w-[40vw] h-[40vw] bg-primary/20 rounded-full blur-[150px] pointer-events-none" />
-        <div className="absolute bottom-[-10%] left-[-10%] w-[40vw] h-[40vw] bg-accent/15 rounded-full blur-[150px] pointer-events-none" />
+        <div className="absolute bottom-[-10%] left-[-10%] w-[40vw] h-[40vw] bg-highlight/15 rounded-full blur-[150px] pointer-events-none" />
 
         {/* Matrix/AI grid style background overlay */}
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
@@ -61,7 +61,7 @@ export default function AuthBarrier({ children, requireAdmin = false }: AuthBarr
 
           {/* Logo container */}
           <div className="relative mb-6">
-            <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-primary to-accent opacity-50 blur-sm animate-pulse" />
+            <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-primary to-highlight opacity-50 blur-sm animate-pulse" />
             <img
               src={aiClubLogo}
               alt="AI Club DAU Logo"
@@ -111,7 +111,7 @@ export default function AuthBarrier({ children, requireAdmin = false }: AuthBarr
   // Enforce admin check if requested
   if (requireAdmin && !isAdmin) {
     return (
-      <div className="fixed inset-0 bg-[#07090e] flex items-center justify-center p-4 z-[9999] overflow-hidden">
+      <div className="dark fixed inset-0 bg-background text-foreground flex items-center justify-center p-4 z-[9999] overflow-hidden">
         <div className="relative w-full max-w-md bg-card/60 backdrop-blur-2xl border border-border/80 rounded-3xl p-8 md:p-10 shadow-2xl overflow-hidden flex flex-col items-center">
           <ShieldAlert className="w-12 h-12 text-destructive mb-4 animate-pulse" />
           <h2 className="text-2xl font-bold tracking-tight text-foreground text-center mb-2">

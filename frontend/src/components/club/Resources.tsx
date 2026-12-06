@@ -42,19 +42,19 @@ const RESOURCE_TYPE_CONFIG: Record<
   }
 > = {
   VIDEO: {
-    color: "hsl(243 75% 59%)",
+    color: "hsl(var(--primary))",
     icon: Video,
     label: "Video",
   },
 
   COURSE: {
-    color: "hsl(243 75% 59%)",
+    color: "hsl(var(--primary))",
     icon: GraduationCap,
     label: "Course",
   },
 
   BOOK: {
-    color: "hsl(243 75% 59%)",
+    color: "hsl(var(--primary))",
     icon: BookOpen,
     label: "Book",
   },

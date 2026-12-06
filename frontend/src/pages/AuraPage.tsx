@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import { Activity, ArrowLeft, X } from 'lucide-react';
+import '@/styles/pages/aura.css';
 import { Link } from 'react-router-dom';
 import { AuraNetwork, createTeamNodes } from './AuraNetwork';
 import { AnimatedCounter, FloatingParticles, LoadingSequence, useMousePosition, facultyMembers, getInitials } from './auraParts';
@@ -36,7 +37,7 @@ const AuraPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white font-sans relative overflow-x-hidden selection:bg-orange-500/30 selection:text-orange-50">
+    <div className="aura-root min-h-screen bg-[#050505] text-white font-sans relative overflow-x-hidden selection:bg-orange-500/30 selection:text-orange-50">
       {!shouldReduceMotion && (
         <motion.div
           className="fixed top-0 left-0 w-[500px] h-[500px] rounded-full pointer-events-none mix-blend-screen z-50"

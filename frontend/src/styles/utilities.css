@@ -1,69 +1,26 @@
-/* Redesign tokens. Follows the `.dark` class on <html>, same switch as the site theme. */
-:root {
-  --rd-bg: 40 20% 97%;
-  --rd-bg-2: 40 14% 93%;
-  --rd-card: 0 0% 100%;
-  --rd-fg: 240 12% 7%;
-  --rd-muted: 240 5% 38%;
-  --rd-faint: 240 4% 58%;
-  --rd-line: 240 8% 86%;
-  --rd-accent: 252 88% 60%;
+/* ==========================================================================
+   Shared utility classes (rd-* = redesign system). Visual effects that are
+   reused across pages: brand type helpers, spectrum, marquee, skeletons.
+   ========================================================================== */
 
-  --rd-blue: #1f4bff;
-  --rd-cyan: #00c8f0;
-  --rd-green: #18c75a;
-  --rd-yellow: #f5c800;
-  --rd-orange: #ff7a00;
-  --rd-red: #ff2a4d;
-  --rd-magenta: #f224c8;
-  --rd-violet: #6d2bff;
-
-  --rd-spectrum: linear-gradient(90deg, var(--rd-blue), var(--rd-cyan), var(--rd-green), var(--rd-yellow), var(--rd-orange), var(--rd-red), var(--rd-magenta), var(--rd-violet));
-}
-
-.dark {
-  --rd-bg: 240 10% 3.5%;
-  --rd-bg-2: 240 8% 6%;
-  --rd-card: 240 7% 7.5%;
-  --rd-fg: 0 0% 97%;
-  --rd-muted: 240 5% 66%;
-  --rd-faint: 240 4% 46%;
-  --rd-line: 240 6% 15%;
-  --rd-accent: 252 100% 72%;
-
-  --rd-blue: #3d6bff;
-  --rd-cyan: #22e0ff;
-  --rd-green: #3ef07a;
-  --rd-yellow: #ffe53d;
-  --rd-orange: #ff9a2e;
-  --rd-red: #ff4d6a;
-  --rd-magenta: #ff4be0;
-  --rd-violet: #9a6bff;
-}
-
+/* Scope wrapper used by redesigned pages and the shared footer. */
 .rd-root {
   background: hsl(var(--rd-bg));
   color: hsl(var(--rd-fg));
-  font-family: 'Inter', system-ui, sans-serif;
-  font-feature-settings: 'ss01', 'cv11';
-}
-
-.rd-root :is(h1, h2, h3, h4, h5, h6) {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .rd-display {
-  font-family: 'Inter', system-ui, sans-serif;
-  letter-spacing: -0.035em;
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-display);
   line-height: 1.02;
 }
 
 .rd-mono {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  letter-spacing: 0.08em;
+  font-family: var(--font-mono);
+  letter-spacing: var(--tracking-mono);
   text-transform: uppercase;
 }
-
 .rd-spectrum-text {
   background: var(--rd-spectrum);
   background-size: 200% 100%;

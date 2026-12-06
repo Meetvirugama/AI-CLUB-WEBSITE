@@ -21,7 +21,7 @@ import {
   Filter
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import Footer from "@/components/club/Footer";
+import Footer from '@/components/redesign/SiteFooter';
 
 // Map types to icons and estimated completion times
 const TYPE_DETAILS: Record<string, { icon: any; color: string; label: string; estMinutes: number }> = {
@@ -287,7 +287,7 @@ export default function CurriculumPage() {
                   </button>
                   <button
                     onClick={() => setShowResetConfirm(false)}
-                    className="px-3 py-2 bg-secondary hover:bg-secondary/80 text-foreground text-xs font-bold rounded-lg transition-colors"
+                    className="btn-secondary btn-sm"
                   >
                     Cancel
                   </button>
