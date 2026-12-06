@@ -1,513 +1,199 @@
-import { useEffect, useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  Clock3,
-  BookOpen,
-  Route,
-  Sparkles,
-} from "lucide-react";
-import {
-  useNavigate,
-  useParams,
-  useLocation,
-} from "react-router-dom";
-import { getApiUrl } from "../lib/api";
+import { useRef } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { ArrowLeft, ArrowRight, Clock3 } from "lucide-react";
 import GenAiRoadmapView from "@/components/roadmaps/GenAiRoadmapView";
+import HeroBackdrop from "@/components/roadmaps/HeroBackdrop";
 import SiteFooter from "@/components/redesign/SiteFooter";
+import { Reveal, SectionLabel, SplitWords, SpotlightCard } from "@/components/redesign/motion";
+import { ROADMAPS, roadmapBySlug, useRoadmapPhases, type RoadmapMeta, type RoadmapPhase } from "@/components/roadmaps/roadmapMeta";
 
-type RoadmapPhase = {
-  phase: string;
-  title: string;
-  duration: string;
-  color: string;
-  topics: string[];
-};
+const pad = (n: number) => String(n).padStart(2, "0");
 
-const ROADMAP_META: Record<
-  string,
-  {
-    title: string;
-    subtitle: string;
-    description: string;
-    number: string;
-  }
-> = {
-  ml: {
-    title: "Machine Learning",
-    subtitle: "End-to-End ML Framework",
-    description:
-      "A structured path through machine learning fundamentals, algorithms, evaluation, feature engineering and production workflows.",
-    number: "01",
-  },
-
-  dl: {
-    title: "Deep Learning",
-    subtitle: "Neural Networks & Architectures",
-    description:
-      "Understand neural networks from first principles through modern deep learning architectures.",
-    number: "02",
-  },
-
-  rl: {
-    title: "Reinforcement Learning",
-    subtitle: "Agents & Environments",
-    description:
-      "Learn how agents make decisions, interact with environments and optimize long-term rewards.",
-    number: "03",
-  },
-
-  nlp: {
-    title: "Natural Language Processing",
-    subtitle: "Text & Language Fundamentals",
-    description:
-      "Build the foundations required to work with text, language representations and NLP systems.",
-    number: "04",
-  },
-
-  transformers: {
-    title: "Transformers",
-    subtitle: "Attention & Sequence Models",
-    description:
-      "Understand the architecture behind modern language and multimodal AI.",
-    number: "05",
-  },
-
-  genai: {
-    title: "Generative AI + Agentic AI",
-    subtitle: "8-Week Intensive Curriculum",
-    description:
-      "A rigorous 8-week curriculum bridging foundational LLM internals, advanced RAG architectures, function calling, Model Context Protocol (MCP), LangGraph agent loops, multi-agent coordination, and production-grade safety & evaluation.",
-    number: "06",
-  },
-
-  llm: {
-    title: "Large Language Models",
-    subtitle: "Architecture & Optimization",
-    description:
-      "Go deeper into how large language models are trained, optimized and deployed.",
-    number: "07",
-  },
-
-  "agentic-ai": {
-    title: "Agentic AI",
-    subtitle: "AI Agents & Multi-Agent Systems",
-    description:
-      "Understand agents, tools, memory, planning, reasoning and multi-agent architectures.",
-    number: "08",
-  },
-};
-
-function PhaseSection({
-  phase,
-  index,
-}: {
-  phase: RoadmapPhase;
-  index: number;
-}) {
-  const [open, setOpen] = useState(index === 0);
-
+function BackLink() {
   return (
-    <motion.div
-      initial={{
-        opacity: 0,
-        y: 20,
-      }}
-      whileInView={{
-        opacity: 1,
-        y: 0,
-      }}
-      viewport={{
-        once: true,
-        margin: "-50px",
-      }}
-      transition={{
-        duration: 0.45,
-      }}
-      className="relative"
+    <Link
+      to="/roadmaps"
+      className="rd-mono group inline-flex items-center gap-2 rounded-full border border-rd-line bg-rd-bg/60 px-3.5 py-2 text-[10.5px] text-rd-muted backdrop-blur-md transition-colors hover:border-rd-fg/30 hover:text-rd-fg"
     >
-      <div className="grid grid-cols-[42px_1fr] gap-5">
-        {/* phase number */}
+      <ArrowLeft size={13} className="transition-transform group-hover:-translate-x-0.5" />
+      All roadmaps
+    </Link>
+  );
+}
 
-        <div className="relative flex justify-center">
-          <div
-            className="
-              relative
-              z-10
-              grid
-              h-8
-              w-8
-              place-items-center
-              rounded-full
-              border
-              border-primary/30
-              bg-card
-              font-mono
-              text-[9px]
-              font-semibold
-              text-primary
-            "
-          >
-            {String(index + 1).padStart(2, "0")}
-          </div>
-
-          {index !== 0 && (
-            <div className="absolute bottom-full top-[-50px] w-px bg-border" />
+function PhaseRow({ phase, index }: { phase: RoadmapPhase; index: number }) {
+  const hasDuration = phase.duration && phase.duration !== "TBD";
+  return (
+    <Reveal as="article" className="group grid gap-6 border-t border-rd-line py-12 lg:grid-cols-[220px_1fr] lg:gap-12 lg:py-14">
+      <div className="lg:sticky lg:top-24 lg:self-start">
+        <span className="rd-display text-5xl font-medium text-rd-faint transition-colors duration-300 group-hover:text-[var(--rd-violet)]">
+          {pad(index + 1)}
+        </span>
+        <div className="rd-mono mt-3 space-y-1.5 text-[10.5px] text-rd-muted">
+          <div>{phase.phase}</div>
+          {hasDuration && (
+            <div className="flex items-center gap-1.5 text-rd-faint">
+              <Clock3 size={11} /> {phase.duration}
+            </div>
           )}
-
-          <div className="absolute bottom-[-35px] top-8 w-px bg-border" />
-        </div>
-
-        {/* content */}
-
-        <div
-          className="
-            mb-10
-            overflow-hidden
-            border
-            border-border
-            bg-card
-          "
-        >
-          <button
-            type="button"
-            onClick={() => setOpen(!open)}
-            className="
-              flex
-              w-full
-              items-center
-              gap-4
-              p-5
-              text-left
-            "
-          >
-            <div className="min-w-0 flex-1">
-              <div className="mb-2 flex flex-wrap items-center gap-3">
-                <span className="mono-label">
-                  {phase.phase}
-                </span>
-
-                {phase.duration && phase.duration !== "TBD" && (
-                  <>
-                    <span className="text-border">
-                      /
-                    </span>
-
-                    <span className="flex items-center gap-1 font-mono text-[9px] text-muted-foreground">
-                      <Clock3 size={10} />
-                      {phase.duration}
-                    </span>
-                  </>
-                )}
-              </div>
-
-              <h2
-                className="
-                  font-display
-                  text-xl
-                  font-bold
-                  text-foreground
-                "
-              >
-                {phase.title}
-              </h2>
-            </div>
-
-            <div className="grid h-8 w-8 shrink-0 place-items-center border border-border">
-              <motion.div
-                animate={{
-                  rotate: open ? 180 : 0,
-                }}
-              >
-                <ChevronDown size={15} />
-              </motion.div>
-            </div>
-          </button>
-
-          <AnimatePresence initial={false}>
-            {open && (
-              <motion.div
-                initial={{
-                  height: 0,
-                  opacity: 0,
-                }}
-                animate={{
-                  height: "auto",
-                  opacity: 1,
-                }}
-                exit={{
-                  height: 0,
-                  opacity: 0,
-                }}
-                transition={{
-                  duration: 0.3,
-                }}
-              >
-                <div className="border-t border-border px-5 py-5">
-                  <div className="mb-4 flex items-center gap-2">
-                    <BookOpen
-                      size={13}
-                      className="text-primary"
-                    />
-
-                    <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
-                      Topics to master
-                    </span>
-                  </div>
-
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {phase.topics.map(
-                      (topic, topicIndex) => (
-                        <motion.div
-                          key={`${topic}-${topicIndex}`}
-                          initial={{
-                            opacity: 0,
-                            x: -5,
-                          }}
-                          animate={{
-                            opacity: 1,
-                            x: 0,
-                          }}
-                          transition={{
-                            delay:
-                              topicIndex * 0.035,
-                          }}
-                          className="
-                            flex
-                            items-start
-                            gap-3
-                            border
-                            border-border
-                            bg-background
-                            px-3
-                            py-3
-                            text-[12px]
-                            text-muted-foreground
-                          "
-                        >
-                          <CheckCircle2
-                            size={13}
-                            className="mt-0.5 shrink-0 text-primary"
-                          />
-
-                          <span>{topic}</span>
-                        </motion.div>
-                      )
-                    )}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
       </div>
-    </motion.div>
+
+      <div>
+        <h2 className="rd-display text-[clamp(1.5rem,2.6vw,2.1rem)] font-medium text-rd-fg">{phase.title}</h2>
+        {phase.topics.length > 0 && (
+          <ol className="-mx-3 mt-6 gap-x-6 sm:columns-2">
+            {phase.topics.map((topic, i) => (
+              <li
+                key={`${topic}-${i}`}
+                className="group/topic relative mb-1 flex break-inside-avoid gap-4 overflow-hidden rounded-xl px-3 py-2 text-[15px] leading-relaxed text-rd-fg/85 transition-colors hover:text-rd-fg"
+              >
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 origin-left scale-x-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/topic:scale-x-100"
+                  style={{ background: "linear-gradient(90deg, color-mix(in srgb, var(--rd-violet) 12%, transparent), transparent 75%)" }}
+                />
+                <span className="rd-mono relative shrink-0 pt-1 text-[10px] text-rd-faint transition-colors group-hover/topic:text-[var(--rd-violet)]">{pad(i + 1)}</span>
+                <span className="relative transition-transform duration-300 group-hover/topic:translate-x-1.5">{topic}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </Reveal>
+  );
+}
+
+function NextRoadmaps({ current }: { current: RoadmapMeta }) {
+  const i = ROADMAPS.findIndex((r) => r.slug === current.slug);
+  const prev = ROADMAPS[(i - 1 + ROADMAPS.length) % ROADMAPS.length];
+  const next = ROADMAPS[(i + 1) % ROADMAPS.length];
+  return (
+    <div className="mt-20 grid gap-4 sm:grid-cols-2">
+      {[
+        { r: prev, label: "Previous path", align: "" },
+        { r: next, label: "Next path", align: "sm:text-right" },
+      ].map(({ r, label, align }) => (
+        <SpotlightCard key={label} glow={r.accent}>
+          <Link to={`/roadmaps/${r.slug}`} className={`block p-6 ${align}`}>
+            <div className="rd-mono text-[10.5px] text-rd-faint">{label}</div>
+            <div className="rd-display mt-2 text-xl font-medium text-rd-fg">
+              <span className="text-[var(--rd-violet)]">{r.number}</span> {r.title}
+            </div>
+          </Link>
+        </SpotlightCard>
+      ))}
+    </div>
+  );
+}
+
+/** Phases with a thin line down the left that fills in violet as you read. */
+function PhaseTimeline({ phases }: { phases: RoadmapPhase[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "end 75%"] });
+  const fill = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
+  return (
+    <div ref={ref} className="relative border-b border-rd-line lg:pl-10">
+      <span aria-hidden className="absolute bottom-0 left-0 top-0 hidden w-px bg-rd-line lg:block" />
+      {!reduce && (
+        <motion.span aria-hidden className="absolute bottom-0 left-0 top-0 hidden w-px origin-top bg-[var(--rd-violet)] lg:block" style={{ scaleY: fill }} />
+      )}
+      {phases.map((phase, i) => (
+        <PhaseRow key={`${phase.phase}-${i}`} phase={phase} index={i} />
+      ))}
+    </div>
+  );
+}
+
+function StandardRoadmap({ meta }: { meta: RoadmapMeta }) {
+  const { byType, isLoading } = useRoadmapPhases();
+  const phases = byType[meta.type] ?? [];
+  const topicCount = phases.reduce((n, p) => n + p.topics.length, 0);
+
+  return (
+    <>
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <SectionLabel index={meta.number}>Learning path</SectionLabel>
+          <h1 className="rd-display mt-6 max-w-3xl text-[clamp(2.4rem,5.4vw,4.6rem)] font-medium text-rd-fg">
+            <SplitWords lines={[meta.title]} delay={0.1} />
+          </h1>
+          <div className="rd-mono mt-4 text-[11px] text-[var(--rd-violet)]">{meta.subtitle}</div>
+        </div>
+        <Reveal delay={0.3} className="max-w-sm">
+          <p className="text-[15px] leading-relaxed text-rd-fg/85">{meta.description}</p>
+        </Reveal>
+      </div>
+
+      <Reveal delay={0.2} className="mt-12 grid grid-cols-2 border-y border-rd-line">
+        {[
+          { v: phases.length, l: "Phases" },
+          { v: topicCount, l: "Topics" },
+        ].map((s, i) => (
+          <div key={s.l} className={`py-6 sm:px-6 ${i > 0 ? "border-l border-rd-line pl-4" : ""}`}>
+            <div className="rd-display text-[clamp(1.8rem,4vw,3rem)] font-medium text-rd-fg">
+              {isLoading ? <span className="rd-skeleton inline-block h-[0.8em] w-16 rounded-md align-middle" /> : pad(s.v)}
+            </div>
+            <div className="rd-mono mt-1 text-[10.5px] text-rd-muted">{s.l}</div>
+          </div>
+        ))}
+      </Reveal>
+
+      <div className="mt-16">
+        {isLoading ? (
+          <div className="space-y-4">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="rd-skeleton h-40 rounded-[22px]" />
+            ))}
+          </div>
+        ) : phases.length === 0 ? (
+          <div className="rounded-[22px] border border-dashed border-rd-line px-6 py-16 text-center">
+            <h2 className="rd-display text-2xl font-medium text-rd-fg">This roadmap is being written</h2>
+            <p className="mt-2 text-sm text-rd-muted">Check back soon. In the meantime, explore the other paths.</p>
+          </div>
+        ) : (
+          <PhaseTimeline phases={phases} />
+        )}
+      </div>
+
+      <NextRoadmaps current={meta} />
+    </>
   );
 }
 
 export default function RoadmapDetail() {
   const { slug } = useParams();
   const location = useLocation();
-  const navigate = useNavigate();
-
   const effectiveSlug = slug || (location.pathname.includes("genai") ? "genai" : "");
-  const meta = ROADMAP_META[effectiveSlug || ""];
-  const isGenAi = effectiveSlug === "genai";
-
-  const [viewMode, setViewMode] = useState<"curriculum" | "phases">("curriculum");
-  const [phases, setPhases] = useState<RoadmapPhase[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const loadRoadmap = async () => {
-      try {
-        const response = await fetch(getApiUrl("/api/roadmaps"));
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch roadmap");
-        }
-
-        const data = await response.json();
-
-        const typeMap: Record<string, string> = {
-          ml: "ML",
-          dl: "DL",
-          rl: "RL",
-          nlp: "NLP",
-          transformers: "TRANSFORMER",
-          genai: "GENAI",
-          llm: "LLM",
-          "agentic-ai": "AGENTIC",
-        };
-
-        const type = typeMap[effectiveSlug || ""];
-
-        const filtered = data
-          .filter((item: any) => item.roadmap_type === type)
-          .map((item: any) => ({
-            phase: item.phase,
-            title: item.title,
-            duration: item.duration || "",
-            color: item.color || "hsl(var(--primary))",
-            topics: Array.isArray(item.topics) ? item.topics : [],
-          }));
-
-        setPhases(filtered);
-      } catch (error) {
-        console.error("Failed to load roadmap:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadRoadmap();
-  }, [effectiveSlug]);
-
-  const topicCount = useMemo(
-    () =>
-      phases.reduce(
-        (total, phase) => total + (phase.topics?.length || 0),
-        0
-      ),
-    [phases]
-  );
-
-  if (!meta) {
-    return (
-      <div className="section-container text-center pt-32 min-h-screen">
-        <h1 className="headline-md">Roadmap not found</h1>
-        <button
-          onClick={() => navigate("/#roadmaps")}
-          className="btn-primary mt-6"
-        >
-          Back to Roadmaps
-        </button>
-      </div>
-    );
-  }
+  const meta = roadmapBySlug(effectiveSlug);
 
   return (
-    <div className="min-h-screen bg-rd-bg text-rd-fg font-sans transition-colors duration-300">
-      <main className="section-container pt-28 pb-20">
-        {/* Navigation bar */}
-        <div className="flex items-center justify-between gap-4 mb-8">
-          <motion.button
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            onClick={() => navigate("/#roadmaps")}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rd-card border border-rd-line text-[10.5px] rd-mono tracking-widest uppercase text-rd-muted hover:text-rd-fg hover:border-rd-fg/30 transition-all duration-300 group shadow-sm"
-          >
-            <ArrowLeft
-              size={12}
-              className="group-hover:-translate-x-1 transition-transform duration-300 text-primary"
-            />
-            <span>All Roadmaps</span>
-          </motion.button>
+    <div className="rd-root relative min-h-screen overflow-x-clip">
+      {meta && <HeroBackdrop shape="eclipse" height={560} />}
+
+      <main className="relative mx-auto w-full max-w-[1200px] px-5 pb-28 pt-24 sm:px-8 sm:pt-28">
+        <div className="mb-12">
+          <BackLink />
         </div>
 
-        {/* Content View */}
-        {isGenAi ? (
+        {!meta ? (
+          <div className="py-24 text-center">
+            <h1 className="rd-display text-4xl font-medium text-rd-fg">Roadmap not found</h1>
+            <Link to="/roadmaps" className="mt-8 inline-flex items-center gap-2 rounded-full bg-rd-fg px-5 py-2.5 text-sm font-semibold text-rd-bg">
+              Browse roadmaps <ArrowRight size={15} />
+            </Link>
+          </div>
+        ) : meta.slug === "genai" ? (
           <GenAiRoadmapView />
         ) : (
-          <>
-            {/* Standard Hero */}
-            <motion.header
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="mb-16"
-            >
-              <div className="mb-6 flex items-center gap-3">
-                <span className="section-label mb-0">
-                  {meta.number} — Learning Path
-                </span>
-                <span className="h-px w-10 bg-border" />
-              </div>
-
-              <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
-                <div>
-                  <h1 className="headline-lg">{meta.title}</h1>
-                  <p className="mt-3 font-mono text-xs text-primary">
-                    {meta.subtitle}
-                  </p>
-                </div>
-
-                <p className="max-w-lg text-sm leading-7 text-muted-foreground">
-                  {meta.description}
-                </p>
-              </div>
-
-              {/* Stats */}
-              <div className="mt-8 flex flex-wrap items-center gap-6 border-y border-border py-5">
-                <div className="flex items-center gap-2">
-                  <Route size={13} className="text-primary" />
-                  <span className="font-mono text-[10px] text-muted-foreground">
-                    {phases.length} PHASES
-                  </span>
-                </div>
-
-                <span className="text-border">/</span>
-
-                <div className="flex items-center gap-2">
-                  <BookOpen size={13} className="text-primary" />
-                  <span className="font-mono text-[10px] text-muted-foreground">
-                    {topicCount} TOPICS
-                  </span>
-                </div>
-              </div>
-            </motion.header>
-
-            {/* Standard Content */}
-            <div className="mx-auto max-w-4xl">
-              {loading ? (
-                <div className="space-y-4">
-                  {[1, 2, 3, 4].map((item) => (
-                    <div key={item} className="shimmer h-28" />
-                  ))}
-                </div>
-              ) : (
-                phases.map((phase, index) => (
-                  <PhaseSection
-                    key={`${phase.phase}-${index}`}
-                    phase={phase}
-                    index={index}
-                  />
-                ))
-              )}
-            </div>
-
-            {/* Bottom */}
-            {!loading && phases.length > 0 && (
-              <div className="mx-auto mt-8 max-w-4xl border-t border-border pt-8">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <span className="mono-label">Roadmap complete</span>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Master each phase before moving to the next.
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => navigate("/#roadmaps")}
-                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-primary/10 to-transparent border border-border/50 text-[10px] font-mono tracking-widest uppercase text-muted-foreground hover:text-foreground hover:border-primary/30 hover:from-primary/15 transition-all duration-300 group mt-4 sm:mt-0"
-                  >
-                    <ArrowLeft
-                      size={11}
-                      className="group-hover:-translate-x-1 transition-transform duration-300 text-primary"
-                    />
-                    <span>All Roadmaps</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
+          <StandardRoadmap meta={meta} />
         )}
       </main>
 
-      {!isGenAi && <SiteFooter short />}
+      {/* The GenAI roadmap is a standalone study tool and intentionally has no footer. */}
+      {meta?.slug !== "genai" && <SiteFooter short />}
     </div>
   );
 }

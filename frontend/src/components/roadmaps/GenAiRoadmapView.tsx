@@ -1,1090 +1,653 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  BookOpen,
-  CheckCircle2,
-  ExternalLink,
-  Search,
-  RotateCcw,
-  Printer,
-  Sparkles,
-  Trophy,
-  Layers,
-  ArrowUpRight,
-  ChevronRight,
-  ChevronDown,
-  Cpu,
-  Calendar,
-  Check,
-  Terminal,
-  Bookmark,
-  Code2,
-  FileText,
-  Clock,
-  Compass,
-  Zap,
-  ShieldCheck,
-  FolderGit2,
-  GraduationCap,
-  SlidersHorizontal,
-  LayoutGrid,
-  ListTodo,
-  Library,
-  Copy,
-  CheckSquare,
-} from "lucide-react";
-import {
-  GENAI_ROADMAP_META,
-  GENAI_ROADMAP_STAGES,
-  GENAI_ROADMAP_WEEKS,
-  GenAiWeek,
-  RoadmapPaper,
-} from "@/data/genaiRoadmapData";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Printer, RotateCcw, Search, X } from "lucide-react";
 import { toast } from "sonner";
+import SlicedWaves from "@/components/reactbits/SlicedWaves";
+import { Magnetic, Reveal, SectionLabel, SplitWords, SpotlightCard } from "@/components/redesign/motion";
+import { useTheme } from "@/components/redesign/theme";
+import { GENAI_ROADMAP_META, GENAI_ROADMAP_STAGES, GENAI_ROADMAP_WEEKS, type GenAiWeek, type RoadmapPaper } from "@/data/genaiRoadmapData";
+import { GENAI_STATS } from "@/components/roadmaps/roadmapMeta";
+import { HoverArrow, HoverSweep, sweepTitle } from "@/components/roadmaps/HoverSweep";
 
-type ViewTab = "weekly" | "deliverables" | "papers" | "schedules";
+type ViewTab = "weekly" | "projects" | "papers" | "schedule";
+
+const TABS: { id: ViewTab; label: string }[] = [
+  { id: "weekly", label: "Week by week" },
+  { id: "projects", label: "Projects" },
+  { id: "papers", label: "Papers" },
+  { id: "schedule", label: "Daily schedule" },
+];
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const ACCENT = "var(--rd-violet)";
+
+/* ─── Small building blocks ─────────────────────────────────────────────── */
+
+/** Label column on the left, content on the right; stacks on small screens. */
+function Block({ label, meta, action, children }: { label: string; meta?: ReactNode; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="grid gap-5 border-t border-rd-line py-10 lg:grid-cols-[200px_1fr] lg:gap-12 lg:py-12">
+      <div>
+        <h3 className="rd-mono text-[11px] text-rd-fg">{label}</h3>
+        {meta && <div className="rd-mono mt-2 text-[10px] text-rd-faint">{meta}</div>}
+        {action && <div className="mt-4">{action}</div>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
+function CheckItem({ checked, onToggle, children }: { checked: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <li>
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={checked}
+        onClick={onToggle}
+        className="group relative flex w-full items-start gap-4 overflow-hidden rounded-2xl px-3 py-3 text-left"
+      >
+        <HoverSweep strength={10} />
+        <span
+          className={`relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+            checked ? "border-transparent text-white" : "border-rd-faint/60 group-hover:border-[var(--rd-violet)]"
+          }`}
+          style={checked ? { background: ACCENT } : undefined}
+        >
+          {checked && <Check size={13} strokeWidth={3} />}
+        </span>
+        <span className={`relative text-[15px] leading-relaxed ${sweepTitle} ${checked ? "text-rd-faint line-through" : "text-rd-fg/90"}`}>{children}</span>
+      </button>
+    </li>
+  );
+}
+
+function LinkRow({ href, eyebrow, title, desc, tag }: { href: string; eyebrow: string; title: string; desc?: string; tag?: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="group relative flex items-start gap-4 overflow-hidden px-5 py-5 sm:px-6">
+      <HoverSweep />
+      <span className={`relative min-w-0 flex-1 ${sweepTitle}`}>
+        <span className="rd-mono block text-[10px] text-rd-faint">{eyebrow}</span>
+        <span className="mt-1.5 block text-[15px] font-semibold leading-snug text-rd-fg">{title}</span>
+        {desc && <span className="mt-1.5 block text-sm leading-relaxed text-rd-muted">{desc}</span>}
+      </span>
+      <span className="relative flex shrink-0 items-center gap-3">
+        {tag && <span className="rd-mono hidden rounded-full border border-rd-line px-2.5 py-1 text-[9.5px] text-rd-muted sm:inline">{tag}</span>}
+        <HoverArrow />
+      </span>
+    </a>
+  );
+}
+
+function Pill({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
+        active ? "border-rd-fg bg-rd-fg text-rd-bg" : "border-rd-line text-rd-muted hover:border-rd-fg/30 hover:text-rd-fg"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ─── Main view ─────────────────────────────────────────────────────────── */
 
 export default function GenAiRoadmapView() {
-  const [activeTab, setActiveTab] = useState<ViewTab>("weekly");
-  const [selectedWeekNum, setSelectedWeekNum] = useState<number>(1);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterDifficulty, setFilterDifficulty] = useState<string>("ALL");
-  const [paperFilter, setPaperFilter] = useState<string>("ALL");
-  const [completedItems, setCompletedItems] = useState<Record<string, boolean>>({});
+  const [tab, setTab] = useState<ViewTab>("weekly");
+  const [weekNum, setWeekNum] = useState(1);
+  const [paperQuery, setPaperQuery] = useState("");
+  const [paperFilter, setPaperFilter] = useState("ALL");
+  const [done, setDone] = useState<Record<string, boolean>>({});
 
-  // Generate unique keys for all topics and build tasks across weeks
-  const allItemKeys = useMemo(() => {
-    const keys: { key: string; weekNum: number; type: "topic" | "build"; text: string }[] = [];
-    GENAI_ROADMAP_WEEKS.forEach((w) => {
-      w.topics.forEach((t, i) => {
-        keys.push({ key: `w${w.weekNumber}-topic-${i}`, weekNum: w.weekNumber, type: "topic", text: t });
-      });
-      w.buildTasks.forEach((b, i) => {
-        keys.push({ key: `w${w.weekNumber}-build-${i}`, weekNum: w.weekNumber, type: "build", text: b });
-      });
-    });
-    return keys;
-  }, []);
+  // Every checkable item across all weeks. Keys are persisted in localStorage, so keep their format stable.
+  const allItems = useMemo(
+    () =>
+      GENAI_ROADMAP_WEEKS.flatMap((w) => [
+        ...w.topics.map((_, i) => ({ key: `w${w.weekNumber}-topic-${i}`, weekNum: w.weekNumber })),
+        ...w.buildTasks.map((_, i) => ({ key: `w${w.weekNumber}-build-${i}`, weekNum: w.weekNumber })),
+      ]),
+    [],
+  );
 
-  // Load progress from localStorage on mount
   useEffect(() => {
     const initial: Record<string, boolean> = {};
-    allItemKeys.forEach((item) => {
-      if (localStorage.getItem(item.key) === "1") {
-        initial[item.key] = true;
-      }
-    });
-    setCompletedItems(initial);
-  }, [allItemKeys]);
-
-  const toggleCheck = (key: string) => {
-    setCompletedItems((prev) => {
-      const nextVal = !prev[key];
-      const updated = { ...prev, [key]: nextVal };
-      if (nextVal) {
-        localStorage.setItem(key, "1");
-      } else {
-        localStorage.removeItem(key);
-      }
-      return updated;
-    });
-  };
-
-  const totalTasks = allItemKeys.length;
-  const completedCount = useMemo(() => {
-    return Object.values(completedItems).filter(Boolean).length;
-  }, [completedItems]);
-
-  const progressPct = totalTasks > 0 ? Math.round((completedCount / totalTasks) * 100) : 0;
-
-  const resetAllProgress = () => {
-    if (window.confirm("Reset all checkmarks for this curriculum?")) {
-      allItemKeys.forEach((item) => {
-        localStorage.removeItem(item.key);
+    try {
+      allItems.forEach(({ key }) => {
+        if (localStorage.getItem(key) === "1") initial[key] = true;
       });
-      setCompletedItems({});
-      toast.success("Progress reset successfully");
+    } catch {
+      /* storage blocked: progress just isn't remembered */
+    }
+    setDone(initial);
+  }, [allItems]);
+
+  const persist = (key: string, value: boolean) => {
+    try {
+      if (value) localStorage.setItem(key, "1");
+      else localStorage.removeItem(key);
+    } catch {
+      /* storage blocked */
     }
   };
 
-  // Currently focused week
-  const activeWeek = useMemo(() => {
-    return GENAI_ROADMAP_WEEKS.find((w) => w.weekNumber === selectedWeekNum) || GENAI_ROADMAP_WEEKS[0];
-  }, [selectedWeekNum]);
+  const toggle = (key: string) =>
+    setDone((prev) => {
+      const value = !prev[key];
+      persist(key, value);
+      return { ...prev, [key]: value };
+    });
 
-  // Keys for the current week's topics and build tasks
-  const activeWeekItemKeys = useMemo(() => {
-    return allItemKeys.filter((i) => i.weekNum === activeWeek.weekNumber).map((i) => i.key);
-  }, [allItemKeys, activeWeek.weekNumber]);
+  const completed = Object.values(done).filter(Boolean).length;
+  const progressPct = allItems.length ? Math.round((completed / allItems.length) * 100) : 0;
 
-  const isWeekFullyCompleted =
-    activeWeekItemKeys.length > 0 && activeWeekItemKeys.every((k) => completedItems[k]);
+  const weekProgress = (n: number) => {
+    const items = allItems.filter((i) => i.weekNum === n);
+    const c = items.filter((i) => done[i.key]).length;
+    return { completed: c, total: items.length, pct: items.length ? Math.round((c / items.length) * 100) : 0 };
+  };
 
-  const toggleAllInWeek = () => {
-    const targetVal = !isWeekFullyCompleted;
-    setCompletedItems((prev) => {
+  const week = GENAI_ROADMAP_WEEKS.find((w) => w.weekNumber === weekNum) ?? GENAI_ROADMAP_WEEKS[0];
+  const weekKeys = allItems.filter((i) => i.weekNum === week.weekNumber).map((i) => i.key);
+  const weekComplete = weekKeys.length > 0 && weekKeys.every((k) => done[k]);
+
+  const toggleWeek = () => {
+    const value = !weekComplete;
+    setDone((prev) => {
       const next = { ...prev };
-      activeWeekItemKeys.forEach((k) => {
-        if (targetVal) {
-          next[k] = true;
-          localStorage.setItem(k, "1");
-        } else {
-          delete next[k];
-          localStorage.removeItem(k);
-        }
+      weekKeys.forEach((k) => {
+        persist(k, value);
+        if (value) next[k] = true;
+        else delete next[k];
       });
       return next;
     });
-    toast.success(
-      targetVal
-        ? `Week 0${activeWeek.weekNumber} marked as completed!`
-        : `Week 0${activeWeek.weekNumber} checklist reset`
-    );
+    toast.success(value ? `Week ${pad(week.weekNumber)} marked complete` : `Week ${pad(week.weekNumber)} checklist reset`);
+  };
+
+  const resetAll = () => {
+    if (!window.confirm("Reset all checkmarks for this roadmap?")) return;
+    allItems.forEach(({ key }) => persist(key, false));
+    setDone({});
+    toast.success("Progress reset");
   };
 
   const copyWeekPlan = async () => {
     const md = [
-      `# AI Club DAU - GenAI Roadmap: Week 0${activeWeek.weekNumber} (${activeWeek.title})`,
-      `> Stage: ${activeWeek.stageName} | Effort: ${activeWeek.estHours} | Level: ${activeWeek.difficulty}`,
+      `# AI Club DAU - GenAI Roadmap: Week ${pad(week.weekNumber)} (${week.title})`,
+      `> Stage: ${week.stageName} | Effort: ${week.estHours} | Level: ${week.difficulty}`,
       ``,
-      `### Mission & Intent`,
-      activeWeek.mission,
+      `### Mission`,
+      week.mission,
       ``,
-      `### Capstone Deliverable: ${activeWeek.deliverableName}`,
-      `Done Criteria: ${activeWeek.definitionOfDone}`,
+      `### Deliverable: ${week.deliverableName}`,
+      `Done when: ${week.definitionOfDone}`,
       ``,
-      `### Theory Topics to Master:`,
-      ...activeWeek.topics.map((t) => `- [ ] ${t}`),
+      `### Topics`,
+      ...week.topics.map((t) => `- [ ] ${t}`),
       ``,
-      `### Hands-on Build Tasks:`,
-      ...activeWeek.buildTasks.map((b) => `- [ ] ${b}`),
+      `### Build tasks`,
+      ...week.buildTasks.map((b) => `- [ ] ${b}`),
       ``,
-      `### Curated Resources:`,
-      ...activeWeek.resources.map((r) => `- [${r.title}](${r.url}) (${r.kind}): ${r.desc}`),
+      `### Resources`,
+      ...week.resources.map((r) => `- [${r.title}](${r.url}) (${r.kind}): ${r.desc}`),
       ``,
-      `### Seminal Research Papers:`,
-      ...activeWeek.papers.map((p) => `- Paper #${p.number}: [${p.title}](${p.url}) (${p.venue || "arXiv"}): ${p.notes}`),
+      `### Papers`,
+      ...week.papers.map((p) => `- Paper #${p.number}: [${p.title}](${p.url}) (${p.venue || "arXiv"}): ${p.notes}`),
       ``,
-      `Curriculum: https://aiclub.dau.ac.in/roadmaps/genai`,
+      `Roadmap: https://aiclub.dau.ac.in/roadmaps/genai`,
     ].join("\n");
-
     try {
       await navigator.clipboard.writeText(md);
-      toast.success(`Copied Week 0${activeWeek.weekNumber} syllabus to clipboard!`);
+      toast.success(`Copied week ${pad(week.weekNumber)} plan`);
     } catch {
-      toast.error("Failed to copy syllabus");
+      toast.error("Couldn't copy to clipboard");
     }
   };
 
-  // Per-week completion calculation
-  const getWeekProgress = (weekNum: number) => {
-    const weekItems = allItemKeys.filter((i) => i.weekNum === weekNum);
-    const completed = weekItems.filter((i) => completedItems[i.key]).length;
-    return {
-      completed,
-      total: weekItems.length,
-      pct: weekItems.length ? Math.round((completed / weekItems.length) * 100) : 0,
-    };
+  const openWeek = (n: number) => {
+    setWeekNum(n);
+    setTab("weekly");
+    document.getElementById("genai-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // Filtered weeks based on search & difficulty
-  const filteredWeeks = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    return GENAI_ROADMAP_WEEKS.filter((w) => {
-      const matchesDiff = filterDifficulty === "ALL" || w.difficulty.toUpperCase() === filterDifficulty.toUpperCase();
-      if (!matchesDiff) return false;
-      if (!q) return true;
-
-      const inTitle = w.title.toLowerCase().includes(q);
-      const inBadge = w.badge.toLowerCase().includes(q);
-      const inDesc = w.description.toLowerCase().includes(q);
-      const inDeliv = w.deliverable.toLowerCase().includes(q) || w.deliverableName.toLowerCase().includes(q);
-      const inTopics = w.topics.some((t) => t.toLowerCase().includes(q));
-      const inBuild = w.buildTasks.some((b) => b.toLowerCase().includes(q));
-      const inStack = w.techStack.some((s) => s.toLowerCase().includes(q));
-      const inRes = w.resources.some((r) => r.title.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q));
-      const inPapers = w.papers.some((p) => p.title.toLowerCase().includes(q) || p.notes.toLowerCase().includes(q));
-
-      return inTitle || inBadge || inDesc || inDeliv || inTopics || inBuild || inStack || inRes || inPapers;
-    });
-  }, [searchQuery, filterDifficulty]);
-
-  // All 18 research papers aggregated
+  // Every paper, de-duplicated across weeks.
   const allPapers = useMemo(() => {
-    const map = new Map<number, RoadmapPaper & { weekNum: number; weekTitle: string }>();
-    GENAI_ROADMAP_WEEKS.forEach((w) => {
-      w.papers.forEach((p) => {
-        if (!map.has(p.number)) {
-          map.set(p.number, { ...p, weekNum: w.weekNumber, weekTitle: w.title });
-        }
-      });
-    });
+    const map = new Map<number, RoadmapPaper & { weekNum: number }>();
+    GENAI_ROADMAP_WEEKS.forEach((w) => w.papers.forEach((p) => map.has(p.number) || map.set(p.number, { ...p, weekNum: w.weekNumber })));
     return Array.from(map.values()).sort((a, b) => a.number - b.number);
   }, []);
-
-  const paperCategories = useMemo(() => {
-    const cats = new Set<string>();
-    allPapers.forEach((p) => {
-      if (p.category) cats.add(p.category);
-    });
-    return ["ALL", ...Array.from(cats)];
-  }, [allPapers]);
-
-  const filteredPapers = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    return allPapers.filter((p) => {
-      const matchesCat = paperFilter === "ALL" || p.category === paperFilter;
-      if (!matchesCat) return false;
-      if (!q) return true;
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.notes.toLowerCase().includes(q) ||
-        (p.category && p.category.toLowerCase().includes(q)) ||
-        (p.venue && p.venue.toLowerCase().includes(q))
-      );
-    });
-  }, [allPapers, paperFilter, searchQuery]);
+  const paperCategories = useMemo(() => ["ALL", ...Array.from(new Set(allPapers.map((p) => p.category).filter(Boolean) as string[]))], [allPapers]);
+  const papers = useMemo(() => {
+    const q = paperQuery.toLowerCase().trim();
+    return allPapers.filter(
+      (p) =>
+        (paperFilter === "ALL" || p.category === paperFilter) &&
+        (!q || [p.title, p.notes, p.category, p.venue].some((s) => s?.toLowerCase().includes(q))),
+    );
+  }, [allPapers, paperFilter, paperQuery]);
 
   return (
-    <div className="w-full text-foreground font-sans">
-      {/* ─── Hero Header ─── */}
-      <section className="relative overflow-hidden rounded-[28px] border border-rd-line bg-rd-card p-6 md:p-10 shadow-xl transition-all mb-8">
-        <div
-          aria-hidden
-          className="absolute -right-20 -top-20 h-80 w-80 rounded-full opacity-20 blur-3xl"
-          style={{ background: "var(--rd-cyan)" }}
-        />
-        <div
-          aria-hidden
-          className="absolute -bottom-24 -left-24 h-80 w-80 rounded-full opacity-20 blur-3xl"
-          style={{ background: "var(--rd-magenta)" }}
-        />
-
-        <div className="relative z-10">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-rd-line bg-rd-bg-2 rd-mono text-[10.5px] text-rd-muted">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
-              <span>OFFICIAL 2026 ACADEMIC CURRICULUM</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={copyWeekPlan}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rd-line bg-rd-card hover:bg-rd-bg-2 text-xs font-semibold text-rd-muted hover:text-rd-fg transition-colors"
-                title="Copy current week's study plan as markdown"
-              >
-                <Copy size={13} className="text-primary" />
-                <span>Copy Syllabus</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rd-line bg-rd-card hover:bg-rd-bg-2 text-xs font-semibold text-rd-muted hover:text-rd-fg transition-colors"
-                title="Print curriculum or export to PDF"
-              >
-                <Printer size={13} className="text-primary" />
-                <span>Print PDF</span>
-              </button>
-            </div>
+    <div className="w-full">
+      {/* ── Hero ── */}
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <SectionLabel index="06">{`${GENAI_STATS.weeks}-week roadmap`}</SectionLabel>
+            <span className="rd-mono rounded-full border border-rd-line bg-rd-bg2 px-3 py-1 text-[10.5px] text-rd-muted">Official 2026 academic curriculum</span>
           </div>
-
-          <h1 className="rd-display text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-rd-fg">
-            GenAI + Agentic AI: <span className="rd-spectrum-text">8-Week Roadmap</span>
+          <h1 className="rd-display mt-6 text-[clamp(2.4rem,5.4vw,4.6rem)] font-medium text-rd-fg">
+            <SplitWords lines={["GenAI +", "Agentic AI."]} delay={0.1} />
           </h1>
-
-          <p className="mt-3 max-w-3xl text-sm md:text-base leading-relaxed text-rd-muted">
-            {GENAI_ROADMAP_META.description}
-          </p>
-
-          {/* Core Metrics & Live Progress Strip */}
-          <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 border-t border-rd-line pt-6">
-            <div className="p-3.5 rounded-2xl border border-rd-line bg-rd-bg-2/60">
-              <span className="rd-mono text-[10px] text-rd-faint">STRUCTURE</span>
-              <div className="mt-1 text-base font-semibold text-rd-fg">8 Weeks Intensive</div>
-              <div className="text-[11px] text-rd-muted">4 Progressive Stages</div>
-            </div>
-
-            <div className="p-3.5 rounded-2xl border border-rd-line bg-rd-bg-2/60">
-              <span className="rd-mono text-[10px] text-rd-faint">DELIVERABLES</span>
-              <div className="mt-1 text-base font-semibold text-rd-fg">8 Production Projects</div>
-              <div className="text-[11px] text-rd-muted">Code-first verification</div>
-            </div>
-
-            <div className="p-3.5 rounded-2xl border border-rd-line bg-rd-bg-2/60">
-              <span className="rd-mono text-[10px] text-rd-faint">LITERATURE</span>
-              <div className="mt-1 text-base font-semibold text-rd-fg">18 Seminal Papers</div>
-              <div className="text-[11px] text-rd-muted">NeurIPS, ICLR, ACL, TACL</div>
-            </div>
-
-            <div className="p-3.5 rounded-2xl border border-rd-line bg-rd-bg-2/60">
-              <div className="flex items-center justify-between">
-                <span className="rd-mono text-[10px] text-rd-faint">CURRICULUM PROGRESS</span>
-                <span className="rd-mono text-xs font-semibold text-primary">{progressPct}%</span>
-              </div>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-rd-line">
-                <div
-                  className="h-full bg-gradient-to-r from-primary to-emerald-400 transition-all duration-500 ease-out"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
-              <div className="mt-1 text-[10px] rd-mono text-rd-muted text-right">
-                {completedCount} / {totalTasks} items completed
-              </div>
-            </div>
-          </div>
         </div>
-      </section>
-
-      {/* ─── 4-Stage Architecture Strip (Mental Model) ─── */}
-      <section className="mb-8">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="rd-mono text-[11px] text-rd-muted flex items-center gap-1.5">
-            <Compass size={13} className="text-primary" />
-            <span>PROGRESSION MAP · 4 MASTERY STAGES</span>
-          </span>
-          <span className="text-xs text-rd-faint">Weeks 1 through 8</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {GENAI_ROADMAP_STAGES.map((stage) => {
-            const isStageActive = stage.weeks.includes(selectedWeekNum);
-            const stageWeeks = GENAI_ROADMAP_WEEKS.filter((w) => stage.weeks.includes(w.weekNumber));
-            const totalStageTasks = stageWeeks.reduce((acc, w) => acc + w.topics.length + w.buildTasks.length, 0);
-            const completedStageTasks = stageWeeks.reduce(
-              (acc, w) => acc + getWeekProgress(w.weekNumber).completed,
-              0
-            );
-            const stagePct = totalStageTasks ? Math.round((completedStageTasks / totalStageTasks) * 100) : 0;
-
-            return (
-              <div
-                key={stage.number}
-                onClick={() => {
-                  setSelectedWeekNum(stage.weeks[0]);
-                  setActiveTab("weekly");
-                }}
-                className={`group relative overflow-hidden rounded-2xl border p-5 transition-all duration-300 cursor-pointer ${
-                  isStageActive
-                    ? "border-primary/60 bg-rd-card shadow-xl ring-1 ring-primary/30"
-                    : "border-rd-line bg-rd-bg-2/50 hover:border-rd-line/80 hover:bg-rd-card"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <span
-                    className="rd-mono text-xs font-bold px-3 py-1 rounded-full"
-                    style={{ backgroundColor: `${stage.color}18`, color: stage.color }}
-                  >
-                    STAGE 0{stage.number}
-                  </span>
-                  <span className="rd-mono text-xs font-semibold text-rd-muted">{stage.subtitle}</span>
-                </div>
-
-                <h3 className="text-base font-bold text-rd-fg group-hover:text-primary transition-colors">
-                  {stage.title}
-                </h3>
-                <p className="mt-1.5 text-xs sm:text-sm text-rd-muted leading-relaxed line-clamp-2">
-                  {stage.description}
-                </p>
-
-                <div className="mt-4 pt-3 border-t border-rd-line/60 flex items-center justify-between">
-                  <span className="text-xs rd-mono font-medium text-rd-muted">
-                    {stageWeeks.length} Weeks · 2 Capstones
-                  </span>
-                  {stagePct > 0 ? (
-                    <span className="text-xs rd-mono font-semibold text-emerald-400">{stagePct}% Done</span>
-                  ) : (
-                    <span className="text-xs rd-mono text-rd-muted group-hover:text-primary transition-colors">
-                      {isStageActive ? "Active Stage" : "Jump to Stage →"}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ─── Navigation Tabs & Controls ─── */}
-      <div className="sticky top-20 z-30 mb-8 rounded-2xl border border-rd-line bg-rd-card/95 p-3 shadow-lg backdrop-blur-md">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          {/* Main View Mode Selector */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-rd-bg-2 border border-rd-line overflow-x-auto no-scrollbar">
-            <button
-              type="button"
-              onClick={() => setActiveTab("weekly")}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
-                activeTab === "weekly"
-                  ? "bg-rd-card text-rd-fg shadow-sm border border-rd-line"
-                  : "text-rd-muted hover:text-rd-fg"
-              }`}
-            >
-              <LayoutGrid size={13} className="text-primary" />
-              <span>Weekly Focus</span>
+        <Reveal delay={0.3} className="max-w-md">
+          <p className="text-[15px] leading-relaxed text-rd-fg/85">{GENAI_ROADMAP_META.description}</p>
+          <div className="mt-5 flex flex-wrap gap-2 print:hidden">
+            <button type="button" onClick={copyWeekPlan} className="inline-flex items-center gap-2 rounded-full border border-rd-line px-4 py-2 text-xs font-semibold text-rd-fg transition-colors hover:border-rd-fg/30">
+              <Copy size={13} /> Copy week plan
             </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("deliverables")}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
-                activeTab === "deliverables"
-                  ? "bg-rd-card text-rd-fg shadow-sm border border-rd-line"
-                  : "text-rd-muted hover:text-rd-fg"
-              }`}
-            >
-              <FolderGit2 size={13} className="text-primary" />
-              <span>8 Capstone Projects</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("papers")}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
-                activeTab === "papers"
-                  ? "bg-rd-card text-rd-fg shadow-sm border border-rd-line"
-                  : "text-rd-muted hover:text-rd-fg"
-              }`}
-            >
-              <GraduationCap size={13} className="text-primary" />
-              <span>18 Seminal Papers</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("schedules")}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
-                activeTab === "schedules"
-                  ? "bg-rd-card text-rd-fg shadow-sm border border-rd-line"
-                  : "text-rd-muted hover:text-rd-fg"
-              }`}
-            >
-              <Calendar size={13} className="text-primary" />
-              <span>7-Day Sprints</span>
+            <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full border border-rd-line px-4 py-2 text-xs font-semibold text-rd-fg transition-colors hover:border-rd-fg/30">
+              <Printer size={13} /> Print
             </button>
           </div>
+        </Reveal>
+      </div>
 
-          {/* Search Input */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 md:w-64">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-rd-faint" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search topics, papers, MCP, tools..."
-                className="w-full rounded-xl border border-rd-line bg-rd-bg-2 py-1.5 pl-8 pr-8 text-xs text-rd-fg placeholder:text-rd-faint focus:border-primary focus:outline-none"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-rd-faint hover:text-rd-fg font-mono"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-
-            {completedCount > 0 && (
-              <button
-                type="button"
-                onClick={resetAllProgress}
-                className="p-1.5 rounded-xl border border-rd-line bg-rd-bg-2 text-rd-faint hover:text-rose-500 hover:border-rose-500/30 transition-colors"
-                title="Reset all checkmarks"
-              >
+      {/* ── Stats ── */}
+      <Reveal className="mt-16 grid grid-cols-2 border-y border-rd-line lg:grid-cols-4">
+        {[
+          { v: pad(GENAI_STATS.weeks), l: "Weeks", s: `${GENAI_STATS.stages} stages` },
+          { v: pad(GENAI_STATS.projects), l: "Projects", s: "One per week" },
+          { v: pad(GENAI_STATS.papers), l: "Papers", s: "NeurIPS, ICLR, ACL" },
+        ].map((x, i) => (
+          <div key={x.l} className={`px-4 py-7 sm:px-6 ${i % 2 === 1 ? "border-l border-rd-line" : ""} ${i === 2 ? "border-t border-rd-line lg:border-l lg:border-t-0" : ""}`}>
+            <div className="rd-display text-4xl font-medium text-rd-fg">{x.v}</div>
+            <div className="rd-mono mt-2 text-[10.5px] text-rd-muted">{x.l}</div>
+            <div className="mt-1 text-xs text-rd-faint">{x.s}</div>
+          </div>
+        ))}
+        <div className="border-l border-t border-rd-line px-4 py-7 sm:px-6 lg:border-t-0">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="rd-display text-4xl font-medium text-rd-fg">{progressPct}%</span>
+            {completed > 0 && (
+              <button type="button" onClick={resetAll} title="Reset all progress" aria-label="Reset all progress" className="text-rd-faint transition-colors hover:text-rd-fg print:hidden">
                 <RotateCcw size={14} />
               </button>
             )}
           </div>
+          <div className="rd-mono mt-2 text-[10.5px] text-rd-muted">Your progress</div>
+          <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-rd-line">
+            <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${progressPct}%`, background: ACCENT }} />
+          </div>
+          <div className="mt-2 text-xs text-rd-faint">
+            {completed} of {allItems.length} items
+          </div>
         </div>
+      </Reveal>
 
-        {/* Sole, High-Visibility Week Selector Grid */}
-        {activeTab === "weekly" && (
-          <div className="mt-3 pt-3 border-t border-rd-line/60">
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
-              {GENAI_ROADMAP_WEEKS.map((w) => {
-                const st = getWeekProgress(w.weekNumber);
-                const isSelected = selectedWeekNum === w.weekNumber;
+      {/* ── Stages ── */}
+      <div className="mt-20">
+        <div className="rd-mono text-[11px] text-rd-muted">How it's structured</div>
+        <div className="mt-8 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+          {GENAI_ROADMAP_STAGES.map((stage, i) => {
+            const active = tab === "weekly" && stage.weeks.includes(weekNum);
+            return (
+              <Reveal key={stage.number} delay={i * 0.06}>
+                <button type="button" onClick={() => openWeek(stage.weeks[0])} className="group block w-full text-left">
+                  <span className={`block h-[3px] rounded-full transition-colors duration-300 ${active ? "bg-[var(--rd-violet)]" : "bg-rd-line group-hover:bg-[color-mix(in_srgb,var(--rd-violet)_55%,transparent)]"}`} />
+                  <span className="rd-mono mt-5 block text-[10.5px] text-rd-faint">
+                    Stage {pad(stage.number)} · {stage.subtitle}
+                  </span>
+                  <span className="mt-2 block text-lg font-semibold leading-snug text-rd-fg transition-colors group-hover:text-[var(--rd-violet)]">{stage.title}</span>
+                  <span className="mt-2 block text-sm leading-relaxed text-rd-muted">{stage.description}</span>
+                </button>
+              </Reveal>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── Tabs ── */}
+      <div id="genai-tabs" className="mt-24 scroll-mt-20 print:hidden">
+        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+          {TABS.map((t) => (
+            <Pill key={t.id} active={tab === t.id} onClick={() => setTab(t.id)}>
+              {t.label}
+            </Pill>
+          ))}
+        </div>
+      </div>
+
+      <AnimatePresence mode="wait">
+        <motion.div key={tab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }}>
+          {tab === "weekly" && <WeeklyTab week={week} weekNum={weekNum} setWeekNum={setWeekNum} done={done} toggle={toggle} weekProgress={weekProgress} weekComplete={weekComplete} toggleWeek={toggleWeek} />}
+
+          {tab === "projects" && (
+            <div className="mt-12 grid gap-5 md:grid-cols-2">
+              {GENAI_ROADMAP_WEEKS.map((w, i) => {
+                const st = weekProgress(w.weekNumber);
                 return (
-                  <button
-                    key={w.id}
-                    type="button"
-                    onClick={() => setSelectedWeekNum(w.weekNumber)}
-                    className={`flex flex-col text-left p-2.5 rounded-xl border transition-all ${
-                      isSelected
-                        ? "border-rd-fg/40 bg-rd-bg shadow-md ring-1 ring-primary/40 text-rd-fg"
-                        : "border-rd-line bg-rd-bg-2 hover:border-rd-fg/30 text-rd-muted hover:text-rd-fg"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 mb-1">
-                      <span className="flex items-center gap-1.5">
-                        <span
-                          className="h-2 w-2 rounded-full shrink-0"
-                          style={{ backgroundColor: w.accentColor }}
-                        />
-                        <span className={`rd-mono text-xs font-bold ${isSelected ? "text-primary" : "text-rd-fg"}`}>
-                          W0{w.weekNumber}
-                        </span>
-                      </span>
-                      {st.pct === 100 ? (
-                        <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
-                      ) : st.completed > 0 ? (
-                        <span className="text-[10px] rd-mono font-semibold text-primary">
-                          {st.completed}/{st.total}
-                        </span>
-                      ) : null}
-                    </div>
-                    <span className="text-xs font-semibold text-rd-fg truncate">
-                      {w.title.split(":")[0]}
-                    </span>
-                  </button>
+                  <Reveal key={w.id} delay={(i % 2) * 0.06} className="h-full">
+                    <SpotlightCard glow={ACCENT} className="h-full" innerClassName="h-full">
+                    <article className="flex h-full flex-col p-7">
+                      <div className="rd-mono flex items-center justify-between text-[10.5px]">
+                        <span style={{ color: ACCENT }}>Week {pad(w.weekNumber)}</span>
+                        <span className="text-rd-faint">{w.difficulty}</span>
+                      </div>
+                      <h3 className="rd-display mt-4 text-2xl font-medium text-rd-fg">{w.deliverableName}</h3>
+                      <p className="mt-3 text-[15px] leading-relaxed text-rd-muted">{w.description}</p>
+                      <div className="mt-5 border-l-2 pl-4" style={{ borderColor: ACCENT }}>
+                        <div className="rd-mono text-[10px] text-rd-faint">Done when</div>
+                        <p className="mt-1.5 text-sm leading-relaxed text-rd-fg/85">{w.definitionOfDone}</p>
+                      </div>
+                      <div className="mt-auto pt-7">
+                        <div className="flex items-center justify-between border-t border-rd-line pt-5">
+                          <span className="rd-mono text-[10.5px] text-rd-muted">
+                            {st.completed}/{st.total} done
+                          </span>
+                          <button type="button" onClick={() => openWeek(w.weekNumber)} className="group inline-flex items-center gap-1.5 text-sm font-semibold text-rd-fg">
+                            Open week <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                    </SpotlightCard>
+                  </Reveal>
                 );
               })}
             </div>
-          </div>
-        )}
-      </div>
+          )}
 
-      {/* ─── TAB 1: WEEKLY FOCUS VIEW (Primary deep dive) ─── */}
-      {activeTab === "weekly" && (
-        <div className="space-y-6">
-          <article className="rounded-[28px] border border-rd-line bg-rd-card p-6 md:p-8 shadow-xl">
-            {/* Week Headline & Mission Banner */}
-            <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-6 border-b border-rd-line">
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className="rd-mono text-xs font-bold px-3 py-1 rounded-full"
-                    style={{ backgroundColor: `${activeWeek.accentColor}20`, color: activeWeek.accentColor }}
-                  >
-                    {activeWeek.badge}
-                  </span>
-                  <span className="text-rd-line">/</span>
-                  <span className="rd-mono text-xs font-semibold text-rd-muted">{activeWeek.stageName}</span>
-                  <span className="text-rd-line">/</span>
-                  <span className="inline-flex items-center gap-1.5 text-xs rd-mono font-medium text-rd-muted">
-                    <Clock size={13} className="text-primary" /> {activeWeek.estHours}
-                  </span>
-                </div>
-
-                <h2 className="rd-display text-2xl sm:text-3xl md:text-4xl font-bold text-rd-fg tracking-tight">
-                  {activeWeek.title}
-                </h2>
-
-                <p className="text-sm sm:text-base text-rd-muted max-w-2xl leading-relaxed">
-                  {activeWeek.description}
-                </p>
-              </div>
-
-              {/* Deliverable Badge & Tech Stack */}
-              <div className="flex flex-col md:items-end gap-2.5 shrink-0">
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-xs sm:text-sm font-bold">
-                  <Trophy size={16} className="text-emerald-400" />
-                  <span>{activeWeek.deliverable}</span>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5 md:justify-end">
-                  {activeWeek.techStack.map((tech) => (
-                    <span
-                      key={tech}
-                      className="px-2.5 py-1 rounded-lg border border-rd-line bg-rd-bg-2 rd-mono text-xs font-semibold text-rd-fg"
-                    >
-                      {tech}
-                    </span>
+          {tab === "papers" && (
+            <div className="mt-12">
+              <div className="flex flex-col gap-4">
+                <label className="relative block w-full sm:max-w-sm">
+                  <span className="sr-only">Search papers</span>
+                  <Search size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-rd-faint" />
+                  <input
+                    type="search"
+                    value={paperQuery}
+                    onChange={(e) => setPaperQuery(e.target.value)}
+                    placeholder="Search papers…"
+                    className="h-11 w-full rounded-full border border-rd-line bg-rd-card pl-11 pr-10 text-sm text-rd-fg placeholder:text-rd-faint focus:border-rd-fg/40 focus:outline-none"
+                  />
+                  {paperQuery && (
+                    <button type="button" onClick={() => setPaperQuery("")} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-rd-faint hover:text-rd-fg">
+                      <X size={14} />
+                    </button>
+                  )}
+                </label>
+                <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+                  {paperCategories.map((c) => (
+                    <Pill key={c} active={paperFilter === c} onClick={() => setPaperFilter(c)}>
+                      {c === "ALL" ? "All" : c}
+                    </Pill>
                   ))}
                 </div>
               </div>
-            </div>
 
-            {/* Mission Objective Callout */}
-            <div className="my-6 rounded-2xl border border-primary/20 bg-primary/5 p-5 flex items-start gap-4">
-              <div className="mt-0.5 p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
-                <Zap size={18} />
-              </div>
-              <div>
-                <span className="rd-mono text-xs font-bold text-primary tracking-wider uppercase">
-                  WEEKLY MISSION & INTENT
-                </span>
-                <p className="mt-1.5 text-sm sm:text-base font-medium text-rd-fg leading-relaxed">
-                  {activeWeek.mission}
-                </p>
-              </div>
-            </div>
-
-            {/* 2-Column Work Surface: Checklists (Left) vs Resources & Papers (Right) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              {/* ── Left Column: Interactive Checklists (7 cols) ── */}
-              <div className="lg:col-span-7 space-y-7">
-                {/* Topics to Learn Checklist */}
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-bold rd-mono tracking-wider text-rd-fg flex items-center gap-2">
-                      <BookOpen size={15} className="text-primary" />
-                      <span>THEORY & TOPICS TO MASTER</span>
-                    </h3>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={toggleAllInWeek}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-rd-line bg-rd-bg-2 hover:bg-rd-card text-xs rd-mono font-medium text-rd-muted hover:text-rd-fg transition-colors"
-                        title={isWeekFullyCompleted ? "Reset checkmarks for this week" : "Mark all topics & tasks done for this week"}
-                      >
-                        <CheckSquare size={13} className={isWeekFullyCompleted ? "text-emerald-400" : "text-primary"} />
-                        <span>{isWeekFullyCompleted ? "Reset Week" : "Mark Week Done"}</span>
-                      </button>
-                      <span className="text-xs rd-mono text-rd-muted font-medium">
-                        {activeWeek.topics.length} TOPICS
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    {activeWeek.topics.map((topic, i) => {
-                      const itemKey = `w${activeWeek.weekNumber}-topic-${i}`;
-                      const checked = !!completedItems[itemKey];
-
-                      return (
-                        <div
-                          key={itemKey}
-                          onClick={() => toggleCheck(itemKey)}
-                          className={`group flex items-start gap-3.5 p-4 rounded-2xl border transition-all cursor-pointer ${
-                            checked
-                              ? "border-emerald-500/30 bg-emerald-500/5 text-rd-muted line-through decoration-emerald-500/50"
-                              : "border-rd-line bg-rd-bg-2/50 hover:border-rd-fg/30 hover:bg-rd-card text-rd-fg"
-                          }`}
-                        >
-                          <div className="mt-0.5 shrink-0">
-                            {checked ? (
-                              <div className="h-5 w-5 rounded-lg bg-emerald-400 text-black flex items-center justify-center font-bold">
-                                <Check size={13} strokeWidth={3} />
-                              </div>
-                            ) : (
-                              <div className="h-5 w-5 rounded-lg border-2 border-rd-line group-hover:border-primary transition-colors" />
-                            )}
-                          </div>
-                          <span className="text-sm font-medium leading-relaxed">{topic}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Build Tasks Checklist */}
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-bold rd-mono tracking-wider text-rd-fg flex items-center gap-2">
-                      <Terminal size={15} className="text-primary" />
-                      <span>HANDS-ON BUILD TASKS</span>
-                    </h3>
-                    <span className="text-xs rd-mono text-rd-muted font-medium">
-                      {activeWeek.buildTasks.length} MILESTONES
-                    </span>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    {activeWeek.buildTasks.map((task, i) => {
-                      const itemKey = `w${activeWeek.weekNumber}-build-${i}`;
-                      const checked = !!completedItems[itemKey];
-
-                      return (
-                        <div
-                          key={itemKey}
-                          onClick={() => toggleCheck(itemKey)}
-                          className={`group flex items-start gap-3.5 p-4 rounded-2xl border transition-all cursor-pointer ${
-                            checked
-                              ? "border-emerald-500/30 bg-emerald-500/5 text-rd-muted line-through decoration-emerald-500/50"
-                              : "border-rd-line bg-rd-bg-2/50 hover:border-rd-fg/30 hover:bg-rd-card text-rd-fg"
-                          }`}
-                        >
-                          <div className="mt-0.5 shrink-0">
-                            {checked ? (
-                              <div className="h-5 w-5 rounded-lg bg-emerald-400 text-black flex items-center justify-center font-bold">
-                                <Check size={13} strokeWidth={3} />
-                              </div>
-                            ) : (
-                              <div className="h-5 w-5 rounded-lg border-2 border-rd-line group-hover:border-primary transition-colors" />
-                            )}
-                          </div>
-                          <span className="text-sm font-medium leading-relaxed">{task}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Definition of Done Quality Box */}
-                <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-5">
-                  <div className="flex items-center gap-2 mb-2">
-                    <ShieldCheck size={17} className="text-emerald-400" />
-                    <h4 className="text-xs font-bold rd-mono text-emerald-400 uppercase tracking-wider">
-                      DEFINITION OF DONE & ACCEPTANCE CRITERIA
-                    </h4>
-                  </div>
-                  <p className="text-sm font-medium text-rd-fg leading-relaxed pl-6">
-                    {activeWeek.definitionOfDone}
-                  </p>
-                </div>
-              </div>
-
-              {/* ── Right Column: Resources & Academic Papers (5 cols) ── */}
-              <div className="lg:col-span-5 space-y-7">
-                {/* Watch / Read / Learn Hub */}
-                <div>
-                  <h3 className="text-sm font-bold rd-mono tracking-wider text-rd-fg flex items-center gap-2 mb-3">
-                    <Bookmark size={15} className="text-primary" />
-                    <span>CURATED STUDY RESOURCES</span>
-                  </h3>
-
-                  <div className="space-y-3">
-                    {activeWeek.resources.map((res, i) => (
-                      <div
-                        key={i}
-                        className="rounded-2xl border border-rd-line bg-rd-bg-2/60 p-4 hover:border-rd-fg/30 hover:bg-rd-card transition-all"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="rd-mono text-xs font-bold text-primary">
-                            {res.kind}
-                          </span>
-                          <a
-                            href={res.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-rd-muted hover:text-primary transition-colors"
-                          >
-                            <ExternalLink size={13} />
-                          </a>
-                        </div>
-
-                        <h4 className="mt-1.5 text-sm sm:text-base font-semibold text-rd-fg hover:text-primary transition-colors">
-                          <a href={res.url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5">
-                            <span>{res.title}</span>
-                            <ArrowUpRight size={13} className="shrink-0 text-rd-muted" />
-                          </a>
-                        </h4>
-
-                        <p className="mt-1 text-xs sm:text-sm text-rd-muted leading-relaxed">
-                          {res.desc}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Seminal Papers for this week */}
-                {activeWeek.papers && activeWeek.papers.length > 0 && (
-                  <div>
-                    <h3 className="text-sm font-bold rd-mono tracking-wider text-rd-fg flex items-center gap-2 mb-3">
-                      <GraduationCap size={15} className="text-primary" />
-                      <span>SEMINAL RESEARCH PAPERS</span>
-                    </h3>
-
-                    <div className="space-y-2.5">
-                      {activeWeek.papers.map((p) => (
-                        <a
-                          key={p.number}
-                          href={p.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="group block rounded-2xl border border-rd-line bg-rd-bg-2/60 hover:border-primary/50 hover:bg-rd-card p-4 transition-all"
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <span className="rd-mono font-bold text-sm text-primary">
-                                #{p.number}
-                              </span>
-                              <span className="text-sm font-semibold text-rd-fg group-hover:text-primary transition-colors">
-                                {p.title}
-                              </span>
-                            </div>
-                            <ArrowUpRight size={14} className="text-rd-muted group-hover:text-primary group-hover:translate-x-0.5 transition-transform" />
-                          </div>
-
-                          <div className="mt-2 flex items-center gap-2">
-                            {p.venue && (
-                              <span className="px-2.5 py-0.5 rounded-full border border-rd-line bg-rd-card rd-mono text-xs font-semibold text-rd-fg">
-                                {p.venue}
-                              </span>
-                            )}
-                            <span className="text-xs sm:text-sm text-rd-muted leading-relaxed">
-                              {p.notes}
-                            </span>
-                          </div>
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 7-Day Sprint Plan Strip */}
-            <div className="mt-8 pt-6 border-t border-rd-line">
-              <div className="flex items-center justify-between mb-3">
-                <span className="rd-mono text-[10.5px] text-rd-muted flex items-center gap-1.5">
-                  <Calendar size={13} className="text-primary" />
-                  <span>7-DAY RECOMMENDED EXECUTION PACING</span>
-                </span>
-                <span className="text-[11px] text-rd-faint">Sprint breakdown</span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-                {activeWeek.dayPlan.map((d, i) => (
-                  <div
-                    key={i}
-                    className="p-3 rounded-xl border border-rd-line bg-rd-bg-2/50 hover:bg-rd-card hover:border-rd-fg/20 transition-colors"
-                  >
-                    <div className="rd-mono text-[10px] font-bold text-primary">{d.day}</div>
-                    <div className="text-[11px] text-rd-fg mt-1 leading-snug">{d.task}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Next / Previous Week Quick Switcher */}
-            <div className="mt-8 pt-5 border-t border-rd-line flex items-center justify-between">
-              {activeWeek.weekNumber > 1 ? (
-                <button
-                  type="button"
-                  onClick={() => setSelectedWeekNum(activeWeek.weekNumber - 1)}
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-rd-muted hover:text-rd-fg transition-colors"
-                >
-                  ← Week 0{activeWeek.weekNumber - 1}: {GENAI_ROADMAP_WEEKS[activeWeek.weekNumber - 2]?.title}
-                </button>
+              {papers.length === 0 ? (
+                <p className="mt-12 text-center text-sm text-rd-muted">No papers match that search.</p>
               ) : (
-                <div />
-              )}
-
-              {activeWeek.weekNumber < 8 && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedWeekNum(activeWeek.weekNumber + 1)}
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline transition-colors"
-                >
-                  Week 0{activeWeek.weekNumber + 1}: {GENAI_ROADMAP_WEEKS[activeWeek.weekNumber]?.title} →
-                </button>
-              )}
-            </div>
-          </article>
-        </div>
-      )}
-
-      {/* ─── TAB 2: DELIVERABLES SHOWCASE (8 Capstone Projects) ─── */}
-      {activeTab === "deliverables" && (
-        <div className="space-y-4">
-          <div className="p-4 rounded-2xl border border-rd-line bg-rd-card mb-4 flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <h2 className="text-base font-bold text-rd-fg">8 Capstone Projects to Build</h2>
-              <p className="text-xs text-rd-muted">Every single week culminates in a concrete, runnable engineering artifact.</p>
-            </div>
-            <span className="rd-mono text-xs text-primary font-bold">100% Code-First</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {GENAI_ROADMAP_WEEKS.map((w) => {
-              const st = getWeekProgress(w.weekNumber);
-              return (
-                <div
-                  key={w.id}
-                  className="rounded-2xl border border-rd-line bg-rd-card p-6 hover:border-rd-fg/30 transition-all flex flex-col justify-between shadow-sm"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <span
-                        className="rd-mono text-xs font-bold px-3 py-1 rounded-full"
-                        style={{ backgroundColor: `${w.accentColor}20`, color: w.accentColor }}
-                      >
-                        WEEK 0{w.weekNumber}
-                      </span>
-                      <span className="rd-mono text-xs font-semibold text-rd-muted">{w.difficulty}</span>
-                    </div>
-
-                    <h3 className="text-lg font-bold text-rd-fg">{w.deliverableName}</h3>
-                    <p className="text-sm text-rd-muted mt-1.5 leading-relaxed">{w.description}</p>
-
-                    <div className="my-4 p-4 rounded-xl bg-rd-bg-2 border border-rd-line text-xs sm:text-sm text-rd-fg">
-                      <span className="rd-mono text-xs text-primary font-bold block mb-1">DEFINITION OF DONE</span>
-                      <p className="leading-relaxed font-medium">{w.definitionOfDone}</p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {w.techStack.map((tech) => (
-                        <span key={tech} className="px-2.5 py-1 rounded-lg bg-rd-bg-2 border border-rd-line rd-mono text-xs font-semibold text-rd-fg">
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-6 pt-4 border-t border-rd-line flex items-center justify-between">
-                    <span className="text-xs text-rd-muted font-mono font-medium">
-                      {st.completed}/{st.total} tasks completed
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedWeekNum(w.weekNumber);
-                        setActiveTab("weekly");
-                      }}
-                      className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
-                    >
-                      <span>Open Week 0{w.weekNumber}</span>
-                      <ChevronRight size={14} />
-                    </button>
-                  </div>
+                <div className="mt-10 divide-y divide-rd-line overflow-hidden rounded-[22px] border border-rd-line bg-rd-card">
+                  {papers.map((p) => (
+                    <LinkRow
+                      key={p.number}
+                      href={p.url}
+                      eyebrow={`Paper ${pad(p.number)} · Week ${pad(p.weekNum)}${p.category ? ` · ${p.category}` : ""}`}
+                      title={p.title}
+                      desc={p.notes}
+                      tag={p.venue}
+                    />
+                  ))}
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ─── TAB 3: 18 SEMINAL PAPERS EXPLORER ─── */}
-      {activeTab === "papers" && (
-        <div className="space-y-4">
-          <div className="p-5 rounded-2xl border border-rd-line bg-rd-card mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-bold text-rd-fg">18 Seminal GenAI & Agentic AI Papers</h2>
-              <p className="text-sm text-rd-muted mt-0.5">Read the foundational literature from attention mechanisms to multi-agent swarms.</p>
+              )}
             </div>
+          )}
 
-            {/* Filter by Category */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              {paperCategories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setPaperFilter(cat)}
-                  className={`px-3 py-1.5 rounded-lg text-xs rd-mono font-semibold transition-colors ${
-                    paperFilter === cat
-                      ? "bg-primary text-primary-foreground font-bold shadow-sm"
-                      : "bg-rd-bg-2 text-rd-muted hover:text-rd-fg border border-rd-line"
-                  }`}
-                >
-                  {cat}
-                </button>
+          {tab === "schedule" && (
+            <div className="mt-12 border-b border-rd-line">
+              {GENAI_ROADMAP_WEEKS.map((w) => (
+                <Block key={w.id} label={`Week ${pad(w.weekNumber)}`} meta={w.deliverable}>
+                  <h3 className="rd-display text-xl font-medium text-rd-fg">{w.title}</h3>
+                  <DayPlan week={w} />
+                </Block>
               ))}
             </div>
-          </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredPapers.map((paper) => (
-              <a
-                key={paper.number}
-                href={paper.url}
-                target="_blank"
-                rel="noreferrer"
-                className="group rounded-2xl border border-rd-line bg-rd-card p-5 hover:border-primary/50 hover:shadow-md transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-2.5">
-                    <span className="rd-mono text-xs font-bold text-primary">
-                      PAPER #{paper.number}
-                    </span>
-                    {paper.venue && (
-                      <span className="px-2.5 py-0.5 rounded-full border border-rd-line bg-rd-bg-2 rd-mono text-xs font-semibold text-rd-fg">
-                        {paper.venue}
-                      </span>
-                    )}
-                  </div>
-
-                  <h3 className="text-sm sm:text-base font-bold text-rd-fg group-hover:text-primary transition-colors flex items-start gap-1.5">
-                    <span>{paper.title}</span>
-                    <ArrowUpRight size={13} className="shrink-0 text-rd-muted group-hover:text-primary mt-1" />
-                  </h3>
-
-                  <p className="mt-2 text-xs sm:text-sm text-rd-muted leading-relaxed">
-                    {paper.notes}
-                  </p>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-rd-line flex items-center justify-between text-xs rd-mono text-rd-muted">
-                  <span>From Week 0{paper.weekNum}</span>
-                  {paper.category && <span className="text-primary font-bold">{paper.category}</span>}
-                </div>
-              </a>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ─── TAB 4: 7-DAY SPRINTS COMPLETE TIMELINE ─── */}
-      {activeTab === "schedules" && (
-        <div className="space-y-4">
-          <div className="p-5 rounded-2xl border border-rd-line bg-rd-card mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-rd-fg">Full 56-Day Implementation Schedule</h2>
-              <p className="text-sm text-rd-muted mt-0.5">Daily structured micro-tasks from Day 1 to Day 56.</p>
-            </div>
-            <span className="rd-mono text-xs text-primary font-bold">Day 1 → Day 56</span>
-          </div>
-
-          <div className="space-y-4">
-            {GENAI_ROADMAP_WEEKS.map((w) => (
-              <div key={w.id} className="rounded-2xl border border-rd-line bg-rd-card p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="rd-mono text-xs font-bold px-3 py-1 rounded-full"
-                      style={{ backgroundColor: `${w.accentColor}20`, color: w.accentColor }}
-                    >
-                      WEEK 0{w.weekNumber}
-                    </span>
-                    <h3 className="text-base font-bold text-rd-fg">{w.title}</h3>
-                  </div>
-                  <span className="rd-mono text-xs font-semibold text-rd-muted">{w.deliverable}</span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
-                  {w.dayPlan.map((d, i) => (
-                    <div
-                      key={i}
-                      className="p-3 rounded-xl border border-rd-line bg-rd-bg-2/60 text-xs sm:text-sm"
-                    >
-                      <div className="rd-mono text-xs font-bold text-primary">{d.day}</div>
-                      <div className="text-xs sm:text-sm font-medium text-rd-fg mt-1 leading-snug">{d.task}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ─── Bottom Capstone Callout ─── */}
-      <div className="mt-12 rounded-[26px] border border-rd-line bg-rd-card p-8 text-center shadow-lg relative overflow-hidden">
-        <div
-          aria-hidden
-          className="absolute -right-16 -top-16 h-56 w-56 rounded-full opacity-15 blur-3xl"
-          style={{ background: "var(--rd-green)" }}
-        />
-        <div className="relative z-10">
-          <Trophy size={36} className="mx-auto text-primary mb-3" />
-          <h3 className="rd-display text-2xl font-medium text-rd-fg">Ready to build production-grade AI?</h3>
-          <p className="text-xs sm:text-sm text-rd-muted max-w-xl mx-auto mt-1 leading-relaxed">
-            Follow each week's hands-on milestones, complete the 8 deliverables, and cite the 18 research papers to become an elite GenAI & Agentic AI builder.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedWeekNum(1);
-                setActiveTab("weekly");
-                window.scrollTo({ top: 300, behavior: "smooth" });
-              }}
-              className="px-5 py-2.5 rounded-xl bg-rd-fg text-rd-card font-semibold text-xs transition-opacity hover:opacity-90"
-            >
-              Start Week 01 Now
+      {/* ── Closing call to action ── */}
+      <Reveal className="relative mt-24 overflow-hidden rounded-[26px] border border-rd-line bg-rd-card px-6 py-16 text-center sm:px-12 print:hidden">
+        <ClosingWaves />
+        <h3 className="rd-display relative text-[clamp(1.6rem,3vw,2.4rem)] font-medium text-rd-fg">Ready to build?</h3>
+        <p className="relative mx-auto mt-3 max-w-lg text-[15px] leading-relaxed text-rd-muted">
+          Work through each week's build tasks, ship each week's project and read the papers as you go.
+        </p>
+        <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Magnetic>
+            <button type="button" onClick={() => openWeek(1)} className="rounded-full bg-rd-fg px-5 py-2.5 text-sm font-semibold text-rd-bg transition-opacity hover:opacity-90">
+              Start week 01
             </button>
-            <a
-              href="/resources"
-              className="px-5 py-2.5 rounded-xl border border-rd-line bg-rd-bg-2 text-rd-fg text-xs font-semibold hover:bg-rd-line/40 transition-colors"
-            >
-              Browse AI Club Resources
-            </a>
-          </div>
+          </Magnetic>
+          <Link to="/roadmaps#resources" className="rounded-full border border-rd-line px-5 py-2.5 text-sm font-semibold text-rd-fg transition-colors hover:border-rd-fg/30">
+            Browse resources
+          </Link>
         </div>
+      </Reveal>
+    </div>
+  );
+}
+
+/** Soft violet/blue waves behind the closing call to action. */
+function ClosingWaves() {
+  const { theme } = useTheme();
+  return (
+    <>
+      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-60">
+        <SlicedWaves
+          key={theme}
+          color1={theme === "dark" ? "#9a6bff" : "#6d2bff"}
+          color2={theme === "dark" ? "#3d6bff" : "#1f4bff"}
+          color3={theme === "dark" ? "#6a5cff" : "#4a3bff"}
+          lightMode={theme === "light"}
+          position={0.75}
+          ribbons={3}
+        />
+      </div>
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 60% 70% at 50% 50%, hsl(var(--rd-card) / 0.92), hsl(var(--rd-card) / 0.5))" }} />
+    </>
+  );
+}
+
+/* ─── Week by week ──────────────────────────────────────────────────────── */
+
+function DayPlan({ week }: { week: GenAiWeek }) {
+  return (
+    <ol className="mt-5 gap-x-10 sm:columns-2">
+      {week.dayPlan.map((d, i) => (
+        <li key={i} className="mb-3 flex break-inside-avoid gap-4 text-[15px] leading-relaxed text-rd-fg/85">
+          <span className="rd-mono w-12 shrink-0 pt-1 text-[10px] text-rd-faint">{d.day}</span>
+          <span>{d.task}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function WeeklyTab({
+  week,
+  weekNum,
+  setWeekNum,
+  done,
+  toggle,
+  weekProgress,
+  weekComplete,
+  toggleWeek,
+}: {
+  week: GenAiWeek;
+  weekNum: number;
+  setWeekNum: (n: number) => void;
+  done: Record<string, boolean>;
+  toggle: (key: string) => void;
+  weekProgress: (n: number) => { completed: number; total: number; pct: number };
+  weekComplete: boolean;
+  toggleWeek: () => void;
+}) {
+  const prev = GENAI_ROADMAP_WEEKS.find((w) => w.weekNumber === week.weekNumber - 1);
+  const next = GENAI_ROADMAP_WEEKS.find((w) => w.weekNumber === week.weekNumber + 1);
+  const go = (n: number) => {
+    setWeekNum(n);
+    document.getElementById("genai-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  return (
+    <div>
+      {/* Week picker */}
+      <div className="no-scrollbar -mx-5 mt-6 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:px-0 print:hidden">
+        {GENAI_ROADMAP_WEEKS.map((w) => {
+          const active = w.weekNumber === weekNum;
+          const st = weekProgress(w.weekNumber);
+          return (
+            <button
+              key={w.id}
+              type="button"
+              onClick={() => setWeekNum(w.weekNumber)}
+              aria-pressed={active}
+              title={w.title}
+              className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
+                active ? "border-rd-fg/60 bg-rd-fg/[0.06] text-rd-fg" : "border-rd-line text-rd-muted hover:border-rd-fg/30 hover:text-rd-fg"
+              }`}
+            >
+              Week {pad(w.weekNumber)}
+              {st.pct === 100 && <Check size={12} strokeWidth={3} style={{ color: ACCENT }} />}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Week header */}
+      <header className="mt-14 max-w-3xl">
+        <div className="rd-mono flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-rd-muted">
+          <span style={{ color: ACCENT }}>{week.badge}</span>
+          <span className="text-rd-faint">·</span>
+          <span>{week.stageName}</span>
+          <span className="text-rd-faint">·</span>
+          <span>{week.estHours}</span>
+          <span className="text-rd-faint">·</span>
+          <span>{week.difficulty}</span>
+        </div>
+        <h2 className="rd-display mt-5 text-[clamp(1.9rem,3.6vw,3rem)] font-medium text-rd-fg">{week.title}</h2>
+        <p className="mt-5 text-[17px] leading-relaxed text-rd-muted">{week.description}</p>
+      </header>
+
+      <blockquote className="mt-10 max-w-3xl border-l-2 pl-6" style={{ borderColor: ACCENT }}>
+        <div className="rd-mono text-[10px] text-rd-faint">This week's mission</div>
+        <p className="mt-2 text-lg leading-relaxed text-rd-fg">{week.mission}</p>
+      </blockquote>
+
+      <div className="mt-14 border-b border-rd-line">
+        <Block label="Deliverable">
+          <h3 className="text-xl font-semibold text-rd-fg">{week.deliverableName}</h3>
+          <p className="mt-3 text-[15px] leading-relaxed text-rd-muted">
+            <span className="font-semibold text-rd-fg/90">Done when: </span>
+            {week.definitionOfDone}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {week.techStack.map((t) => (
+              <span key={t} className="rd-mono rounded-full border border-rd-line px-3 py-1 text-[10px] text-rd-muted">
+                {t}
+              </span>
+            ))}
+          </div>
+        </Block>
+
+        <Block
+          label="Learn"
+          meta={`${week.topics.length} topics`}
+          action={
+            <button type="button" onClick={toggleWeek} className="rd-mono text-[10px] text-rd-muted underline-offset-4 transition-colors hover:text-rd-fg hover:underline print:hidden">
+              {weekComplete ? "Reset week" : "Mark week done"}
+            </button>
+          }
+        >
+          <ul className="-mx-3 space-y-0.5">
+            {week.topics.map((t, i) => {
+              const key = `w${week.weekNumber}-topic-${i}`;
+              return (
+                <CheckItem key={key} checked={!!done[key]} onToggle={() => toggle(key)}>
+                  {t}
+                </CheckItem>
+              );
+            })}
+          </ul>
+        </Block>
+
+        <Block label="Build" meta={`${week.buildTasks.length} tasks`}>
+          <ul className="-mx-3 space-y-0.5">
+            {week.buildTasks.map((t, i) => {
+              const key = `w${week.weekNumber}-build-${i}`;
+              return (
+                <CheckItem key={key} checked={!!done[key]} onToggle={() => toggle(key)}>
+                  {t}
+                </CheckItem>
+              );
+            })}
+          </ul>
+        </Block>
+
+        <Block label="Resources" meta={`${week.resources.length} picks`}>
+          <div className="divide-y divide-rd-line overflow-hidden rounded-[22px] border border-rd-line bg-rd-card">
+            {week.resources.map((r, i) => (
+              <LinkRow key={i} href={r.url} eyebrow={r.kind} title={r.title} desc={r.desc} />
+            ))}
+          </div>
+        </Block>
+
+        {week.papers.length > 0 && (
+          <Block label="Papers" meta={`${week.papers.length} to read`}>
+            <div className="divide-y divide-rd-line overflow-hidden rounded-[22px] border border-rd-line bg-rd-card">
+              {week.papers.map((p) => (
+                <LinkRow key={p.number} href={p.url} eyebrow={`Paper ${pad(p.number)}${p.category ? ` · ${p.category}` : ""}`} title={p.title} desc={p.notes} tag={p.venue} />
+              ))}
+            </div>
+          </Block>
+        )}
+
+        <Block label="Pacing" meta="7-day plan">
+          <DayPlan week={week} />
+        </Block>
+      </div>
+
+      {/* Previous / next week */}
+      <div className="mt-12 grid gap-4 sm:grid-cols-2 print:hidden">
+        {prev ? (
+          <SpotlightCard glow={ACCENT}>
+          <button type="button" onClick={() => go(prev.weekNumber)} className="group/nav block w-full p-6 text-left">
+            <span className="rd-mono flex items-center gap-1.5 text-[10.5px] text-rd-faint">
+              <ArrowLeft size={12} className="transition-transform group-hover/nav:-translate-x-0.5" /> Week {pad(prev.weekNumber)}
+            </span>
+            <span className="mt-2 block text-lg font-semibold text-rd-fg">{prev.title}</span>
+          </button>
+          </SpotlightCard>
+        ) : (
+          <div className="hidden sm:block" />
+        )}
+        {next && (
+          <SpotlightCard glow={ACCENT}>
+          <button type="button" onClick={() => go(next.weekNumber)} className="group/nav block w-full p-6 text-left sm:text-right">
+            <span className="rd-mono flex items-center gap-1.5 text-[10.5px] text-rd-faint sm:justify-end">
+              Week {pad(next.weekNumber)} <ArrowRight size={12} className="transition-transform group-hover/nav:translate-x-0.5" />
+            </span>
+            <span className="mt-2 block text-lg font-semibold text-rd-fg">{next.title}</span>
+          </button>
+          </SpotlightCard>
+        )}
       </div>
     </div>
   );

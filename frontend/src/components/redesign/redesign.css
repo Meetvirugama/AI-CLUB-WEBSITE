@@ -139,6 +139,13 @@
   }
 }
 
+/* Google's sign-in iframe is a light document. When the page runs in dark color-scheme the browser
+   paints an opaque white backdrop behind a mismatched iframe; matching the scheme keeps it transparent. */
+iframe[src*='accounts.google.com/gsi'] {
+  color-scheme: light;
+  background: transparent;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

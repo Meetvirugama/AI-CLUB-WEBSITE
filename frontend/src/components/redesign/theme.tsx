@@ -10,7 +10,7 @@ export type Theme = 'light' | 'dark';
 const STORAGE_KEY = 'ai-club-theme';
 
 /** Only these pages are redesigned for dark mode; every other page always renders in its original light style. */
-const THEMED_PATHS = ['/', '/news', '/weekly-veneza', '/winners'];
+const THEMED_PATHS = ['/', '/news', '/weekly-veneza', '/winners', '/resources'];
 export const isThemedPath = (pathname: string) => {
   const p = pathname.replace(/\/+$/, '') || '/';
   if (THEMED_PATHS.includes(p)) return true;
