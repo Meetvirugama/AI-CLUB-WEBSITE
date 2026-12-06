@@ -53,7 +53,7 @@ const explore = [
 
 const learn = [
   { label: 'Learning paths', href: '/#roadmap' },
-  { label: 'Resources', href: '/resources' },
+  { label: 'Roadmaps', href: '/roadmaps' },
   { label: 'Curriculum tracker', href: '/curriculum' },
   { label: 'AURA assistant', href: '/aura' },
 ];
@@ -136,7 +136,6 @@ export default function Footer({ short = false }: { short?: boolean }) {
             {copied ? 'Copied to clipboard' : CLUB_EMAIL}
           </button>
           <div className="rd-mono mt-6 flex items-center gap-2 text-[10.5px] text-rd-faint">
-            <span className="rd-live-dot relative h-1.5 w-1.5 rounded-full bg-[var(--rd-green)]" />
             Gandhinagar <span className="tabular-nums text-rd-fg">{time}</span> IST
           </div>
         </div>
