@@ -292,7 +292,7 @@ export default function TrackerPage({
           </div>
         </div>
 
-        <div style={{ maxWidth: 860, margin: "0 auto", padding: "0 20px", display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <div className="learnpath-tabs" style={{ maxWidth: 860, margin: "0 auto", padding: "0 20px", display: "flex", gap: 6, overflowX: "auto" }}>
           {COURSE_ORDER.map((id) => (
             <CourseTab key={id} course={COURSES[id]} stats={statsByCourse[id]} active={activeCourse === id} onClick={() => handleSwitchCourse(id)} />
           ))}

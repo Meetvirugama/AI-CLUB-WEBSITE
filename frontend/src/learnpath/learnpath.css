@@ -98,3 +98,7 @@
   .learnpath main { max-width: 100% !important; padding: 0 !important; }
   .learnpath a { text-decoration: underline !important; }
 }
+
+/* The six track tabs sit on one line; on narrow screens the row scrolls sideways. */
+.learnpath .learnpath-tabs { scrollbar-width: none; }
+.learnpath .learnpath-tabs::-webkit-scrollbar { display: none; }

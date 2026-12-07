@@ -9,9 +9,10 @@ interface CourseTabProps {
   onClick: () => void;
 }
 
-function monogram(id: string): string {
-  if (id === "genai") return "GA";
-  return id.slice(0, 2).toUpperCase();
+/** Short tab name, so all six tracks fit on one line: "GenAI · Core", "ML · Full Depth". */
+function shortLabel(id: string): string {
+  const subject = id.startsWith("genai") ? "GenAI" : id.startsWith("ml") ? "ML" : "DL";
+  return `${subject} · ${id.endsWith("-core") ? "Core" : "Full Depth"}`;
 }
 
 export default function CourseTab({ course, stats, active, onClick }: CourseTabProps) {
@@ -19,6 +20,7 @@ export default function CourseTab({ course, stats, active, onClick }: CourseTabP
     <button
       onClick={onClick}
       aria-pressed={active}
+      title={course.label}
       style={{
         display: "flex",
         alignItems: "center",
@@ -29,24 +31,9 @@ export default function CourseTab({ course, stats, active, onClick }: CourseTabP
         borderBottom: active ? `2px solid ${course.color}` : "2px solid transparent",
         textAlign: "left",
         minWidth: 0,
-        flex: "1 1 170px",
+        flex: "1 0 118px",
       }}
     >
-      <span
-        style={{
-          fontFamily: "var(--font-mono)",
-          fontSize: 10.5,
-          fontWeight: 600,
-          letterSpacing: "0.02em",
-          color: active ? course.color : "var(--ink-faint)",
-          border: `1px solid ${active ? course.color : "var(--rule-strong)"}`,
-          borderRadius: "var(--radius-sm)",
-          padding: "3px 6px",
-          flexShrink: 0,
-        }}
-      >
-        {monogram(course.id)}
-      </span>
       <span style={{ minWidth: 0, flex: 1 }}>
         <span
           style={{
@@ -59,7 +46,7 @@ export default function CourseTab({ course, stats, active, onClick }: CourseTabP
             textOverflow: "ellipsis",
           }}
         >
-          {course.label}
+          {shortLabel(course.id)}
         </span>
         <span style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
           <span style={{ flex: 1, height: 3, background: "var(--rule)", borderRadius: 2, overflow: "hidden", maxWidth: 70 }}>
