@@ -38,39 +38,39 @@ const course: Course = {
         { id: "dl4", day: 4, title: "What Is a Neural Network?", topics: ["Perceptron", "Layers", "Forward Pass", "Softmax"],
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "3Blue1Brown — 'But what is a neural network?'", url: "https://www.youtube.com/watch?v=aircAruvnKk" },
-            { id: "v2", type: "video", label: "Video 2", description: "CampusX Deep Learning Playlist — Intro, Perceptron, biological neuron", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v2", type: "video", label: "Video 2", description: "CampusX Deep Learning Playlist — Intro, Perceptron, biological neuron", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Draw a 4→8→3 network by hand, labelling every weight, bias, and activation\n• Implement the forward pass in NumPy: Z = X@W + b, A = relu(Z) per layer\n• Verify output shape and confirm the softmax output row-sums to 1" },
           ]
         },
         { id: "dl5", day: 5, title: "Loss Functions and Gradient Descent", topics: ["MSE", "Cross-Entropy", "Learning Rate"],
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "3Blue1Brown — Gradient descent, how neural networks learn", url: "https://www.youtube.com/watch?v=IHZwWFHWa-w" },
-            { id: "v2", type: "video", label: "Video 2", description: "CampusX Deep Learning — Loss functions, gradient descent variants", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v2", type: "video", label: "Video 2", description: "CampusX Deep Learning — Loss functions, gradient descent variants", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement MSE and cross-entropy loss from scratch, verify against torch.nn equivalents\n• Run batch gradient descent on a toy network and plot the loss curve\n• Try 3 learning rates (0.001, 0.01, 0.1) — compare convergence behavior; divergence is not guaranteed" },
           ]
         },
         { id: "dl6", day: 6, title: "Backpropagation", topics: ["Chain Rule in Backprop", "Gradient Flow"],
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "3Blue1Brown — Backpropagation, intuitively / calculus", url: "https://www.youtube.com/watch?v=Ilg3gGewQ5U" },
-            { id: "v2", type: "video", label: "Video 2", description: "CampusX Deep Learning — Backpropagation derivation", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v2", type: "video", label: "Video 2", description: "CampusX Deep Learning — Backpropagation derivation", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Derive every gradient on paper before coding\n• Implement full backpropagation for a 3-layer NumPy network from scratch\n• Train on two Gaussian blobs, plot the decision boundary before and after training\n• Write backprop_chain_rule.md: what does δL/δW₁ physically represent?" },
           ]
         },
         { id: "dl7", day: 7, title: "Activation Functions", topics: ["Sigmoid", "ReLU", "GELU", "Dying ReLU"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Sigmoid, tanh, ReLU, Leaky ReLU, ELU, GELU, Swish", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Sigmoid, tanh, ReLU, Leaky ReLU, ELU, GELU, Swish", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Plot all 6 activation functions and their derivatives on the same graph\n• Build a 10-layer network with sigmoid activations and show the vanishing gradient problem vs an identical ReLU network\n• Write activation_functions.md explaining the dying ReLU problem and what GELU fixes" },
           ]
         },
         { id: "dl8", day: 8, title: "Optimizers", topics: ["SGD + Momentum", "Adam", "AdamW", "LR Schedulers"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — SGD+momentum, RMSProp, Adam, AdamW, LR schedulers", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — SGD+momentum, RMSProp, Adam, AdamW, LR schedulers", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement SGD with momentum and Adam (with bias correction) from scratch\n• Train the same network with 3 different optimizers and overlay the loss curves\n• Write optimizers.md: why does Adam combine momentum with per-parameter learning rates?" },
           ]
         },
         { id: "dl9", day: 9, title: "Regularization, Batch Norm, and Weight Initialisation", topics: ["L1/L2", "Dropout", "Batch Norm", "Xavier/He Init"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — L1/L2, dropout, batch norm, Xavier/He initialisation, early stopping", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — L1/L2, dropout, batch norm, Xavier/He initialisation, early stopping", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement L2 regularization, a dropout mask, and a batch norm forward pass from scratch\n• Deliberately overfit a network on 100 samples, then reduce overfitting with dropout(0.3) + L2" },
           ]
         },
@@ -93,7 +93,7 @@ const course: Course = {
         },
         { id: "dl12", day: 12, title: "From Micrograd to PyTorch", topics: ["nn.Module", "nn.Linear", "Custom Layers"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — nn.Module, nn.Linear, custom layers", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — nn.Module, nn.Linear, custom layers", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Rewrite your Day 11 MLP using nn.Module and verify it reaches the same accuracy\n• Implement a custom layer with a learnable temperature-scaling parameter\n• Write autograd_vs_pytorch.md comparing your Value engine to PyTorch's autograd" },
           ]
         },
@@ -164,37 +164,37 @@ const course: Course = {
       days: [
         { id: "dl21", day: 21, title: "Convolution Operation from Scratch", topics: ["2D Convolution", "Filters", "Weight Sharing"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — What is a convolution, filters, feature maps", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — What is a convolution, filters, feature maps", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement 2D convolution from scratch in NumPy (loop-based)\n• Apply edge-detection and blur kernels to a test image\n• Verify your output against torch.nn.functional.conv2d\n• Write convolution.md explaining what weight sharing means" },
           ]
         },
         { id: "dl22", day: 22, title: "CNN Architecture: Padding, Strides, Pooling, LeNet", topics: ["Padding", "Strides", "Max/Avg Pooling", "LeNet-5"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Padding, strides, pooling, LeNet-5", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Padding, strides, pooling, LeNet-5", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Compute output dimensions by hand for a stack of conv+pool layers on 28×28 input\n• Implement LeNet-5 in nn.Module and train on MNIST — target ≥98% test accuracy" },
           ]
         },
         { id: "dl23", day: 23, title: "CNN Backpropagation", topics: ["Conv Layer Backward", "Max-Pool Gradient"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Backprop in CNNs Part 1 and 2", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Backprop in CNNs Part 1 and 2", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement the backward pass for a single convolutional layer and max-pool layer from scratch\n• Verify with torch.allclose against PyTorch's autograd\n• Write cnn_backprop.md: why does max-pool only route gradient to the max position?" },
           ]
         },
         { id: "dl24", day: 24, title: "CNN Project: CIFAR-10 Classification", topics: ["4-Conv-Block CNN", "Data Augmentation"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Image classification project, data augmentation", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Image classification project, data augmentation", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Build a 4-conv-block CNN with data augmentation and a cosine LR scheduler on CIFAR-10\n• Choose a validation baseline and training budget; report achieved accuracy without a universal target\n• Plot train vs validation accuracy; select using validation and evaluate the held-out test once" },
           ]
         },
         { id: "dl25", day: 25, title: "Transfer Learning and Pretrained Models", topics: ["Feature Extraction", "Fine-Tuning", "ResNet18"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Transfer learning, ImageNet", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Transfer learning, ImageNet", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Load resnet18(weights=ResNet18_Weights.DEFAULT), replace the classification head, fine-tune on a small 2-class dataset\n• Compare frozen-backbone vs full fine-tuning on accuracy and training time\n• Write transfer_learning.md: when to freeze vs fine-tune?" },
           ]
         },
         { id: "dl26", day: 26, title: "CNN Visualisation: What Filters Learn", topics: ["Filter Visualisation", "GradCAM"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — What does a CNN see?", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — What does a CNN see?", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Visualise the first-layer filters of ResNet18 and confirm they resemble Gabor-like edge detectors\n• Run GradCAM on 5 CIFAR-10 images to see which pixels the network attends to\n• Write cnn_visualisation.md: why do shallow layers learn edges and deep layers learn abstract patterns?" },
           ]
         },
@@ -205,37 +205,37 @@ const course: Course = {
       days: [
         { id: "dl27", day: 27, title: "Why RNNs? Architecture and Forward Pass", topics: ["RNN Cell", "Hidden State", "Recurrence"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Why RNNs vs ANNs, architecture, forward prop", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Why RNNs vs ANNs, architecture, forward prop", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement the RNN cell recurrence formula from scratch\n• Run it on a 5-token toy sequence and inspect the hidden state at each step\n• Train nn.RNN on a simple sequential pattern task" },
           ]
         },
         { id: "dl28", day: 28, title: "RNN Types and BPTT", topics: ["BPTT", "Vanishing/Exploding Gradient", "Gradient Clipping"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — RNN types, BPTT, vanishing/exploding gradients", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — RNN types, BPTT, vanishing/exploding gradients", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement backpropagation through time (BPTT) for a 2-layer RNN\n• Plot gradient magnitude at each timestep for a 30-step sequence\n• Apply gradient clipping and observe the effect" },
           ]
         },
         { id: "dl29", day: 29, title: "LSTM: Architecture and Gates", topics: ["Forget/Input/Output Gate", "Cell State"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — LSTM Part 1 and Part 2 (all 4 gates)", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — LSTM Part 1 and Part 2 (all 4 gates)", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement an LSTM cell from scratch: forget gate, input gate, candidate cell state, output gate\n• Verify against torch.nn.LSTMCell\n• Write lstm.md explaining each gate's role" },
           ]
         },
         { id: "dl30", day: 30, title: "LSTM Project: Text Generation", topics: ["Character-Level LM", "Temperature/Nucleus Sampling"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — LSTM next-word predictor project", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — LSTM next-word predictor project", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Train a character-level LSTM on a 50k+ character text corpus\n• Sample generated text at 3 different temperatures\n• Implement nucleus (top-p=0.9) sampling\n• Compare output quality after 5 vs 20 training epochs" },
           ]
         },
         { id: "dl31", day: 31, title: "GRU, Deep RNNs, Bidirectional LSTMs", topics: ["GRU Gates", "BiLSTM", "Sentiment Analysis"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — GRU, stacked RNNs, BiLSTM", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — GRU, stacked RNNs, BiLSTM", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement a GRU cell from scratch\n• Build a BiLSTM sentiment classifier on IMDB or SST-2\n• Compare single-direction vs bidirectional performance" },
           ]
         },
         { id: "dl32", day: 32, title: "Encoder-Decoder and Seq2Seq", topics: ["Seq2Seq", "Teacher Forcing", "Bottleneck Problem"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — History of LLMs, Encoder-Decoder / Seq2Seq", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — History of LLMs, Encoder-Decoder / Seq2Seq", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Build an LSTM encoder-decoder for a sequence reversal task\n• Add teacher forcing during training\n• Test on sequence lengths 5 vs 20 — observe how performance degrades on longer sequences (the bottleneck problem)" },
           ]
         },
@@ -251,14 +251,14 @@ const course: Course = {
       days: [
         { id: "dl34", day: 34, title: "Attention: Bahdanau and Luong", topics: ["Bahdanau Attention", "Attention Heatmap"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Attention mechanism, Bahdanau vs Luong", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Attention mechanism, Bahdanau vs Luong", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "p", type: "paper", label: "Read", description: "Lilian Weng — Attention? Attention! (first half)", url: "https://lilianweng.github.io/posts/2018-06-24-attention/" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Add Bahdanau-style attention to your Day 32 Seq2Seq model\n• Visualise the attention weight matrix as a heatmap\n• Confirm the decoder attends to the correct encoder positions" },
           ]
         },
         { id: "dl35", day: 35, title: "Introduction to Transformers and Self-Attention Concept", topics: ["Self-Attention Intuition", "Q/K/V Concept"],
           tasks: [
-            { id: "v1", type: "video", label: "Video 1", description: "CampusX Deep Learning — Intro to Transformers, What is Self-Attention", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v1", type: "video", label: "Video 1", description: "CampusX Deep Learning — Intro to Transformers, What is Self-Attention", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "v2", type: "video", label: "Video 2", description: "3Blue1Brown — 'But what is a GPT?' (27m)", url: "https://www.youtube.com/watch?v=wjZofJX0v4M" },
             { id: "p", type: "paper", label: "Read", description: "Jay Alammar — The Illustrated Transformer", url: "https://jalammar.github.io/illustrated-transformer/" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Write transformer_intro.md summarising self-attention in your own words\n• Draw the Q/K/V computation on paper for a 4-token sequence" },
@@ -266,14 +266,14 @@ const course: Course = {
         },
         { id: "dl36", day: 36, title: "Self-Attention with Code", topics: ["Scaled Dot-Product Attention", "√d_k Scaling"],
           tasks: [
-            { id: "v1", type: "video", label: "Video 1", description: "CampusX Deep Learning — Self-attention with code, scaled dot-product", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v1", type: "video", label: "Video 1", description: "CampusX Deep Learning — Self-attention with code, scaled dot-product", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "v2", type: "video", label: "Video 2", description: "3Blue1Brown — 'Attention in transformers, visually explained' (26m)", url: "https://www.youtube.com/watch?v=eMlx5fFNoYc" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement scores = (Q@K.T)/sqrt(d_k) → softmax → weights@V\n• Test with shape (batch=2, seq=6, d_model=64)\n• Visualise the resulting attention weight matrix" },
           ]
         },
         { id: "dl37", day: 37, title: "Multi-Head Attention and Positional Encoding", topics: ["Multi-Head Splitting", "Sinusoidal PE"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Multi-head attention, positional encoding", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Multi-head attention, positional encoding", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Extend to multi-head attention: project Q/K/V into num_heads subspaces, attend in parallel, concatenate + project with W_o\n• Implement sinusoidal positional encoding from the original formula\n• Plot the PE heatmap for positions 0–50" },
           ]
         },
@@ -284,19 +284,19 @@ const course: Course = {
       days: [
         { id: "dl38", day: 38, title: "Transformer Encoder: LayerNorm, FFN, Residuals", topics: ["LayerNorm vs BatchNorm", "Feed-Forward Block"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Layer norm vs batch norm, encoder architecture", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Layer norm vs batch norm, encoder architecture", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement LayerNorm from scratch\n• Build a full encoder block: LN → Multi-Head Attention → Add&Norm → LN → Feed-Forward → Add&Norm\n• Stack 2 encoder blocks together" },
           ]
         },
         { id: "dl39", day: 39, title: "Transformer Decoder: Masked Attention and Cross-Attention", topics: ["Causal Mask", "Cross-Attention"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Masked self-attention, decoder, cross-attention", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Masked self-attention, decoder, cross-attention", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement a causal mask (lower-triangular) for masked self-attention\n• Implement cross-attention where queries come from the decoder and keys/values from the encoder\n• Assemble the full decoder block" },
           ]
         },
         { id: "dl40", day: 40, title: "Full Encoder-Decoder Transformer", topics: ["Complete Transformer Class", "Beam Search"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Full transformer inference", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" },
+            { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Full transformer inference", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Assemble the complete Transformer (embeddings + positional encoding + N encoder blocks + N decoder blocks + output linear)\n• Train on a number-reversal toy task\n• Implement both greedy decoding and beam search (width=3), compare outputs" },
           ]
         },
