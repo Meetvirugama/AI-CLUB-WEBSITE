@@ -39,17 +39,6 @@ _PUBLIC_SOURCES = (
     "resources", "roadmaps", "achievements", "news",
 )
 
-ROADMAP_PATHS = {
-    "ml": "/roadmaps/ml",
-    "dl": "/roadmaps/dl",
-    "rl": "/roadmaps/rl",
-    "nlp": "/roadmaps/nlp",
-    "transformers": "/roadmaps/transformers",
-    "genai": "/roadmaps/genai",
-    "llm": "/roadmaps/llm",
-    "agentic": "/roadmaps/agentic-ai",
-    "agentic-ai": "/roadmaps/agentic-ai",
-}
 
 
 # ── Chunk builders — one per source type ─────────────────────────────────────
@@ -72,7 +61,7 @@ async def _collect_chunks(session: AsyncSession) -> list[dict]:
     from events.models       import ClubEvent
     from past_events.models  import PastEvent
     from resources.models    import ClubResource
-    from roadmaps.models     import ClubRoadmap
+    from chatbot.roadmaps_info import LEARNPATH_TRACKS, roadmap_context_text
     from achievements.models import ClubAchievement
     from news.models         import ClubNews
 
@@ -175,29 +164,11 @@ async def _collect_chunks(session: AsyncSession) -> list[dict]:
     except Exception as exc:
         logger.warning(f"[RAG Indexer] resources: {exc}")
 
-    # ── Roadmaps ──────────────────────────────────────────────────────────────
-    try:
-        result = await session.execute(
-            sa_select(ClubRoadmap).order_by(ClubRoadmap.roadmap_type, ClubRoadmap.order_no)
-        )
-        for rm in result.scalars().all():
-            try:
-                topics_data = json.loads(rm.topics) if isinstance(rm.topics, str) else rm.topics
-                topics_str = ", ".join(topics_data) if isinstance(topics_data, list) else str(topics_data)
-            except Exception:
-                topics_str = rm.topics or ""
-            content = (
-                f"[{rm.roadmap_type}] Phase {rm.phase}: {rm.title}\n"
-                f"Duration: {rm.duration}\n"
-                f"Topics: {topics_str}"
-            )
-            if rm.description:
-                content += f"\n{rm.description}"
-            chunks.append(_chunk("roadmaps", rm.id,
-                                 f"{rm.roadmap_type} Roadmap — Phase {rm.phase}: {rm.title}",
-                                 content, ROADMAP_PATHS.get(str(rm.roadmap_type).strip().lower(), "/roadmaps")))
-    except Exception as exc:
-        logger.warning(f"[RAG Indexer] roadmaps: {exc}")
+    # ── Roadmaps (static: the LearnPath tracker has no table) ────────────────
+    chunks.append(_chunk("roadmaps", "overview", "Roadmaps — LearnPath A2Z", roadmap_context_text(), "/roadmaps"))
+    for t in LEARNPATH_TRACKS:
+        chunks.append(_chunk("roadmaps", t["key"], f"{t['title']} Roadmap",
+                             f"{t['title']} ({t['length']})\n{t['summary']}", t["path"]))
 
     # ── Achievements ──────────────────────────────────────────────────────────
     try:

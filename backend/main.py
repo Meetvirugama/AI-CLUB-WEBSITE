@@ -57,7 +57,7 @@ from registrations.routes import router as registrations_router
 from admin.models import AuditLog
 from admin.routes import router as admin_router
 
-# ── Members, Projects, Resources, Roadmaps ─────────────────────────────────
+# ── Members, Projects, Resources ─────────────────────────────────────────
 from members.models import ClubMember
 from members.routes import router as members_router
 
@@ -66,9 +66,6 @@ from projects.routes import router as projects_router
 
 from resources.models import ClubResource
 from resources.routes import router as resources_router
-
-from roadmaps.models import ClubRoadmap
-from roadmaps.routes import router as roadmaps_router
 
 # ── Tracks module ──────────────────────────────────────────────────────────
 from auth.middleware import get_optional_user
@@ -201,7 +198,6 @@ app.include_router(achievements_router)
 app.include_router(members_router)
 app.include_router(projects_router)
 app.include_router(resources_router)
-app.include_router(roadmaps_router)
 app.include_router(tracks_router)
 app.include_router(past_events_router)
 app.include_router(news_router)

@@ -54,6 +54,8 @@ class TestNavigationAllowlist:
         ("curriculum",   "/curriculum"),
         ("roadmap-ml",   "/roadmaps/ml"),
         ("roadmap-genai","/roadmaps/genai"),
+        ("roadmap-dl-depth", "/roadmaps/dl-depth"),
+        ("roadmaps",     "/roadmaps"),
         ("home",         "/"),
     ])
     async def test_valid_nav_destination(self, client, dest, expected_path, mocker):
@@ -164,3 +166,28 @@ class TestArbitraryURLPrevention:
         assert resp.status_code == 200
         data = parse_sse_response(resp)
         assert data["navigation_action"] is None
+
+
+class TestLearnPathRoadmaps:
+    """The roadmaps are the LearnPath A2Z tracker: six tracks, no database table."""
+
+    def test_allowlist_has_the_six_tracks_and_no_removed_roadmaps(self):
+        from chatbot.context import NAVIGATION_ALLOWLIST
+        paths = {k: v["path"] for k, v in NAVIGATION_ALLOWLIST.items() if k.startswith("roadmap")}
+        assert paths == {
+            "roadmaps": "/roadmaps",
+            "roadmap-genai": "/roadmaps/genai",
+            "roadmap-genai-depth": "/roadmaps/genai-depth",
+            "roadmap-ml": "/roadmaps/ml",
+            "roadmap-ml-depth": "/roadmaps/ml-depth",
+            "roadmap-dl": "/roadmaps/dl",
+            "roadmap-dl-depth": "/roadmaps/dl-depth",
+        }
+
+    def test_context_describes_every_track(self):
+        from chatbot.roadmaps_info import LEARNPATH_TRACKS, roadmap_context_text
+        text = roadmap_context_text()
+        assert "LearnPath A2Z" in text
+        for t in LEARNPATH_TRACKS:
+            assert t["path"] in text and t["title"] in text
+        assert "/roadmaps/nlp" not in text and "/roadmaps/rl" not in text

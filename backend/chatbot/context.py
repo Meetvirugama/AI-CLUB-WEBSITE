@@ -8,7 +8,7 @@ from projects.models import ClubProject
 from events.models import ClubEvent
 from past_events.models import PastEvent
 from resources.models import ClubResource
-from roadmaps.models import ClubRoadmap
+from chatbot.roadmaps_info import LEARNPATH_TRACKS, ROADMAP_SOURCE, roadmap_context_text
 from achievements.models import ClubAchievement
 from news.models import ClubNews
 from weekly_veneza.models import WeeklyVenezaWeek
@@ -54,7 +54,6 @@ _CHATBOT_ALLOWED_MODELS = (
     "club_events",
     "past_events",
     "club_resources",
-    "club_roadmaps",
     "club_achievements",
     "club_news_items",
 )
@@ -226,28 +225,9 @@ async def build_chatbot_context(db) -> tuple[str, List[dict]]:
     except Exception as e:
         logging.warning(f"Chatbot: could not fetch resources: {e}")
 
-    # ── 7. Roadmaps ───────────────────────────────────────────────────────
-    try:
-        result = await db.execute(
-            sa_select(ClubRoadmap)
-            .order_by(ClubRoadmap.roadmap_type.asc(), ClubRoadmap.order_no.asc())
-        )
-        roadmaps = result.scalars().all()
-        if roadmaps:
-            lines = ["\n=== LEARNING ROADMAPS ==="]
-            for rm in roadmaps:
-                try:
-                    topics = json.loads(rm.topics) if isinstance(rm.topics, str) else rm.topics
-                    topics_str = ", ".join(topics) if isinstance(topics, list) else str(topics)
-                except Exception:
-                    topics_str = rm.topics or ""
-                lines.append(
-                    f"- [{rm.roadmap_type}] Phase {rm.phase}: {rm.title} ({rm.duration}) — Topics: {topics_str}"
-                )
-            context_parts.append("\n".join(lines))
-            sources.append({"title": "Club Roadmaps", "type": "roadmaps", "url": "/roadmaps/ml"})
-    except Exception as e:
-        logging.warning(f"Chatbot: could not fetch roadmaps: {e}")
+    # ── 7. Roadmaps (static: the LearnPath tracker has no table) ──────────
+    context_parts.append(roadmap_context_text())
+    sources.append(ROADMAP_SOURCE)
 
     # ── 8. Achievements ───────────────────────────────────────────────────
     try:
@@ -367,8 +347,8 @@ _TOPIC_KEYWORDS: dict[str, set[str]] = {
                      "upcoming", "next", "schedule", "night"},
     "weekly_veneza":{"veneza", "weekly", "weekly veneza"},
     "resources":    {"resource", "learn", "tutorial", "video", "article", "material", "curriculum", "study"},
-    "roadmaps":     {"roadmap", "path", "track", "ml", "deep learning", "nlp", "genai", "llm",
-                     "transformer", "agentic", "reinforcement"},
+    "roadmaps":     {"roadmap", "path", "track", "learnpath", "ml", "machine learning", "deep learning",
+                     "genai", "llm", "agentic", "full depth", "core"},
     "achievements": {"achievement", "win", "award", "prize", "winner", "recognition"},
     "news":         {"news", "blog", "announcement", "post", "article", "update"},
     "about":        {"about", "what is", "join", "how to", "discord", "instagram", "social", "club", "dau"},
@@ -550,26 +530,8 @@ async def build_chatbot_context_filtered(db, user_message: str) -> tuple[str, li
             logging.warning(f"Chatbot: could not fetch resources: {e}")
 
     if "roadmaps" in topics:
-        try:
-            result = await db.execute(
-                sa_select(ClubRoadmap).order_by(ClubRoadmap.roadmap_type.asc(), ClubRoadmap.order_no.asc())
-            )
-            roadmaps = result.scalars().all()
-            if roadmaps:
-                lines = ["\n=== LEARNING ROADMAPS ==="]
-                for rm in roadmaps:
-                    try:
-                        topics_data = json.loads(rm.topics) if isinstance(rm.topics, str) else rm.topics
-                        topics_str = ", ".join(topics_data) if isinstance(topics_data, list) else str(topics_data)
-                    except Exception:
-                        topics_str = rm.topics or ""
-                    lines.append(
-                        f"- [{rm.roadmap_type}] Phase {rm.phase}: {rm.title} ({rm.duration}) — Topics: {topics_str}"
-                    )
-                context_parts.append("\n".join(lines))
-                sources.append({"title": "Club Roadmaps", "type": "roadmaps", "url": "/roadmaps/ml"})
-        except Exception as e:
-            logging.warning(f"Chatbot: could not fetch roadmaps: {e}")
+        context_parts.append(roadmap_context_text())
+        sources.append(ROADMAP_SOURCE)
 
     if "achievements" in topics:
         try:
@@ -624,14 +586,9 @@ NAVIGATION_ALLOWLIST: dict[str, dict] = {
     "news":             {"path": "/news",                "label": "News",               "auth": False, "admin": False},
     "curriculum":       {"path": "/curriculum",          "label": "Curriculum",         "auth": False, "admin": False},
     "weekly-veneza":    {"path": "/weekly-veneza",       "label": "Weekly Veneza",      "auth": False, "admin": False},
-    "roadmap-ml":       {"path": "/roadmaps/ml",         "label": "ML Roadmap",         "auth": False, "admin": False},
-    "roadmap-dl":       {"path": "/roadmaps/dl",         "label": "Deep Learning Roadmap", "auth": False, "admin": False},
-    "roadmap-rl":       {"path": "/roadmaps/rl",         "label": "Reinforcement Learning Roadmap", "auth": False, "admin": False},
-    "roadmap-nlp":      {"path": "/roadmaps/nlp",        "label": "NLP Roadmap",        "auth": False, "admin": False},
-    "roadmap-transformers": {"path": "/roadmaps/transformers", "label": "Transformers Roadmap", "auth": False, "admin": False},
-    "roadmap-genai":    {"path": "/roadmaps/genai",      "label": "GenAI Roadmap",      "auth": False, "admin": False},
-    "roadmap-llm":      {"path": "/roadmaps/llm",        "label": "LLM Roadmap",        "auth": False, "admin": False},
-    "roadmap-agentic":  {"path": "/roadmaps/agentic-ai", "label": "Agentic AI Roadmap", "auth": False, "admin": False},
+    # The six LearnPath tracks (see chatbot/roadmaps_info.py), plus the Roadmaps page itself.
+    "roadmaps":         {"path": "/roadmaps",            "label": "Roadmaps",           "auth": False, "admin": False},
+    **{t["key"]: {"path": t["path"], "label": f"{t['title']} Roadmap", "auth": False, "admin": False} for t in LEARNPATH_TRACKS},
     "my-registrations": {"path": "/my-registrations",   "label": "My Registrations",  "auth": True,  "admin": False},
     "admin":            {"path": "/admin",               "label": "Admin Dashboard",   "auth": True,  "admin": True},
 }
@@ -666,12 +623,17 @@ def _get_navigation_reply(msg: str, current_user) -> dict | None:
         "admin": "admin",
         "my registrations": "my-registrations",
         "registrations": "my-registrations",
+        "roadmap": "roadmaps",
+        "roadmaps page": "roadmaps",
+        "learnpath": "roadmaps",
         "ml roadmap": "roadmap-ml",
+        "machine learning roadmap": "roadmap-ml",
         "dl roadmap": "roadmap-dl",
-        "nlp roadmap": "roadmap-nlp",
+        "deep learning roadmap": "roadmap-dl",
         "genai roadmap": "roadmap-genai",
-        "llm roadmap": "roadmap-llm",
-        "agentic roadmap": "roadmap-agentic",
+        "ml full depth": "roadmap-ml-depth",
+        "dl full depth": "roadmap-dl-depth",
+        "genai full depth": "roadmap-genai-depth",
         "weekly veneza": "weekly-veneza",
     }
     
