@@ -58,7 +58,7 @@ export default function ShareProgress({ courses, courseOrder, statsByCourse, act
         borderRadius: "var(--radius)",
         border: "1px solid var(--rule)",
         background: "var(--paper-raised)",
-        color: copied ? "#3f7d52" : "var(--ink-soft)",
+        color: copied ? "hsl(var(--success))" : "var(--ink-soft)",
       }}
     >
       {copied ? <IconCheck size={14} /> : <IconShare size={14} />}

@@ -5,8 +5,17 @@ import { taskKey } from "../lib/storage";
 import TaskBadge from "./TaskBadge";
 import { IconChevron, IconNote, IconPlay, IconDoc, IconLink, IconCompass, IconStar } from "../lib/icons";
 
+/** Track colours are CSS variables (e.g. `var(--lp-ml)`); confetti needs the hex value behind them. */
+function resolveColor(color: string): string {
+  const name = color.match(/^var\((--[\w-]+)\)$/)?.[1];
+  if (!name) return color;
+  const el = document.querySelector(".learnpath") ?? document.documentElement;
+  return getComputedStyle(el).getPropertyValue(name).trim() || "#6d2bff";
+}
+
 async function fireConfetti(color: string) {
   const confetti = (await import("canvas-confetti")).default;
+  color = resolveColor(color);
   confetti({
     particleCount: 60,
     spread: 60,
@@ -233,7 +242,7 @@ export default function DayCard({
                               fontWeight: 500,
                               color,
                               textDecoration: "none",
-                              borderBottom: `1px solid ${color}55`,
+                              borderBottom: `1px solid color-mix(in srgb, ${color} 35%, transparent)`,
                               paddingBottom: 1,
                             }}
                           >
@@ -256,7 +265,7 @@ export default function DayCard({
                               color,
                               background: "none",
                               border: "none",
-                              borderBottom: `1px solid ${color}55`,
+                              borderBottom: `1px solid color-mix(in srgb, ${color} 35%, transparent)`,
                               paddingBottom: 1,
                               fontFamily: "inherit",
                             }}

@@ -32,7 +32,7 @@ export default function FloatingActions({ onShowShortcuts }: FloatingActionsProp
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          boxShadow: "0 2px 8px oklch(20% 0.02 75 / 0.12)",
+          boxShadow: "var(--shadow-md)",
         }}
       >
         <IconKeyboard size={14} />
@@ -57,7 +57,7 @@ export default function FloatingActions({ onShowShortcuts }: FloatingActionsProp
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              boxShadow: "0 2px 8px oklch(20% 0.02 75 / 0.12)",
+              boxShadow: "var(--shadow-md)",
             }}
           >
             <IconArrowUp size={14} />

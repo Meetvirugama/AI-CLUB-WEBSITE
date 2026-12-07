@@ -280,8 +280,8 @@ export default function TaskGuideModal({ target, color, onClose }: TaskGuideModa
                                 margin: 0,
                                 padding: "10px 12px",
                                 borderRadius: "var(--radius-sm)",
-                                background: "oklch(20% 0.015 75)",
-                                color: "oklch(92% 0.01 75)",
+                                background: "hsl(240 10% 6%)",
+                                color: "hsl(0 0% 92%)",
                                 fontSize: 11.5,
                                 lineHeight: 1.6,
                                 overflowX: "auto",
@@ -300,9 +300,9 @@ export default function TaskGuideModal({ target, color, onClose }: TaskGuideModa
                                 fontSize: 10,
                                 padding: "3px 7px",
                                 borderRadius: "var(--radius-sm)",
-                                border: "1px solid oklch(40% 0.02 75)",
-                                background: "oklch(26% 0.015 75)",
-                                color: "oklch(80% 0.01 75)",
+                                border: "1px solid hsl(240 6% 22%)",
+                                background: "hsl(240 7% 11%)",
+                                color: "hsl(240 5% 75%)",
                                 fontFamily: "inherit",
                               }}
                             >

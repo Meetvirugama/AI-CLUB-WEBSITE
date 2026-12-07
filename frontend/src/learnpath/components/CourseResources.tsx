@@ -19,8 +19,8 @@ const TAB_META: { key: SubTab; label: string }[] = [
   { key: "reference", label: "Reference & papers" },
 ];
 
-const CODE_BG = "oklch(20% 0.015 75)";
-const CODE_INK = "oklch(92% 0.01 75)";
+const CODE_BG = "hsl(240 10% 6%)";
+const CODE_INK = "hsl(0 0% 92%)";
 
 export default function CourseResources({ resources, color, colorLight }: CourseResourcesProps) {
   const [collapsed, setCollapsed] = useState(true);

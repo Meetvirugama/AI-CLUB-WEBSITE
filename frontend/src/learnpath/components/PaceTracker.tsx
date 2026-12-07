@@ -71,7 +71,7 @@ export default function PaceTracker({ startDate, doneDays, totalDays, color, cou
   const pace = computePace(startDate, doneDays, totalDays, sessionsPerWeek);
   const statusText =
     pace.diff > 0 ? `${pace.diff} session${pace.diff === 1 ? "" : "s"} ahead of pace` : pace.diff < 0 ? `${-pace.diff} session${pace.diff === -1 ? "" : "s"} behind pace` : "right on pace";
-  const statusColor = pace.diff >= 0 ? "#3f7d52" : "#b3432f";
+  const statusColor = pace.diff >= 0 ? "hsl(var(--success))" : "hsl(var(--danger))";
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontSize: 12 }}>

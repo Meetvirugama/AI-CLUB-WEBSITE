@@ -1,32 +1,33 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
-
-/* LearnPath A2Z tracker styles, ported from the original app's globals.css.
-   Everything is scoped to .learnpath so it can't leak into the rest of the site, and dark mode
-   follows the site's `.dark` class on <html> instead of the app's own data-theme attribute. */
+/* LearnPath A2Z tracker styles, ported from the original app's globals.css and restyled with the
+   AI Club design tokens. Everything is scoped to .learnpath so it can't leak into the rest of the
+   site; dark mode comes from the site's tokens (the `.dark` class on <html>). */
 
 .learnpath {
-  --font-display: 'Fraunces', ui-serif, Georgia, serif;
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* The tracker's own names, pointed at the site's design tokens (styles/tokens.css), so it
+     shares the site's colours, type and radii and switches with its light/dark theme. */
+  --paper: hsl(var(--rd-bg));
+  --paper-raised: hsl(var(--rd-card));
+  --paper-sunken: hsl(var(--rd-bg-2));
+  --ink: hsl(var(--rd-fg));
+  --ink-soft: hsl(var(--rd-muted));
+  --ink-faint: hsl(var(--rd-faint));
+  --rule: hsl(var(--rd-line));
+  --rule-strong: hsl(var(--rd-faint) / 0.55);
+  --accent: hsl(var(--rd-accent));
+  --accent-soft: hsl(var(--rd-accent) / 0.12);
+  --accent-ink: #fff;
+  --overlay: hsl(240 12% 4% / 0.55);
+  --shadow-modal: var(--shadow-overlay);
 
-  --paper: oklch(96.3% 0.011 80);
-  --paper-raised: oklch(99% 0.006 80);
-  --paper-sunken: oklch(92.5% 0.015 80);
-  --ink: oklch(23% 0.02 75);
-  --ink-soft: oklch(40% 0.02 75);
-  --ink-faint: oklch(58% 0.018 75);
-  --rule: oklch(84% 0.014 75);
-  --rule-strong: oklch(70% 0.02 75);
-  --accent: oklch(46% 0.13 35);
-  --accent-soft: oklch(93% 0.035 42);
-  --accent-ink: oklch(98% 0.008 40);
-  --overlay: oklch(20% 0.02 75 / 0.5);
-  --shadow-modal: 0 20px 50px oklch(20% 0.03 75 / 0.35);
+  /* Track colours from the site's spectrum: GenAI violet, ML blue, DL magenta. */
+  --lp-genai: var(--rd-violet);
+  --lp-ml: var(--rd-blue);
+  --lp-dl: var(--rd-magenta);
 
-  --radius-sm: 3px;
-  --radius: 5px;
-  --radius-lg: 7px;
-  --transition: 0.14s ease;
+  --radius-sm: 0.5rem;
+  --radius: 0.75rem;
+  --radius-lg: 1rem;
+  --transition: var(--duration-fast) var(--ease-standard);
 
   font-family: var(--font-sans);
   font-size: 16px;
@@ -39,22 +40,7 @@
   transition: background 0.2s ease, color 0.2s ease;
 }
 
-.dark .learnpath {
-  --paper: oklch(19.5% 0.016 75);
-  --paper-raised: oklch(24% 0.017 75);
-  --paper-sunken: oklch(15.5% 0.014 75);
-  --ink: oklch(93% 0.012 75);
-  --ink-soft: oklch(78% 0.014 75);
-  --ink-faint: oklch(58% 0.016 75);
-  --rule: oklch(33% 0.02 75);
-  --rule-strong: oklch(44% 0.022 75);
-  --accent: oklch(70% 0.14 42);
-  --accent-soft: oklch(28% 0.05 40);
-  --accent-ink: oklch(15% 0.012 40);
-  --overlay: oklch(8% 0.01 75 / 0.6);
-  --shadow-modal: 0 20px 50px oklch(5% 0.01 75 / 0.6);
-  color-scheme: dark;
-}
+.dark .learnpath { color-scheme: dark; }
 
 .learnpath *,
 .learnpath *::before,
@@ -69,6 +55,7 @@
   font-family: var(--font-display);
   font-weight: 600;
   font-style: normal;
+  letter-spacing: var(--tracking-heading);
 }
 
 .learnpath .tabular {
