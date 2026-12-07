@@ -1,6 +1,6 @@
 import { Suspense, lazy } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -12,7 +12,6 @@ import ProjectsPage from "./pages/ProjectsPage.tsx";
 import TeamPage from "./pages/TeamPage.tsx";
 import AchievementsPage from "./pages/AchievementsPage.tsx";
 import NewsPage from "./pages/NewsPage.tsx";
-import RoadmapsPage from "./pages/RoadmapsPage.tsx";
 import AuraPage from "./pages/AuraPage.tsx";
 import AuthBarrier from "./components/AuthBarrier.tsx";
 import Chatbot from "./chatbot/Chatbot.tsx";
@@ -32,7 +31,7 @@ import SiteHeader from "./components/redesign/SiteHeader";
 const Admin = lazy(() => import("./pages/Admin.tsx"));
 const EventDetailPage = lazy(() => import("./pages/EventDetailPage.tsx"));
 const MyRegistrationsPage = lazy(() => import("./pages/MyRegistrationsPage.tsx"));
-const RoadmapDetailPage = lazy(() => import("./pages/RoadmapDetailPage.tsx"));
+const RoadmapsPage = lazy(() => import("./pages/RoadmapsPage.tsx"));
 const CurriculumPage = lazy(() => import("./pages/CurriculumPage.tsx"));
 const WeeklyVenezaPage = lazy(() => import("./pages/WeeklyVenezaPage.tsx"));
 const EventWinnersPage = lazy(() => import("./pages/EventWinnersPage.tsx"));
@@ -111,28 +110,16 @@ const App = () => {
                     <Route path="/team" element={<TeamPage />} />
                     <Route path="/achievements" element={<AchievementsPage />} />
                     <Route path="/news" element={<NewsPage />} />
-                    <Route path="/roadmaps" element={<RoadmapsPage />} />
-                    <Route path="/resources" element={<RoadmapsPage />} />
+                    <Route path="/roadmaps" element={<Suspense fallback={<Loader />}><RoadmapsPage /></Suspense>} />
+                    <Route path="/resources" element={<Navigate to="/roadmaps" replace />} />
                     <Route path="/aura" element={<AuraPage />} />
                     <Route path="/weekly-veneza" element={<Suspense fallback={<Loader />}><WeeklyVenezaPage /></Suspense>} />
                     <Route path="/curriculum" element={<Suspense fallback={<Loader />}><CurriculumPage /></Suspense>} />
 
-                    {/* ── Roadmap detail page ── */}
-                    <Route path="/roadmaps/:slug" element={
-                      <Suspense fallback={<Loader />}>
-                        <RoadmapDetailPage />
-                      </Suspense>
-                    } />
-                    <Route path="/roadmap/:slug" element={
-                      <Suspense fallback={<Loader />}>
-                        <RoadmapDetailPage />
-                      </Suspense>
-                    } />
-                    <Route path="/genai-roadmap" element={
-                      <Suspense fallback={<Loader />}>
-                        <RoadmapDetailPage />
-                      </Suspense>
-                    } />
+                    {/* ── LearnPath tracks: /roadmaps/genai, /roadmaps/ml-depth, … ── */}
+                    <Route path="/roadmaps/:slug" element={<Suspense fallback={<Loader />}><RoadmapsPage /></Suspense>} />
+                    <Route path="/roadmap/:slug" element={<Suspense fallback={<Loader />}><RoadmapsPage /></Suspense>} />
+                    <Route path="/genai-roadmap" element={<Suspense fallback={<Loader />}><RoadmapsPage /></Suspense>} />
 
                     {/* ── Event detail page ── */}
                     <Route path="/events/:id" element={

@@ -8,6 +8,8 @@ import { normalizeBannerUrl } from '@/lib/utils';
 import GradientASCII from '@/components/reactbits/GradientASCII';
 import { Marquee, Reveal, SectionLabel, SplitWords } from './motion';
 import { useTheme } from './theme';
+import { TRACK_SUMMARIES, type TrackSummary } from '@/learnpath/summary';
+import { trackPath } from '@/learnpath/routes';
 
 const SPECTRUM = ['var(--rd-blue)', 'var(--rd-cyan)', 'var(--rd-green)', 'var(--rd-yellow)', 'var(--rd-orange)', 'var(--rd-red)', 'var(--rd-magenta)', 'var(--rd-violet)'];
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -586,29 +588,14 @@ function HomeTeam() {
 
 /* ─── 06 · Learning paths (horizontal scroll) ───────────────────────────── */
 
-const PATHS = [
-  { key: 'ML', title: 'Machine Learning', sub: 'End-to-end ML workflow', slug: 'ml' },
-  { key: 'DL', title: 'Deep Learning', sub: 'Neural nets & architectures', slug: 'dl' },
-  { key: 'RL', title: 'Reinforcement Learning', sub: 'Agents & environments', slug: 'rl' },
-  { key: 'NLP', title: 'Natural Language Processing', sub: 'Text & language', slug: 'nlp' },
-  { key: 'TRANSFORMER', title: 'Transformers', sub: 'Attention, end to end', slug: 'transformers' },
-  { key: 'GENAI', title: 'GenAI + Agents', sub: '8-week study roadmap', slug: 'genai' },
-  { key: 'LLM', title: 'Large Language Models', sub: 'Training to inference', slug: 'llm' },
-  { key: 'AGENTIC', title: 'Agentic AI', sub: 'Tools, memory, multi-agent', slug: 'agentic-ai' },
-];
+/** The six LearnPath tracks shown on /roadmaps. */
+const PATHS = TRACK_SUMMARIES;
 
-interface Phase {
-  roadmap_type: string;
-  phase: string | number;
-  title: string;
-  order_no: number;
-}
-
-function PathCard({ p, i, phases }: { p: (typeof PATHS)[number]; i: number; phases: Phase[] }) {
+function PathCard({ p, i }: { p: TrackSummary; i: number }) {
   const color = SPECTRUM[i % SPECTRUM.length];
   return (
     <Link
-      to={`/roadmaps/${p.slug}`}
+      to={trackPath(p.id)}
       className="group relative flex h-[420px] w-[300px] shrink-0 flex-col overflow-hidden rounded-[26px] border border-rd-line bg-rd-card p-7 transition-colors hover:border-rd-fg/25 sm:w-[340px]"
     >
       <div
@@ -618,21 +605,23 @@ function PathCard({ p, i, phases }: { p: (typeof PATHS)[number]; i: number; phas
       />
       <div className="relative flex items-start justify-between">
         <span className="rd-display text-6xl font-medium" style={{ color }}>{String(i + 1).padStart(2, '0')}</span>
-        <span className="rd-mono rounded-full border border-rd-line px-2.5 py-1 text-[9.5px] text-rd-muted">{phases.length || '—'} phases</span>
+        <span className="rd-mono rounded-full border border-rd-line px-2.5 py-1 text-[9.5px] text-rd-muted">
+          {p.days} days · {p.groups} {p.groupWord}
+        </span>
       </div>
       <div className="relative mt-auto">
         <h3 className="rd-display text-2xl font-medium text-rd-fg">{p.title}</h3>
         <div className="rd-mono mt-1 text-[10px] text-rd-faint">{p.sub}</div>
         <ol className="mt-5 space-y-1.5 border-t border-rd-line pt-4">
-          {phases.slice(0, 3).map(ph => (
-            <li key={`${ph.phase}-${ph.order_no}`} className="flex gap-3 text-sm text-rd-muted">
-              <span className="rd-mono shrink-0 text-[10px] leading-5 text-rd-faint">{String(ph.phase).replace(/^phase\s*/i, 'P')}</span>
-              <span className="truncate">{ph.title}</span>
+          {p.highlights.map((h, n) => (
+            <li key={h} className="flex gap-3 text-sm text-rd-muted">
+              <span className="rd-mono shrink-0 text-[10px] leading-5 text-rd-faint">{String(n + 1).padStart(2, '0')}</span>
+              <span className="truncate">{h}</span>
             </li>
           ))}
         </ol>
         <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-rd-fg">
-          Explore path <ArrowRight size={14} className="transition-transform duration-300 group-hover:translate-x-1" />
+          Open track <ArrowRight size={14} className="transition-transform duration-300 group-hover:translate-x-1" />
         </span>
       </div>
     </Link>
@@ -640,13 +629,6 @@ function PathCard({ p, i, phases }: { p: (typeof PATHS)[number]; i: number; phas
 }
 
 function HomeRoadmaps() {
-  const { data: phases = [] } = useApi<Phase[]>('roadmaps', '/api/roadmaps');
-  const byType = useMemo(() => {
-    const m: Record<string, Phase[]> = {};
-    phases.forEach(p => (m[p.roadmap_type] ||= []).push(p));
-    Object.values(m).forEach(list => list.sort((a, b) => a.order_no - b.order_no));
-    return m;
-  }, [phases]);
 
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -664,18 +646,18 @@ function HomeRoadmaps() {
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [phases.length]);
+  }, []);
 
   const cards = (
     <>
       {PATHS.map((p, i) => (
-        <PathCard key={p.key} p={p} i={i} phases={byType[p.key] || []} />
+        <PathCard key={p.id} p={p} i={i} />
       ))}
       <div className="flex h-[420px] w-[300px] shrink-0 flex-col justify-between rounded-[26px] border border-dashed border-rd-line p-7 sm:w-[340px]">
         <div className="rd-mono text-[10.5px] text-rd-faint">Keep going</div>
         <div className="space-y-3">
-          <Link to="/roadmaps#resources" className="group flex items-center justify-between rounded-2xl border border-rd-line p-4 text-rd-fg transition-colors hover:border-rd-fg/30">
-            <span><span className="block font-semibold">Resources</span><span className="text-sm text-rd-muted">Courses, papers, books</span></span>
+          <Link to="/roadmaps" className="group flex items-center justify-between rounded-2xl border border-rd-line p-4 text-rd-fg transition-colors hover:border-rd-fg/30">
+            <span><span className="block font-semibold">Progress tracker</span><span className="text-sm text-rd-muted">Day by day, saved in your browser</span></span>
             <ArrowUpRight size={18} className="transition-transform group-hover:rotate-45" />
           </Link>
           <Link to="/curriculum" className="group flex items-center justify-between rounded-2xl border border-rd-line p-4 text-rd-fg transition-colors hover:border-rd-fg/30">
@@ -693,11 +675,11 @@ function HomeRoadmaps() {
         <div>
           <SectionLabel index="06">Learning paths</SectionLabel>
           <h2 className="rd-display mt-6 text-[clamp(2rem,4.4vw,3.6rem)] font-medium text-rd-fg">
-            <SplitWords lines={['Eight roads', 'into AI.']} onView stagger={0.05} />
+            <SplitWords lines={['Six tracks', 'into AI.']} onView stagger={0.05} />
           </h2>
         </div>
         <p className="max-w-sm text-sm leading-relaxed text-rd-muted">
-          Structured roadmaps from your first regression to multi-agent systems, phase by phase.
+          GenAI, machine learning and deep learning: an 8-week core for each, plus the full-depth curriculum. Day by day, with videos, docs and hands-on builds.
         </p>
       </div>
     </Container>
