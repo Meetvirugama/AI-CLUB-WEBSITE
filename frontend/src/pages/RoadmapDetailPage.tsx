@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowLeft, ArrowRight, Clock3 } from "lucide-react";
 import GenAiRoadmapView from "@/components/roadmaps/GenAiRoadmapView";
+import GenAiDepthView from "@/components/roadmaps/GenAiDepthView";
 import HeroBackdrop from "@/components/roadmaps/HeroBackdrop";
 import SiteFooter from "@/components/redesign/SiteFooter";
 import { Reveal, SectionLabel, SplitWords, SpotlightCard } from "@/components/redesign/motion";
@@ -187,13 +188,15 @@ export default function RoadmapDetail() {
           </div>
         ) : meta.slug === "genai" ? (
           <GenAiRoadmapView />
+        ) : meta.slug === "genai-depth" ? (
+          <GenAiDepthView />
         ) : (
           <StandardRoadmap meta={meta} />
         )}
       </main>
 
-      {/* The GenAI roadmap is a standalone study tool and intentionally has no footer. */}
-      {meta?.slug !== "genai" && <SiteFooter short />}
+      {/* The GenAI roadmaps are standalone study tools and intentionally have no footer. */}
+      {meta?.slug !== "genai" && meta?.slug !== "genai-depth" && <SiteFooter short />}
     </div>
   );
 }

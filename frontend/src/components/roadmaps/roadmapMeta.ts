@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getApiUrl } from '@/lib/api';
-import { GENAI_DAYS, GENAI_PHASES } from '@/data/genaiRoadmapData';
+import { GENAI_EXTENSIONS, GENAI_ROADMAP_STAGES, GENAI_ROADMAP_WEEKS } from '@/data/genaiRoadmapData';
+import { DEPTH_DAYS, DEPTH_PHASES } from '@/data/genaiDepthData';
 
 /** One accent for every path keeps the pages calm; colour is reserved for emphasis. */
 export const ACCENT = 'var(--rd-violet)';
@@ -68,14 +69,23 @@ export const ROADMAPS: RoadmapMeta[] = [
     slug: 'genai',
     number: '06',
     title: 'GenAI + Agentic AI',
-    subtitle: 'Day-by-day study roadmap',
-    description: 'A 44-day full-depth path: LLM APIs, prompting, LangChain, LangGraph, RAG, agents, fine-tuning, security, evaluation and deployment.',
+    subtitle: 'Week-by-week study roadmap',
+    description: 'Build one LLM app week by week: prompting, structured outputs, RAG, tool calling, a LangGraph agent, security and evaluation.',
+    accent: ACCENT,
+  },
+  {
+    type: 'GENAI_DEPTH',
+    slug: 'genai-depth',
+    number: '07',
+    title: 'GenAI Depth',
+    subtitle: 'Day-by-day full-depth roadmap',
+    description: 'A 44-day deep dive: LLM APIs, prompting, LangChain, LangGraph, RAG, agents, fine-tuning, security, evaluation and deployment.',
     accent: ACCENT,
   },
   {
     type: 'LLM',
     slug: 'llm',
-    number: '07',
+    number: '08',
     title: 'Large Language Models',
     subtitle: 'Training to inference',
     description: 'How LLMs are trained, fine-tuned, evaluated, optimised and served.',
@@ -84,7 +94,7 @@ export const ROADMAPS: RoadmapMeta[] = [
   {
     type: 'AGENTIC',
     slug: 'agentic-ai',
-    number: '08',
+    number: '09',
     title: 'Agentic AI',
     subtitle: 'Tools, memory, multi-agent',
     description: 'How agents plan, reason, use tools, keep memory and collaborate in multi-agent systems.',
@@ -125,9 +135,21 @@ export function useRoadmapPhases() {
 
 /** GenAI curriculum totals, derived from its content file so they stay correct when the curriculum changes. */
 export const GENAI_STATS = {
-  days: GENAI_DAYS.length,
-  phases: GENAI_PHASES.length,
-  tasks: GENAI_DAYS.reduce((n, d) => n + d.blocks.length, 0),
+  weeks: GENAI_ROADMAP_WEEKS.length,
+  stages: GENAI_ROADMAP_STAGES.length,
+  /** One project grown across the roadmap: one milestone per week. */
+  milestones: GENAI_ROADMAP_WEEKS.length,
+  papers: new Set(GENAI_ROADMAP_WEEKS.flatMap(w => w.papers.map(p => p.number))).size,
+  guidedPapers: new Set(GENAI_ROADMAP_WEEKS.flatMap(w => w.papers.filter(p => p.guided).map(p => p.number))).size,
+  extensions: GENAI_EXTENSIONS.length,
+  sessions: GENAI_ROADMAP_WEEKS.reduce((n, w) => n + w.sessions.length, 0),
+};
+
+/** GenAI Depth (44-day LearnPath A2Z) totals, derived from its content file. */
+export const DEPTH_STATS = {
+  days: DEPTH_DAYS.length,
+  phases: DEPTH_PHASES.length,
+  tasks: DEPTH_DAYS.reduce((n, d) => n + d.blocks.length, 0),
 };
 
 export const pad2 = (n: number) => String(n).padStart(2, '0');
