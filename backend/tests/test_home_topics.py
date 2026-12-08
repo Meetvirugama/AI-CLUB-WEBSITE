@@ -10,6 +10,7 @@ from sqlalchemy.pool import StaticPool
 from db import Base
 from events.admin import require_admin
 from home_topics.models import HomeTopic  # noqa: F401  (registers the table)
+from db import get_db as shared_get_db
 from home_topics.routes import get_db
 from main import app
 
@@ -26,6 +27,7 @@ async def client():
             yield s
 
     app.dependency_overrides[get_db] = _db
+    app.dependency_overrides[shared_get_db] = _db  # the admin API
     app.dependency_overrides[require_admin] = lambda: object()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
@@ -45,7 +47,15 @@ async def test_crud_and_public_list(client):
     hidden = await client.put(f"/api/admin/home-topics/{a['id']}", json={"is_active": False})
     assert hidden.status_code == 200
     assert [t["label"] for t in (await client.get("/api/home-topics")).json()] == ["Buildathons"]
-    assert len((await client.get("/api/admin/home-topics")).json()) == 2
+    admin = (await client.get("/api/admin/home-topics")).json()
+    assert admin["total"] == 2 and [t["label"] for t in admin["items"]] == ["Buildathons", "Kaggle contests"]
+    assert (await client.get("/api/admin/home-topics/summary")).json() == {"total": 2, "shown": 1}
+    assert [t["label"] for t in (await client.get("/api/admin/home-topics?shown=false")).json()["items"]] == ["Kaggle contests"]
+
+    assert (await client.post("/api/admin/home-topics/reorder", json={"ids": [a["id"], b["id"]]})).status_code == 200
+    assert [t["label"] for t in (await client.get("/api/admin/home-topics")).json()["items"]] == ["Kaggle contests", "Buildathons"]
+    c = (await client.post("/api/admin/home-topics", json={"label": "iPrompt"})).json()
+    assert c["order_no"] == 2  # new topics go last
 
     assert (await client.delete(f"/api/admin/home-topics/{b['id']}")).status_code == 200
     assert (await client.delete(f"/api/admin/home-topics/{b['id']}")).status_code == 404
