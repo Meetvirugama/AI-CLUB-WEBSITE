@@ -124,8 +124,11 @@ def _since(days: int) -> datetime:
     return datetime.now(timezone.utc) - timedelta(days=days)
 
 
-async def get_traffic_overview(session: AsyncSession, days: int) -> Dict[str, Any]:
-    since = _since(days)
+async def get_traffic_overview(session: AsyncSession, days: int, until: Optional[datetime] = None) -> Dict[str, Any]:
+    """Totals for the `days` before `until` (default: now)."""
+    since = (until or datetime.now(timezone.utc)) - timedelta(days=days)
+    upper = "AND ae.timestamp < :until" if until else ""
+    params = {"since": since, **({"until": until} if until else {})}
     row = await session.execute(
         text("""
             SELECT
@@ -136,8 +139,9 @@ async def get_traffic_overview(session: AsyncSession, days: int) -> Dict[str, An
             FROM analytics_events ae
             LEFT JOIN analytics_sessions s ON s.session_id = ae.session_id
             WHERE ae.timestamp >= :since
-        """),
-        {"since": since},
+            {upper}
+        """.format(upper=upper)),
+        params,
     )
     r = row.mappings().first() or {}
 
@@ -149,12 +153,13 @@ async def get_traffic_overview(session: AsyncSession, days: int) -> Dict[str, An
                 / NULLIF(COUNT(*), 0) AS bounce_rate
             FROM (
               SELECT session_id, COUNT(*) FILTER (WHERE event_type='PAGE_VIEW') AS pv_count
-              FROM analytics_events
-              WHERE timestamp >= :since
+              FROM analytics_events ae
+              WHERE ae.timestamp >= :since
+              {upper}
               GROUP BY session_id
             ) t
-        """),
-        {"since": since},
+        """.format(upper=upper)),
+        params,
     )
     br = bounce_row.mappings().first() or {}
 
@@ -162,8 +167,8 @@ async def get_traffic_overview(session: AsyncSession, days: int) -> Dict[str, An
         "unique_visitors":      int(r.get("unique_visitors") or 0),
         "sessions":             int(r.get("sessions") or 0),
         "page_views":           int(r.get("page_views") or 0),
-        "avg_session_duration": float(r["avg_duration"]) if r.get("avg_duration") else None,
-        "bounce_rate":          float(br["bounce_rate"]) if br.get("bounce_rate") else None,
+        "avg_session_duration": float(r["avg_duration"]) if r.get("avg_duration") is not None else None,
+        "bounce_rate":          float(br["bounce_rate"]) if br.get("bounce_rate") is not None else None,
     }
 
 

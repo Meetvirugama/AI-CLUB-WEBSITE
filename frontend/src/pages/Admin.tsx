@@ -5,7 +5,7 @@
  * Each tab lives in ./admin/.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -16,7 +16,6 @@ import {
 
 
 import { useAuth } from '../contexts/AuthContext';
-import { getAuthHeaders } from '../lib/api';
 import { notify } from '../lib/notifications';
 import { ComponentErrorBoundary } from '../components/common/ComponentErrorBoundary';
 
@@ -29,7 +28,7 @@ import PastEventsAchievementsTab from './admin/PastEventsAchievementsTab';
 import ManageNewsResourcesTab from './admin/ManageNewsResourcesTab';
 import ManageWeeklyVenezaTab from './admin/ManageWeeklyVenezaTab';
 import ManageHomepageTab from './admin/ManageHomepageTab';
-import ChatbotAnalytics from '../chatbot/ChatbotAnalytics';
+import ChatbotAnalyticsTab from './admin/ChatbotAnalyticsTab';
 import AnalyticsTab from './admin/AnalyticsTab';
 import RoadmapProgressTab from './admin/RoadmapProgressTab';
 import FormBuilderTab from './admin/FormBuilderTab';
@@ -72,6 +71,9 @@ const Admin = () => {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Each tab opens at the top, not where the last one was scrolled to.
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => { mainRef.current?.scrollTo(0, 0); }, [activeTab]);
 
   // ── Shared cross-tab state ──────────────────────────────────────────────────
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
@@ -206,7 +208,7 @@ const Admin = () => {
             </nav>
           </header>
 
-          <main className="flex-1 min-h-0 overflow-y-auto">
+          <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto">
             <div className="h-full p-4 md:p-6">
             <ComponentErrorBoundary fallbackTitle="This tab encountered an error while rendering">
             <AnimatePresence mode="wait">
@@ -275,21 +277,15 @@ const Admin = () => {
               )}
 
               {activeTab === 'chatbotAnalytics' && (
-                <motion.div key="chatbotAnalytics" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <ChatbotAnalytics getAuthHeaders={getAuthHeaders} />
-                </motion.div>
+                <ChatbotAnalyticsTab />
               )}
 
               {activeTab === 'analytics' && (
-                <motion.div key="analytics" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <AnalyticsTab />
-                </motion.div>
+                <AnalyticsTab />
               )}
 
               {activeTab === 'roadmapProgress' && (
-                <motion.div key="roadmapProgress" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <RoadmapProgressTab showToast={showToast} />
-                </motion.div>
+                <RoadmapProgressTab showToast={showToast} />
               )}
             </AnimatePresence>
             </ComponentErrorBoundary>
