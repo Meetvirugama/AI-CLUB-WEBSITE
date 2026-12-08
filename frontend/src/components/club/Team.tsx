@@ -176,7 +176,7 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
   const hasStats = matchedProjects.length > 0 || matchedAchievements.length > 0 || hasProfile;
   const highlightProject = matchedProjects[0];
 
-  const accent = ROLE_ACCENT[member.role] ?? '#818cf8';
+  const accent = MEMBER_ACCENT[nameLower] ?? ROLE_ACCENT[member.role] ?? '#818cf8';
   const extraSkills = Math.max(0, skills.length - 3);
   const openProfile = () => setIsModalOpen(true);
 
@@ -402,6 +402,12 @@ const ROLE_ACCENT: Record<string, string> = {
   'Ex Deputy Convenor': '#0ea5e9',
   'Ex Core Member': '#7c3aed',
   'Alumni': '#10b981',
+};
+
+// Members whose card uses their own colour instead of their role's (keyed by lower-case name).
+const MEMBER_ACCENT: Record<string, string> = {
+  'meet virugama': '#ef4444',
+  'parth agrawal': '#ef4444',
 };
 
 // Role display order — Convenor first, Alumni last
