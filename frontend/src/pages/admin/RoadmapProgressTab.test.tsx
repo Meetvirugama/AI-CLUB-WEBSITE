@@ -34,19 +34,19 @@ describe('RoadmapProgressTab', () => {
     expect(screen.getByText('Akshat Makwana')).toBeTruthy();
     expect(screen.getByText('Parth Agrawal')).toBeTruthy();
     expect(screen.queryByText('202301001 202301001')).toBeNull(); // not in club: hidden by default
-    expect(screen.getByText('1 / 2')).toBeTruthy(); // started a roadmap
+    expect(screen.getByText('of 2 people')).toBeTruthy(); // 1 of the 2 has started
 
     fireEvent.click(screen.getByText('Akshat Makwana'));
-    expect(screen.getByText(/1 \/ \d+ days complete/)).toBeTruthy();
-    expect(screen.getByText('linked by an admin', { exact: false })).toBeTruthy();
+    expect(screen.getByText(/^1 \/ \d+ days complete/)).toBeTruthy();
+    expect(screen.getByText('Linked by an admin')).toBeTruthy();
   });
 
   it('filters to core, and to everyone', () => {
     renderTab();
-    fireEvent.click(screen.getByText('Core', { exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: /^Core\s*\d+$/ }));
     expect(screen.queryByText('Akshat Makwana')).toBeNull();
     expect(screen.getByText('Parth Agrawal')).toBeTruthy();
-    fireEvent.click(screen.getByText('All signed-in users'));
+    fireEvent.click(screen.getByRole('button', { name: /^All users\s*\d+$/ }));
     expect(screen.getByText('202301001 202301001')).toBeTruthy();
   });
 });
