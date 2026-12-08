@@ -373,7 +373,7 @@ export default function TeamGlobe({
      It does NOT increase container height.
   ---------------------------------------------------------- */
 
-  const maxRadius = useMemo(() => {
+  const cylinderRadius = useMemo(() => {
     return Math.max(
       420,
       Math.min(
@@ -414,11 +414,16 @@ export default function TeamGlobe({
      CYLINDER ROWS
   ---------------------------------------------------------- */
 
+  const rows = 7;
+
   /*
-   * Most cards a row can hold: based on width, so a wider screen is denser.
+   * Number of cards visible around cylinder.
+   *
+   * This is deliberately based on width.
+   * Wider screen = more horizontal density.
    */
 
-  const maxCardsPerRow = useMemo(() => {
+  const cardsPerRow = useMemo(() => {
     return Math.max(
       20,
       Math.min(
@@ -427,17 +432,6 @@ export default function TeamGlobe({
       )
     );
   }, [size.width]);
-
-  /*
-   * Every member appears exactly once. Rows hold about ten cards (up to seven rows),
-   * and cards keep the full globe's spacing, laid along an arc centred at the front:
-   * a short list (one filter, say) sits together in view and a long one wraps around.
-   */
-
-  const rows = Math.min(7, Math.max(1, Math.ceil(members.length / 10)));
-  const cardsPerRow = Math.max(1, Math.ceil(members.length / rows));
-  const angleStep = 360 / Math.max(maxCardsPerRow, cardsPerRow);
-  const cylinderRadius = maxRadius;
 
   /* ----------------------------------------------------------
      CREATE CYLINDER CARDS
@@ -453,6 +447,14 @@ export default function TeamGlobe({
       y: number;
     }[] = [];
 
+    // Create a randomized pool of members large enough to fill the cylinder
+    const totalSlots = rows * cardsPerRow;
+    const randomizedPool: Member[] = [];
+    while (randomizedPool.length < totalSlots) {
+      // Shuffle members and add to pool
+      randomizedPool.push(...[...members].sort(() => Math.random() - 0.5));
+    }
+
     let poolIndex = 0;
 
     for (
@@ -461,32 +463,31 @@ export default function TeamGlobe({
       row++
     ) {
       const verticalPosition =
-        rows === 1 ? 0.5 : row / (rows - 1);
+        row / (rows - 1);
 
       /*
        * Upper and lower rows are slightly
        * closer to the cylinder center.
        */
 
-      // Four or more rows use the full height; fewer stay closer to the middle.
       const y =
         (verticalPosition - 0.5) *
         size.height *
-        0.45 *
-        Math.min(1, (rows - 1) / 3);
+        0.45;
 
       for (
         let column = 0;
         column < cardsPerRow;
         column++
       ) {
-        if (poolIndex >= members.length) break;
-        const member = members[poolIndex++];
-        const inRow = Math.min(cardsPerRow, members.length - row * cardsPerRow);
+        const member = randomizedPool[poolIndex++];
 
         const angle =
-          (column - (inRow - 1) / 2) * angleStep +
-          (row % 2 === 0 ? 0 : angleStep / 4);
+          (column / cardsPerRow) *
+            360 +
+          (row % 2 === 0
+            ? 0
+            : 360 / cardsPerRow / 2);
 
         result.push({
           member,
@@ -504,9 +505,7 @@ export default function TeamGlobe({
     return result;
   }, [
     members,
-    rows,
     cardsPerRow,
-    angleStep,
     size.height,
   ]);
 
