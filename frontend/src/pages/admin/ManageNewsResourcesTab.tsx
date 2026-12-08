@@ -1,325 +1,409 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Loader2, Edit, Trash2, Plus, Newspaper, BookOpen, X } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useAdminNews, useAdminResources, NewsRecord, ResourceRecord } from './queries';
-import { getApiUrl, getAuthHeaders } from '../../lib/api';
+/**
+ * News & Resources: the News page's items and the learning resources list.
+ * Backed by /api/admin/news and /api/admin/resources (backend/admin_api/news_resources.py).
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, ExternalLink, ImageOff, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  AdminPage, PageTabs, StatStrip, Toolbar, Segmented, SearchInput, FilterSelect, DataTable, Pagination, Drawer,
+  Column, SortState,
+} from './ui/layout';
+import { Badge, Button, Field, FormSection, IconButton, Input, Textarea } from './ui/primitives';
+import { useEditForm } from './ui/useEditForm';
+import { AdminTabProps, errorMessage, fmtDate, host, useAdminList, useAdminSummary, useAdminWrites, useDebounced } from './adminApi';
 
-interface Props {
-  showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
-  openConfirm: (title: string, msg: string, onConfirm: () => Promise<void> | void, isDestructive?: boolean) => void;
+const PAGE_SIZE = 50;
+
+// ─── Types (backend/admin_api/news_resources.py) ──────────────────────────────
+
+interface AdminNews {
+  id: number; title: string | null; description: string | null; link: string | null;
+  sources: string | null; image_url: string | null; created_at: string;
+}
+interface NewsSummary { total: number; added_30d: number; with_image: number; with_link: number }
+
+interface AdminResource {
+  id: number; title: string; description: string; resource_type: string; url: string; group_name: string; order_no: number;
+}
+interface ResourcesSummary { total: number; by_type: Record<string, number>; groups: { name: string; count: number }[] }
+
+/** Suggested types; the site also uses others (PAPERS, TOOLS, …), so any short word is allowed. */
+const RESOURCE_TYPES = ['VIDEO', 'COURSE', 'BOOK', 'PAPERS', 'ARTICLE', 'TOOLS', 'DATA'];
+const typeLabel = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
+const TYPE_TONE: Record<string, 'info' | 'success' | 'warning' | 'neutral'> = { VIDEO: 'info', COURSE: 'success', BOOK: 'warning' };
+
+function LinkOut({ href }: { href: string | null }) {
+  if (!href) return <span className="text-xs text-muted-foreground">—</span>;
+  return (
+    <a href={href} target="_blank" rel="noreferrer" title={href} onClick={(e) => e.stopPropagation()}
+      className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground max-w-full">
+      <span className="truncate">{host(href)}</span><ExternalLink size={11} className="shrink-0" />
+    </a>
+  );
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// News section
-// ──────────────────────────────────────────────────────────────────────────────
+/** A small news image; a placeholder when there is none or it fails to load. */
+function Thumb({ src }: { src: string | null }) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [src]);
+  return src && !broken
+    ? <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="w-12 h-8 rounded object-cover bg-muted shrink-0" />
+    : <div title={src ? "Image didn't load" : 'No image'} className="w-12 h-8 rounded bg-muted flex items-center justify-center shrink-0 text-muted-foreground/60"><ImageOff size={13} /></div>;
+}
 
-type NewsForm = { title: string; description: string; link: string; sources: string; image_url: string; };
+function RowActions({ label, onEdit, onDelete }: { label: string; onEdit: () => void; onDelete: () => void }) {
+  return (
+    <div className="flex justify-end gap-0.5 opacity-70 group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
+      <IconButton label={`Edit ${label}`} onClick={onEdit}><Pencil size={14} /></IconButton>
+      <IconButton label={`Delete ${label}`} onClick={onDelete} className="hover:text-danger"><Trash2 size={14} /></IconButton>
+    </div>
+  );
+}
+
+// ─── News ─────────────────────────────────────────────────────────────────────
+
+type ImageFilter = 'all' | 'image' | 'noimage';
+
+function NewsView({ showToast, openConfirm, editing, setEditing }: AdminTabProps & {
+  editing: AdminNews | 'new' | null; setEditing: (n: AdminNews | 'new' | null) => void;
+}) {
+  const [image, setImage] = useState<ImageFilter>('all');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<SortState>({ key: 'created', order: 'desc' });
+  const [page, setPage] = useState(1);
+  const q = useDebounced(search);
+  useEffect(() => setPage(1), [image, q, sort]);
+
+  const list = useAdminList<AdminNews>('news', {
+    q, has_image: image === 'all' ? null : image === 'image', sort: sort.key, order: sort.order, page, page_size: PAGE_SIZE,
+  });
+  const summary = useAdminSummary<NewsSummary>('news');
+  const writes = useAdminWrites<AdminNews>('news', [['admin', 'overview']]);
+  const s = summary.data;
+
+  const remove = (n: AdminNews) => openConfirm('Delete this news item?', `"${n.title || 'Untitled'}" will be removed from the News page. This can't be undone.`, async () => {
+    try {
+      await writes.remove.mutateAsync(n.id);
+      showToast('News item deleted.', 'success');
+      setEditing(null);
+    } catch (e) { showToast(errorMessage(e, 'Delete failed.'), 'error'); }
+  }, true);
+
+  const columns: Column<AdminNews>[] = [
+    {
+      key: 'title', header: 'Headline', sortKey: 'title',
+      render: (n) => (
+        <div className="flex items-center gap-3 min-w-0">
+          <Thumb src={n.image_url} />
+          <div className="min-w-0">
+            <div className="font-medium text-foreground truncate">{n.title || 'Untitled'}</div>
+            <div className="text-xs text-muted-foreground truncate">{n.description || 'No summary'}</div>
+          </div>
+        </div>
+      ),
+    },
+    { key: 'source', header: 'Source', width: 'w-[16%]', hideBelow: 'md', render: (n) => <span className="text-xs text-muted-foreground truncate block">{n.sources || '—'}</span> },
+    { key: 'link', header: 'Link', width: 'w-[18%]', hideBelow: 'sm', render: (n) => <LinkOut href={n.link} /> },
+    { key: 'created', header: 'Added', sortKey: 'created', width: 'w-[12%]', hideBelow: 'lg', render: (n) => <span className="text-xs text-muted-foreground">{fmtDate(n.created_at)}</span> },
+    { key: 'actions', header: <span className="sr-only">Actions</span>, width: 'w-[84px]', align: 'right',
+      render: (n) => <RowActions label={n.title || 'news item'} onEdit={() => setEditing(n)} onDelete={() => remove(n)} /> },
+  ];
+
+  const data = list.data;
+  return (
+    <>
+      <StatStrip loading={!s} stats={[
+        { label: 'News items', value: s?.total ?? 0, hint: 'On the News page, newest first' },
+        { label: 'Added in 30 days', value: s?.added_30d ?? 0, hint: s && s.added_30d === 0 ? 'Nothing new this month' : 'Recently added' },
+        { label: 'With an image', value: s?.with_image ?? 0, hint: s ? `${s.total - s.with_image} use the placeholder` : '' },
+        { label: 'With a link', value: s?.with_link ?? 0, hint: 'Opens the full story' },
+      ]} />
+
+      <Toolbar>
+        <Segmented<ImageFilter> value={image} onChange={setImage} options={[
+          { id: 'all', label: 'All', count: s?.total },
+          { id: 'image', label: 'With image', count: s?.with_image },
+          { id: 'noimage', label: 'No image', count: s ? s.total - s.with_image : undefined },
+        ]} />
+        <SearchInput className="w-full sm:w-64 sm:ml-auto" value={search} onChange={setSearch} placeholder="Search headline, source, link" />
+      </Toolbar>
+
+      <DataTable<AdminNews>
+        columns={columns}
+        rows={data?.items ?? []}
+        rowKey={(n) => n.id}
+        loading={list.isLoading}
+        refreshing={list.isFetching && !list.isLoading}
+        error={list.error ? errorMessage(list.error, "Couldn't load news.") : null}
+        empty={search || image !== 'all' ? 'No news matches these filters.' : 'No news yet. Add the first story.'}
+        sort={sort}
+        onSort={setSort}
+        onRowClick={setEditing}
+        footer={data && <Pagination page={data.page} pages={data.pages} total={data.total} pageSize={data.page_size} onPage={setPage} />}
+      />
+
+      <NewsDrawer editing={editing} onClose={() => setEditing(null)} onDelete={remove}
+        save={async (id, body) => {
+          if (id) await writes.update.mutateAsync({ id, body });
+          else await writes.create.mutateAsync(body);
+          showToast(id ? 'News item saved.' : 'News item added.', 'success');
+          setEditing(null);
+        }} />
+    </>
+  );
+}
+
+type NewsForm = { title: string; description: string; link: string; sources: string; image_url: string };
 const EMPTY_NEWS: NewsForm = { title: '', description: '', link: '', sources: '', image_url: '' };
 
-function ManageNewsSection({ showToast, openConfirm }: Props) {
-  const qc = useQueryClient();
-  const { data: newsList = [], isLoading } = useAdminNews();
-  const [editing, setEditing] = useState<NewsRecord | null>(null);
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<NewsForm>(EMPTY_NEWS);
-  const [submitting, setSubmitting] = useState(false);
-
-  const startAdd = () => { setForm(EMPTY_NEWS); setEditing(null); setOpen(true); };
-  const startEdit = (n: NewsRecord) => {
-    setForm({ title: n.title || '', description: n.description || '', link: n.link || '', sources: n.sources || '', image_url: n.image_url || '' });
-    setEditing(n); setOpen(true);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    try {
-      // Backend routes: POST /api/admin/news  |  PUT /api/admin/news/{id}
-      const url = editing ? getApiUrl(`/api/admin/news/${editing.id}`) : getApiUrl('/api/admin/news');
-      const method = editing ? 'PUT' : 'POST';
-      const res = await fetch(url, {
-        method, headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify(form), credentials: 'include',
-      });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.detail || 'Request failed'); }
-      showToast(editing ? 'News updated!' : 'News added!', 'success');
-      setOpen(false);
-      qc.invalidateQueries({ queryKey: ['admin', 'news'] });
-    } catch (err: any) { showToast(err.message || 'Error', 'error'); }
-    finally { setSubmitting(false); }
-  };
-
-  const handleDelete = (id: number) => openConfirm('Delete News', 'This will permanently delete this news item.', async () => {
-    // Backend: DELETE /api/admin/news/{id}
-    const res = await fetch(getApiUrl(`/api/admin/news/${id}`), { method: 'DELETE', headers: getAuthHeaders(), credentials: 'include' });
-    if (res.ok) { showToast('Deleted.', 'success'); qc.invalidateQueries({ queryKey: ['admin', 'news'] }); }
-    else showToast('Delete failed.', 'error');
-  }, true);
-
-  const inp = 'w-full px-4 py-2 bg-card border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-sm text-foreground';
+function NewsDrawer({ editing, onClose, onDelete, save }: {
+  editing: AdminNews | 'new' | null; onClose: () => void; onDelete: (n: AdminNews) => void;
+  save: (id: number | null, body: NewsForm) => Promise<void>;
+}) {
+  const f = useEditForm<AdminNews, NewsForm>(editing, EMPTY_NEWS, (n) => ({
+    title: n.title ?? '', description: n.description ?? '', link: n.link ?? '', sources: n.sources ?? '', image_url: n.image_url ?? '',
+  }));
+  const submit = f.submit(() => save(f.row?.id ?? null, f.form), () => (f.form.title.trim() ? {} : { title: 'Title is required.' }));
 
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">News &amp; Affairs</h2>
-          <p className="text-muted-foreground text-sm mt-0.5">Manage news links and current affairs</p>
-        </div>
-        <button onClick={startAdd} className="bg-primary hover:bg-primary/95 text-primary-foreground px-4 py-2 rounded-lg flex items-center gap-2 transition-colors shadow-sm">
-          <Plus size={18} /> Add News
-        </button>
-      </div>
-
-      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
-        {isLoading ? (
-          <div className="p-12 text-center flex flex-col items-center text-muted-foreground">
-            <Loader2 className="w-8 h-8 animate-spin mb-4 text-primary" />
-            <p>Loading news…</p>
-          </div>
-        ) : newsList.length === 0 ? (
-          <div className="p-12 text-center text-muted-foreground">
-            <Newspaper className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-            <p className="text-lg font-medium mb-1">No news items found</p>
-            <p className="text-sm">Click 'Add News' to create your first one.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-border bg-secondary/30 text-muted-foreground text-xs uppercase tracking-wider font-bold">
-                  <th className="p-4 py-3">Title</th>
-                  <th className="p-4 py-3">Link</th>
-                  <th className="p-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {newsList.map((n) => (
-                  <tr key={n.id} className="border-b border-border/50 hover:bg-secondary/20 transition-colors">
-                    <td className="p-4 font-medium text-foreground">{n.title || '—'}</td>
-                    <td className="p-4 text-sm">
-                      {n.link ? (
-                        <a href={n.link} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-                          {n.link.substring(0, 40)}{n.link.length > 40 ? '…' : ''}
-                        </a>
-                      ) : '—'}
-                    </td>
-                    <td className="p-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button onClick={() => startEdit(n)} className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded transition-colors"><Edit size={16} /></button>
-                        <button onClick={() => handleDelete(n.id)} className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded transition-colors"><Trash2 size={16} /></button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="relative bg-card border border-border rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto z-10">
-            <div className="flex items-center justify-between p-6 border-b border-border">
-              <h3 className="text-xl font-bold text-foreground">{editing ? 'Edit News' : 'Add News'}</h3>
-              <button onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors p-1"><X size={20} /></button>
-            </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-5 text-left">
-              <div><label className="block text-sm font-medium text-foreground mb-1">Title</label>
-                <input type="text" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className={inp} placeholder="Enter news title (optional)" /></div>
-              <div><label className="block text-sm font-medium text-foreground mb-1">Description</label>
-                <textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} rows={4} className={inp} placeholder="Enter news description (optional)" /></div>
-              <div><label className="block text-sm font-medium text-foreground mb-1">Link (LinkedIn, Article, etc.)</label>
-                <input type="url" value={form.link} onChange={e => setForm({...form, link: e.target.value})} className={inp} placeholder="https://… (optional)" /></div>
-              <div><label className="block text-sm font-medium text-foreground mb-1">Sources</label>
-                <input type="text" value={form.sources} onChange={e => setForm({...form, sources: e.target.value})} className={inp} placeholder="Enter sources if any (optional)" /></div>
-              <div><label className="block text-sm font-medium text-foreground mb-1">Image URL</label>
-                <input type="url" value={form.image_url} onChange={e => setForm({...form, image_url: e.target.value})} className={inp} placeholder="Enter image URL (optional)" /></div>
-              <div className="flex gap-3 pt-4 border-t border-border">
-                <button type="button" onClick={() => setOpen(false)} className="flex-1 px-4 py-2 border border-border text-foreground rounded-lg font-medium hover:bg-secondary/60 transition-colors">Cancel</button>
-                <button type="submit" disabled={submitting} className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/95 transition-colors flex items-center justify-center disabled:opacity-50">
-                  {submitting ? <Loader2 size={18} className="animate-spin" /> : editing ? 'Update News' : 'Add News'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+    <Drawer open={editing !== null} onClose={onClose}
+      title={f.row ? (f.row.title || 'Untitled') : 'Add news'}
+      description={f.row ? `Added ${fmtDate(f.row.created_at)}` : 'Shown at the top of the News page once saved.'}
+      footer={<>
+        {f.row && <Button variant="danger" className="mr-auto" icon={<Trash2 size={13} />} onClick={() => onDelete(f.row!)}>Delete</Button>}
+        {f.formError && <span className="text-xs text-danger mr-2 truncate">{f.formError}</span>}
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="primary" type="submit" form="news-form" loading={f.saving}>{f.row ? 'Save changes' : 'Add news'}</Button>
+      </>}>
+      <form id="news-form" onSubmit={submit}>
+        <FormSection title="Story">
+          <Field label="Headline" required error={f.errors.title}><Input {...f.text('title')} placeholder="e.g. OpenAI releases a new reasoning model" /></Field>
+          <Field label="Summary" error={f.errors.description} hint="One or two sentences shown under the headline.">
+            <Textarea {...f.text('description')} rows={4} />
+          </Field>
+          <Field label="Source" error={f.errors.sources}><Input {...f.text('sources')} placeholder="e.g. The Verge, arXiv" /></Field>
+        </FormSection>
+        <FormSection title="Links">
+          <Field label="Link to the story" error={f.errors.link}
+            hint={f.form.link && !f.errors.link ? <a href={f.form.link} target="_blank" rel="noreferrer" className="underline">{host(f.form.link)}</a> : undefined}>
+            <Input {...f.text('link')} placeholder="https://…" />
+          </Field>
+          <Field label="Image URL" error={f.errors.image_url}><Input {...f.text('image_url')} placeholder="https://…/cover.jpg" /></Field>
+          {f.form.image_url && !f.errors.image_url && (
+            <img src={f.form.image_url} alt="Preview" referrerPolicy="no-referrer" className="w-full max-h-48 object-cover rounded-md border border-border bg-muted" />
+          )}
+        </FormSection>
+      </form>
+    </Drawer>
   );
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Resources section
-// ──────────────────────────────────────────────────────────────────────────────
+// ─── Resources ────────────────────────────────────────────────────────────────
 
-type ResourceForm = { title: string; description: string; resource_type: string; url: string; group_name: string; order_no: number; };
-const EMPTY_RESOURCE: ResourceForm = { title: '', description: '', resource_type: 'VIDEO', url: '', group_name: '', order_no: 0 };
+function ResourcesView({ showToast, openConfirm, editing, setEditing }: AdminTabProps & {
+  editing: AdminResource | 'new' | null; setEditing: (r: AdminResource | 'new' | null) => void;
+}) {
+  const [type, setType] = useState('all');
+  const [group, setGroup] = useState('all');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<SortState>({ key: 'order', order: 'asc' });
+  const [page, setPage] = useState(1);
+  const q = useDebounced(search);
+  useEffect(() => setPage(1), [type, group, q, sort]);
 
-function ManageResourcesSection({ showToast, openConfirm }: Props) {
-  const qc = useQueryClient();
-  const { data: resourcesList = [], isLoading } = useAdminResources();
-  const [editing, setEditing] = useState<ResourceRecord | null>(null);
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<ResourceForm>(EMPTY_RESOURCE);
-  const [submitting, setSubmitting] = useState(false);
+  const list = useAdminList<AdminResource>('resources', {
+    q, type: type === 'all' ? null : type, group: group === 'all' ? null : group,
+    sort: sort.key, order: sort.order, page, page_size: PAGE_SIZE,
+  });
+  // The whole list in site order, to move one resource up or down without disturbing the rest.
+  const all = useAdminList<AdminResource>('resources', { sort: 'order', page_size: 200 });
+  const summary = useAdminSummary<ResourcesSummary>('resources');
+  const writes = useAdminWrites<AdminResource>('resources', [['admin', 'overview']]);
+  const s = summary.data;
+  const rows = list.data?.items ?? [];
+  const canMove = sort.key === 'order' && sort.order === 'asc' && !q;
 
-  const startAdd = () => { setForm(EMPTY_RESOURCE); setEditing(null); setOpen(true); };
-  const startEdit = (r: ResourceRecord) => {
-    setForm({ title: r.title||'', description: r.description||'', resource_type: r.resource_type||'VIDEO', url: r.url||'', group_name: r.group_name||'', order_no: r.order_no || 0 });
-    setEditing(r); setOpen(true);
+  const move = async (r: AdminResource, dir: -1 | 1) => {
+    const i = rows.findIndex((x) => x.id === r.id);
+    const other = rows[i + dir];
+    const ids = (all.data?.items ?? []).map((x) => x.id);
+    const a = ids.indexOf(r.id), b = other ? ids.indexOf(other.id) : -1;
+    if (a < 0 || b < 0) return;
+    [ids[a], ids[b]] = [ids[b], ids[a]];
+    try { await writes.reorder.mutateAsync(ids); }
+    catch (e) { showToast(errorMessage(e, 'Reordering failed.'), 'error'); }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
+  const remove = (r: AdminResource) => openConfirm(`Delete ${r.title}?`, "It will be removed from the Resources page, with everyone's progress on it. This can't be undone.", async () => {
     try {
-      // Backend routes: POST /api/admin/resources  |  PUT /api/admin/resources/{id}
-      const url = editing ? getApiUrl(`/api/admin/resources/${editing.id}`) : getApiUrl('/api/admin/resources');
-      const method = editing ? 'PUT' : 'POST';
-      const res = await fetch(url, {
-        method, headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ ...form, order_no: Number(form.order_no) }), credentials: 'include',
-      });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.detail || 'Request failed'); }
-      showToast(editing ? 'Resource updated!' : 'Resource added!', 'success');
-      setOpen(false);
-      qc.invalidateQueries({ queryKey: ['admin', 'resources'] });
-    } catch (err: any) { showToast(err.message || 'Error', 'error'); }
-    finally { setSubmitting(false); }
-  };
-
-  const handleDelete = (id: number) => openConfirm('Delete Resource', 'This will permanently delete this resource.', async () => {
-    // Backend: DELETE /api/admin/resources/{id}
-    const res = await fetch(getApiUrl(`/api/admin/resources/${id}`), { method: 'DELETE', headers: getAuthHeaders(), credentials: 'include' });
-    if (res.ok) { showToast('Deleted.', 'success'); qc.invalidateQueries({ queryKey: ['admin', 'resources'] }); }
-    else showToast('Delete failed.', 'error');
+      await writes.remove.mutateAsync(r.id);
+      showToast(`${r.title} deleted.`, 'success');
+      setEditing(null);
+    } catch (e) { showToast(errorMessage(e, 'Delete failed.'), 'error'); }
   }, true);
 
-  const inp = 'w-full px-4 py-2 bg-card border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-sm text-foreground';
+  const columns: Column<AdminResource>[] = [
+    ...(canMove ? [{
+      key: 'move', header: <span className="sr-only">Order</span>, width: 'w-[64px]',
+      render: (r: AdminResource) => {
+        const i = rows.findIndex((x) => x.id === r.id);
+        return (
+          <div className="flex gap-0.5" onClick={(e) => e.stopPropagation()}>
+            <IconButton label={`Move ${r.title} up`} disabled={i === 0 || writes.reorder.isPending} onClick={() => move(r, -1)} className="w-6 h-6 disabled:opacity-30"><ArrowUp size={13} /></IconButton>
+            <IconButton label={`Move ${r.title} down`} disabled={i === rows.length - 1 || writes.reorder.isPending} onClick={() => move(r, 1)} className="w-6 h-6 disabled:opacity-30"><ArrowDown size={13} /></IconButton>
+          </div>
+        );
+      },
+    } satisfies Column<AdminResource>] : []),
+    {
+      key: 'title', header: 'Resource', sortKey: 'title',
+      render: (r) => (
+        <div className="min-w-0">
+          <div className="font-medium text-foreground truncate">{r.title}</div>
+          <div className="text-xs text-muted-foreground truncate">{r.description || 'No description'}</div>
+        </div>
+      ),
+    },
+    { key: 'type', header: 'Type', sortKey: 'type', width: 'w-[11%]', hideBelow: 'sm', render: (r) => <Badge tone={TYPE_TONE[r.resource_type] ?? 'neutral'}>{typeLabel(r.resource_type)}</Badge> },
+    { key: 'group', header: 'Group', sortKey: 'group', width: 'w-[18%]', hideBelow: 'md', render: (r) => <span className="text-xs text-foreground truncate block">{r.group_name}</span> },
+    { key: 'link', header: 'Link', width: 'w-[17%]', hideBelow: 'lg', render: (r) => <LinkOut href={r.url} /> },
+    { key: 'actions', header: <span className="sr-only">Actions</span>, width: 'w-[84px]', align: 'right',
+      render: (r) => <RowActions label={r.title} onEdit={() => setEditing(r)} onDelete={() => remove(r)} /> },
+  ];
 
+  const data = list.data;
+  const topType = s && Object.entries(s.by_type).sort((a, b) => b[1] - a[1])[0];
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">Manage Resources</h2>
-          <p className="text-muted-foreground text-sm mt-0.5">Add, edit, or remove curriculum topics and learning resources</p>
-        </div>
-        <button onClick={startAdd} className="bg-primary hover:bg-primary/95 text-primary-foreground px-4 py-2 rounded-lg flex items-center gap-2 transition-colors shadow-sm text-sm font-semibold">
-          <Plus size={18} /> Add Resource
-        </button>
-      </div>
+    <>
+      <StatStrip loading={!s} stats={[
+        { label: 'Resources', value: s?.total ?? 0, hint: 'On the Resources page' },
+        { label: 'Groups', value: s?.groups.length ?? 0, hint: s?.groups.slice(0, 2).map((g) => g.name).join(', ') },
+        { label: 'Most common type', value: topType ? typeLabel(topType[0]) : '—', hint: topType ? `${topType[1]} resources` : '' },
+        { label: 'Types used', value: s ? Object.keys(s.by_type).length : 0,
+          hint: s && Object.entries(s.by_type).map(([t, n]) => `${n} ${typeLabel(t).toLowerCase()}`).join(' · ') },
+      ]} />
 
-      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
-        {isLoading ? (
-          <div className="p-12 text-center flex flex-col items-center text-muted-foreground">
-            <Loader2 className="w-8 h-8 animate-spin mb-4 text-primary" />
-            <p>Loading resources…</p>
-          </div>
-        ) : resourcesList.length === 0 ? (
-          <div className="p-12 text-center text-muted-foreground">
-            <BookOpen className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-            <p className="text-lg font-medium mb-1">No resources found</p>
-            <p className="text-sm">Click 'Add Resource' to get started.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-border bg-secondary/30 text-muted-foreground text-xs uppercase tracking-wider font-bold">
-                  <th className="p-4 py-3">Title</th>
-                  <th className="p-4 py-3">Topic / Group</th>
-                  <th className="p-4 py-3">Type</th>
-                  <th className="p-4 py-3">Order</th>
-                  <th className="p-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {resourcesList.map((r) => (
-                  <tr key={r.id} className="border-b border-border/50 hover:bg-secondary/20 transition-colors">
-                    <td className="p-4">
-                      <div className="font-semibold text-foreground">{r.title}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5 max-w-sm truncate">{r.description}</div>
-                    </td>
-                    <td className="p-4 text-foreground text-sm font-semibold">{r.group_name}</td>
-                    <td className="p-4">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">{r.resource_type}</span>
-                    </td>
-                    <td className="p-4 text-muted-foreground text-sm">{r.order_no}</td>
-                    <td className="p-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button onClick={() => startEdit(r)} className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded transition-colors"><Edit size={16} /></button>
-                        <button onClick={() => handleDelete(r.id)} className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded transition-colors"><Trash2 size={16} /></button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <Toolbar>
+        <FilterSelect label="Group" value={group} onChange={setGroup} options={[
+          { id: 'all', label: 'All groups' },
+          ...(s?.groups ?? []).map((g) => ({ id: g.name, label: `${g.name} (${g.count})` })),
+        ]} />
+        <FilterSelect label="Type" value={type} onChange={setType} options={[
+          { id: 'all', label: 'Any type' },
+          ...Object.entries(s?.by_type ?? {}).sort().map(([t, n]) => ({ id: t, label: `${typeLabel(t)} (${n})` })),
+        ]} />
+        <SearchInput className="w-full sm:w-64 sm:ml-auto" value={search} onChange={setSearch} placeholder="Search title, group, link" />
+      </Toolbar>
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="relative bg-card border border-border rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto z-10">
-            <div className="flex items-center justify-between p-6 border-b border-border">
-              <h3 className="text-xl font-bold text-foreground">{editing ? 'Edit Resource' : 'Add Resource'}</h3>
-              <button onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground p-1"><X size={20} /></button>
-            </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-5 text-left">
-              <div><label className="block text-sm font-medium text-foreground mb-1">Title</label>
-                <input type="text" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className={inp} placeholder="Enter resource title" required /></div>
-              <div><label className="block text-sm font-medium text-foreground mb-1">Description</label>
-                <textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} rows={3} className={inp} placeholder="Enter short description" required /></div>
-              <div className="grid grid-cols-2 gap-4">
-                <div><label className="block text-sm font-medium text-foreground mb-1">Resource Type</label>
-                  <select value={form.resource_type} onChange={e => setForm({...form, resource_type: e.target.value})} className={inp}>
-                    {['VIDEO','COURSE','BOOK','PAPER'].map(t => <option key={t} value={t}>{t.charAt(0)+t.slice(1).toLowerCase()}</option>)}
-                  </select></div>
-                <div><label className="block text-sm font-medium text-foreground mb-1">Order No</label>
-                  <input type="number" value={form.order_no} onChange={e => setForm({...form, order_no: parseInt(e.target.value) || 0})} className={inp} placeholder="0" /></div>
-              </div>
-              <div><label className="block text-sm font-medium text-foreground mb-1">URL (Resource Link)</label>
-                <input type="url" value={form.url} onChange={e => setForm({...form, url: e.target.value})} className={inp} placeholder="https://…" required /></div>
-              <div><label className="block text-sm font-medium text-foreground mb-1">Topic / Group Name</label>
-                <input type="text" value={form.group_name} onChange={e => setForm({...form, group_name: e.target.value})} className={inp} placeholder="e.g. Start Here, Neural Networks" required /></div>
-              <div className="flex gap-3 pt-4 border-t border-border">
-                <button type="button" onClick={() => setOpen(false)} className="flex-1 px-4 py-2 border border-border text-foreground rounded-lg font-medium hover:bg-secondary/60 transition-colors">Cancel</button>
-                <button type="submit" disabled={submitting} className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/95 transition-colors flex items-center justify-center disabled:opacity-50">
-                  {submitting ? <Loader2 size={18} className="animate-spin" /> : editing ? 'Update Resource' : 'Add Resource'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+      <DataTable<AdminResource>
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.id}
+        loading={list.isLoading}
+        refreshing={(list.isFetching && !list.isLoading) || writes.reorder.isPending}
+        error={list.error ? errorMessage(list.error, "Couldn't load resources.") : null}
+        empty={search || type !== 'all' || group !== 'all' ? 'No resources match these filters.' : 'No resources yet. Add the first one.'}
+        sort={sort}
+        onSort={setSort}
+        onRowClick={setEditing}
+        footer={data && <Pagination page={data.page} pages={data.pages} total={data.total} pageSize={data.page_size} onPage={setPage} />}
+      />
+
+      <ResourceDrawer editing={editing} groups={s?.groups.map((g) => g.name) ?? []} types={Object.keys(s?.by_type ?? {})} onClose={() => setEditing(null)} onDelete={remove}
+        save={async (id, body) => {
+          if (id) await writes.update.mutateAsync({ id, body });
+          else await writes.create.mutateAsync(body);
+          showToast(id ? 'Resource saved.' : 'Resource added.', 'success');
+          setEditing(null);
+        }} />
+    </>
   );
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Export
-// ──────────────────────────────────────────────────────────────────────────────
+type ResourceForm = { title: string; description: string; resource_type: string; url: string; group_name: string };
+const EMPTY_RESOURCE: ResourceForm = { title: '', description: '', resource_type: 'VIDEO', url: '', group_name: '' };
+
+function ResourceDrawer({ editing, groups, types, onClose, onDelete, save }: {
+  editing: AdminResource | 'new' | null; groups: string[]; types: string[]; onClose: () => void; onDelete: (r: AdminResource) => void;
+  save: (id: number | null, body: ResourceForm) => Promise<void>;
+}) {
+  const f = useEditForm<AdminResource, ResourceForm>(editing, EMPTY_RESOURCE, (r) => ({
+    title: r.title, description: r.description, resource_type: r.resource_type, url: r.url, group_name: r.group_name,
+  }));
+  const check = () => {
+    const e: Record<string, string> = {};
+    if (!f.form.title.trim()) e.title = 'Title is required.';
+    if (!f.form.url.trim()) e.url = 'Link is required.';
+    if (!f.form.group_name.trim()) e.group_name = 'Group is required.';
+    if (!f.form.resource_type.trim()) e.resource_type = 'Type is required.';
+    return e;
+  };
+  const submit = f.submit(() => save(f.row?.id ?? null, f.form), check);
+  const groupList = useMemo(() => Array.from(new Set(groups)), [groups]);
+  const typeList = useMemo(() => Array.from(new Set([...types, ...RESOURCE_TYPES])).sort(), [types]);
+
+  return (
+    <Drawer open={editing !== null} onClose={onClose}
+      title={f.row ? f.row.title : 'Add resource'}
+      description={f.row ? `${typeLabel(f.row.resource_type)} in ${f.row.group_name}` : 'Added at the end of the list.'}
+      footer={<>
+        {f.row && <Button variant="danger" className="mr-auto" icon={<Trash2 size={13} />} onClick={() => onDelete(f.row!)}>Delete</Button>}
+        {f.formError && <span className="text-xs text-danger mr-2 truncate">{f.formError}</span>}
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="primary" type="submit" form="resource-form" loading={f.saving}>{f.row ? 'Save changes' : 'Add resource'}</Button>
+      </>}>
+      <form id="resource-form" onSubmit={submit}>
+        <FormSection title="Resource">
+          <Field label="Title" required error={f.errors.title}><Input {...f.text('title')} placeholder="e.g. Neural Networks: Zero to Hero" /></Field>
+          <Field label="Description" error={f.errors.description}><Textarea {...f.text('description')} rows={3} placeholder="Why it's worth the time" /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Type" required error={f.errors.resource_type}>
+              <Input {...f.text('resource_type')} list="resource-types" placeholder="e.g. COURSE" className="uppercase" />
+              <datalist id="resource-types">{typeList.map((t) => <option key={t} value={t} />)}</datalist>
+            </Field>
+            <Field label="Group" required error={f.errors.group_name} hint="Pick one or type a new group">
+              <Input {...f.text('group_name')} list="resource-groups" placeholder="e.g. Start Here" />
+              <datalist id="resource-groups">{groupList.map((g) => <option key={g} value={g} />)}</datalist>
+            </Field>
+          </div>
+        </FormSection>
+        <FormSection title="Link">
+          <Field label="URL" required error={f.errors.url}
+            hint={f.form.url && !f.errors.url ? <a href={f.form.url} target="_blank" rel="noreferrer" className="underline">{host(f.form.url)}</a> : undefined}>
+            <Input {...f.text('url')} placeholder="https://…" />
+          </Field>
+        </FormSection>
+      </form>
+    </Drawer>
+  );
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
 type Subtab = 'news' | 'resources';
 
-export default function ManageNewsResourcesTab(props: Props) {
-  const [subtab, setSubtab] = useState<Subtab>('news');
+export default function ManageNewsResourcesTab(props: AdminTabProps) {
+  const [tab, setTab] = useState<Subtab>('news');
+  const [editingNews, setEditingNews] = useState<AdminNews | 'new' | null>(null);
+  const [editingResource, setEditingResource] = useState<AdminResource | 'new' | null>(null);
+  const news = useAdminSummary<NewsSummary>('news');
+  const resources = useAdminSummary<ResourcesSummary>('resources');
+
   return (
-    <motion.div key="manageNewsResources" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <div className="flex gap-2 mb-6 border-b border-border pb-4">
-        {(['news', 'resources'] as Subtab[]).map(t => (
-          <button key={t} onClick={() => setSubtab(t)}
-            className={`px-4 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${subtab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60'}`}>
-            {t === 'news' ? 'News & Affairs' : 'Resources'}
-          </button>
-        ))}
-      </div>
-      {subtab === 'news' ? <ManageNewsSection {...props} /> : <ManageResourcesSection {...props} />}
-    </motion.div>
+    <AdminPage title="News & Resources" description="Stories on the News page, and the learning resources list."
+      actions={
+        <Button variant="primary" icon={<Plus size={14} />}
+          onClick={() => (tab === 'news' ? setEditingNews('new') : setEditingResource('new'))}>
+          {tab === 'news' ? 'Add news' : 'Add resource'}
+        </Button>
+      }>
+      <PageTabs<Subtab> value={tab} onChange={setTab} tabs={[
+        { id: 'news', label: 'News', count: news.data?.total },
+        { id: 'resources', label: 'Resources', count: resources.data?.total },
+      ]} />
+      {tab === 'news'
+        ? <NewsView {...props} editing={editingNews} setEditing={setEditingNews} />
+        : <ResourcesView {...props} editing={editingResource} setEditing={setEditingResource} />}
+    </AdminPage>
   );
 }

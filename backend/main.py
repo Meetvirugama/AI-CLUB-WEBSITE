@@ -100,6 +100,7 @@ from roadmap_progress.routes import router as roadmap_progress_router
 from admin_api.members import router as admin_members_router
 from admin_api.projects import router as admin_projects_router
 from admin_api.overview import router as admin_overview_router
+from admin_api.news_resources import news_router as admin_news_router, resources_router as admin_resources_router
 
 # ── Chatbot Analytics module ───────────────────────────────────────────────
 from chatbot.analytics.models import ChatUsageEvent, ChatDailyMetric, ProviderKeyStats
@@ -216,6 +217,8 @@ app.include_router(roadmap_progress_router)
 app.include_router(admin_members_router)
 app.include_router(admin_projects_router)
 app.include_router(admin_overview_router)
+app.include_router(admin_news_router)
+app.include_router(admin_resources_router)
 app.include_router(chatbot_analytics_router)
 app.include_router(chatbot_rag_router)
 app.include_router(chatbot_router)

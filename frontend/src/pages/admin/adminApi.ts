@@ -60,7 +60,11 @@ export function useAdminWrites<T, TIn = Partial<T>>(resource: string, alsoRefres
     mutationFn: (id: number) => api.delete<{ deleted: number }>(`/api/admin/${resource}/${id}`),
     onSuccess: refresh,
   });
-  return { create, update, remove };
+  const reorder = useMutation({
+    mutationFn: (ids: number[]) => api.post<{ reordered: number }>(`/api/admin/${resource}/reorder`, { ids }),
+    onSuccess: refresh,
+  });
+  return { create, update, remove, reorder };
 }
 
 /** `value`, once it has stopped changing for `ms`. */
@@ -84,3 +88,15 @@ export function fieldErrors(error: unknown): Record<string, string> {
 
 export const errorMessage = (error: unknown, fallback = 'Something went wrong.') =>
   (error as Error | null)?.message || fallback;
+
+/** Props every admin page gets from the shell. */
+export interface AdminTabProps {
+  showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  openConfirm: (title: string, msg: string, onConfirm: () => Promise<void> | void, isDestructive?: boolean) => void;
+}
+
+/** The host of a URL, for showing links compactly (github.com, arxiv.org). */
+export const host = (url: string) => { try { return new URL(url).host.replace(/^www\./, ''); } catch { return url; } };
+
+export const fmtDate = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '—';

@@ -76,41 +76,5 @@ async def reset_progress(
     await db.commit()
     return {"status": "success", "message": "All progress reset successfully"}
 
-# ── Admin Resource CRUD ──────────────────────────────────────────
 
-@router.post("/api/admin/resources", response_model=ClubResourceResponse, dependencies=[Depends(require_admin)])
-async def create_resource(data: ResourceCreate, db: AsyncSession = Depends(get_db)):
-    resource = ClubResource(**data.model_dump())
-    db.add(resource)
-    await db.commit()
-    await db.refresh(resource)
-    return resource
-
-@router.put("/api/admin/resources/{resource_id}", response_model=ClubResourceResponse, dependencies=[Depends(require_admin)])
-async def update_resource(
-    resource_id: int,
-    data: ResourceUpdate,
-    db: AsyncSession = Depends(get_db)
-):
-    resource = await db.get(ClubResource, resource_id)
-    if not resource:
-        raise HTTPException(status_code=404, detail="Resource not found")
-    
-    update_data = data.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(resource, key, value)
-        
-    await db.commit()
-    await db.refresh(resource)
-    return resource
-
-@router.delete("/api/admin/resources/{resource_id}", dependencies=[Depends(require_admin)])
-async def delete_resource(resource_id: int, db: AsyncSession = Depends(get_db)):
-    resource = await db.get(ClubResource, resource_id)
-    if not resource:
-        raise HTTPException(status_code=404, detail="Resource not found")
-        
-    await db.delete(resource)
-    await db.commit()
-    return {"status": "success", "message": "Resource deleted successfully"}
-
+# Admin writes live in admin_api/news_resources.py (/api/admin/resources).
