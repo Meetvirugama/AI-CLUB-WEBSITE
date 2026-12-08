@@ -104,6 +104,7 @@ from admin_api.news_resources import news_router as admin_news_router, resources
 from admin_api.showcase import past_events_router as admin_past_events_router, achievements_router as admin_achievements_router
 from admin_api.veneza import router as admin_veneza_router
 from admin_api.home_topics import router as admin_home_topics_router
+from admin_api.events import router as admin_events_router
 
 # ── Chatbot Analytics module ───────────────────────────────────────────────
 from chatbot.analytics.models import ChatUsageEvent, ChatDailyMetric, ProviderKeyStats
@@ -206,6 +207,7 @@ app.include_router(auth_router)
 app.include_router(events_router)
 app.include_router(forms_router)
 app.include_router(registrations_router)
+app.include_router(admin_events_router)  # before admin_router: see admin_api/events.py
 app.include_router(admin_router)
 app.include_router(achievements_router)
 app.include_router(members_router)

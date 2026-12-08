@@ -1,542 +1,266 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+/**
+ * Registrations: everyone who registered, for one event or all of them, with each registration's answers.
+ * Lists from /api/admin/registrations (+ /summary); one registration from /api/admin/registrations/{id}.
+ */
+import { useEffect, useState } from 'react';
+import { Download, FileText, Trash2, Users } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { AdminPage, StatStrip, Toolbar, Segmented, SearchInput, DataTable, Pagination, Drawer, Spinner, Column, SortState } from './ui/layout';
+import { Avatar, Badge, Button, Field, Input, Select, cx } from './ui/primitives';
+import { AdminTabProps, errorMessage, useAdminList, useDebounced } from './adminApi';
+import { api } from '../../lib/apiClient';
+import { getApiUrl } from '../../lib/api';
 import {
-  Loader2, Download, Eye, Trash2, ChevronLeft,
-  ChevronRight as ChevronRightIcon, Search, X,
-  Pencil, Check, Users, User, Mail, Calendar,
-  FileText, AlertTriangle
-} from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useAdminRegistrations } from './queries';
-import { getApiUrl, getAuthHeaders } from '../../lib/api';
+  RegistrationDetail, RegistrationRow, RegistrationsSummary, eventDates, exportRegistrationsCsv, fmtDateTime,
+  useEventOptions, useRegistrationDetail, useRegistrationWrites,
+} from './events/eventsApi';
 
-interface RegistrationsTabProps {
-  events: any[];
-  selectedEventId: number | '';
-  setSelectedEventId: (id: number | '') => void;
-  openConfirm: (title: string, message: string, onConfirm: () => void) => void;
-  fetchRegistrationDetail: (regId: number) => void;
-  showToast: (msg: string, type: 'success' | 'error' | 'info') => void;
+type Kind = 'all' | 'team' | 'individual';
+
+interface Props extends AdminTabProps {
+  eventId: number | null;
+  setEventId: (id: number | null) => void;
 }
 
-// ── Inline Edit Modal ─────────────────────────────────────────────────────────
-function EditModal({
-  reg,
-  onClose,
-  onSave,
-  showToast,
-}: {
-  reg: any;
-  onClose: () => void;
-  onSave: () => void;
-  showToast: (msg: string, type: 'success' | 'error' | 'info') => void;
-}) {
-  const [name, setName] = useState(reg.user_name || '');
-  const [email, setEmail] = useState(reg.user_email || '');
-  const [teamName, setTeamName] = useState(reg.team_name || '');
-  const [saving, setSaving] = useState(false);
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      const res = await fetch(getApiUrl(`/api/admin/registrations/${reg.id}`), {
-        method: 'PATCH',
-        headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ user_name: name, user_email: email, team_name: teamName || null }),
-      });
-      if (res.ok) {
-        showToast('Registration updated successfully.', 'success');
-        onSave();
-        onClose();
-      } else {
-        const err = await res.json();
-        showToast('Update failed: ' + (err.detail || 'Unknown error'), 'error');
-      }
-    } catch (e: any) {
-      showToast('Error: ' + e.message, 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <motion.div
-        initial={{ scale: 0.95, opacity: 0, y: 16 }}
-        animate={{ scale: 1, opacity: 1, y: 0 }}
-        exit={{ scale: 0.95, opacity: 0, y: 16 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-        className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-indigo-50">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center">
-              <Pencil size={14} className="text-indigo-600" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-slate-800 text-sm">Edit Registration</h3>
-              <p className="text-xs text-slate-500">ID #{reg.id}</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-          >
-            <X size={16} />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="px-6 py-5 space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1.5">Full Name</label>
-            <div className="relative">
-              <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all"
-                placeholder="Full name"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1.5">Email Address</label>
-            <div className="relative">
-              <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all"
-                placeholder="Email address"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1.5">
-              Team Name <span className="text-slate-400">(optional)</span>
-            </label>
-            <div className="relative">
-              <Users size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                value={teamName}
-                onChange={(e) => setTeamName(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all"
-                placeholder="Leave blank for individual"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="flex gap-3 px-6 pb-5">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition-all"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-            {saving ? 'Saving…' : 'Save Changes'}
-          </button>
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-// ── Main Component ────────────────────────────────────────────────────────────
-export default function RegistrationsTab({
-  events,
-  selectedEventId,
-  setSelectedEventId,
-  openConfirm,
-  fetchRegistrationDetail,
-  showToast
-}: RegistrationsTabProps) {
-  const queryClient = useQueryClient();
-  const [searchInput, setSearchInput] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+export default function RegistrationsTab({ showToast, openConfirm, eventId, setEventId }: Props) {
+  const events = useEventOptions();
+  const event = events.data?.find((e) => e.id === eventId) ?? null;
+  const [kind, setKind] = useState<Kind>('all');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<SortState>({ key: 'registered', order: 'desc' });
   const [page, setPage] = useState(1);
-  const [editingReg, setEditingReg] = useState<any | null>(null);
-  const limit = 50;
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const q = useDebounced(search);
+  useEffect(() => setPage(1), [eventId, kind, q, sort]);
 
-  const { data, isLoading } = useAdminRegistrations(selectedEventId, searchQuery, page, limit);
-  const registrations = data?.registrations || [];
-  const totalPages = data?.total_pages || 1;
-  const total = data?.total || 0;
+  const list = useAdminList<RegistrationRow>('registrations', {
+    event_id: eventId, kind: kind === 'all' ? null : kind, q, sort: sort.key, order: sort.order, page, page_size: 50,
+  });
+  const summary = useQuery({
+    queryKey: ['admin', 'registrations', 'summary', eventId],
+    queryFn: () => api.get<RegistrationsSummary>(`/api/admin/registrations/summary${eventId ? `?event_id=${eventId}` : ''}`, { cache: 'no-store' }),
+    staleTime: 15_000,
+  });
+  const writes = useRegistrationWrites();
+  const s = summary.data;
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSearchQuery(searchInput);
-    setPage(1);
+  const remove = (r: Pick<RegistrationRow, 'id' | 'user_name' | 'event_title'>) => openConfirm(`Delete ${r.user_name}'s registration?`,
+    `They'll be removed from ${r.event_title}, with their answers, team and uploaded files. This can't be undone.`,
+    async () => {
+      try { await writes.remove.mutateAsync(r.id); showToast('Registration deleted.', 'success'); setOpenId(null); }
+      catch (e) { showToast(errorMessage(e, 'Delete failed.'), 'error'); }
+    }, true);
+
+  const exportCsv = async () => {
+    if (!event) return;
+    setExporting(true);
+    try { await exportRegistrationsCsv(event.id, event.title || 'event'); }
+    catch (e) { showToast(errorMessage(e, 'Export failed.'), 'error'); }
+    finally { setExporting(false); }
   };
 
-  const handleClearSearch = () => {
-    setSearchInput('');
-    setSearchQuery('');
-    setPage(1);
-  };
+  const columns: Column<RegistrationRow>[] = [
+    {
+      key: 'name', header: 'Registrant', sortKey: 'name',
+      render: (r) => (
+        <div className="flex items-center gap-3 min-w-0">
+          <Avatar name={r.user_name} size={28} />
+          <div className="min-w-0">
+            <div className="font-medium text-foreground truncate">{r.user_name}</div>
+            <div className="text-xs text-muted-foreground truncate">{r.user_email}</div>
+          </div>
+        </div>
+      ),
+    },
+    ...(eventId ? [] : [{
+      key: 'event', header: 'Event', sortKey: 'event', width: 'w-[24%]', hideBelow: 'md' as const,
+      render: (r: RegistrationRow) => <span className="text-xs text-foreground truncate block">{r.event_title}</span>,
+    }]),
+    {
+      key: 'team', header: 'Team', width: 'w-[20%]', hideBelow: 'sm',
+      render: (r) => r.team_name
+        ? <span className="inline-flex items-center gap-1.5 text-xs text-foreground min-w-0"><Users size={12} className="text-muted-foreground shrink-0" /><span className="truncate">{r.team_name}</span><span className="text-muted-foreground shrink-0">· {r.team_size}</span></span>
+        : <span className="text-xs text-muted-foreground">Individual</span>,
+    },
+    { key: 'registered', header: 'Registered', sortKey: 'registered', width: 'w-[18%]', hideBelow: 'lg', render: (r) => <span className="text-xs text-muted-foreground">{fmtDateTime(r.registered_at)}</span> },
+    {
+      key: 'actions', header: <span className="sr-only">Actions</span>, width: 'w-[56px]', align: 'right',
+      render: (r) => (
+        <button aria-label={`Delete ${r.user_name}'s registration`} onClick={(e) => { e.stopPropagation(); remove(r); }}
+          className="w-7 h-7 inline-flex items-center justify-center rounded-md text-muted-foreground opacity-60 group-hover:opacity-100 hover:text-danger hover:bg-muted">
+          <Trash2 size={14} />
+        </button>
+      ),
+    },
+  ];
 
-  const handleExportCSV = async () => {
-    if (!selectedEventId) return;
-    const ev = events.find(e => e.id === selectedEventId);
-    const title = ev ? ev.title : `event_${selectedEventId}`;
-    try {
-      const res = await fetch(getApiUrl(`/api/admin/events/${selectedEventId}/export`), {
-        headers: getAuthHeaders(),
-        credentials: 'include'
-      });
-      if (!res.ok) throw new Error('Export failed');
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${title.toLowerCase().replace(/\s+/g, '_')}_registrations.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      showToast('CSV exported successfully.', 'success');
-    } catch (e: any) {
-      showToast('Failed to export CSV: ' + e.message, 'error');
-    }
-  };
+  const data = list.data;
+  const filtered = !!(search || kind !== 'all');
+  return (
+    <AdminPage title="Registrations" description={event ? `${event.title} · ${eventDates(event)}` : 'Everyone who registered, across all events.'}
+      actions={<>
+        <Select aria-label="Event" value={eventId ?? ''} onChange={(e) => setEventId(e.target.value ? Number(e.target.value) : null)} className="h-8 w-64 text-xs">
+          <option value="">All events</option>
+          {(events.data ?? []).map((e) => <option key={e.id} value={e.id}>{e.title || 'Untitled'} · {e.registration_count}</option>)}
+        </Select>
+        <Button icon={<Download size={14} />} onClick={exportCsv} loading={exporting} disabled={!event}
+          title={event ? 'Download every registration for this event' : 'Choose an event to export'}>Export CSV</Button>
+      </>}>
+      <StatStrip loading={!s} stats={[
+        { label: 'Registrations', value: s?.total ?? 0, hint: event ? 'For this event' : 'All events' },
+        { label: 'Last 7 days', value: s?.last_7d ?? 0, hint: <MiniBars days={s?.by_day ?? []} /> },
+        { label: 'Teams', value: s?.teams ?? 0, hint: s && s.teams ? `${+((s.people - (s.total - s.teams)) / s.teams).toFixed(1)} people per team on average` : 'None yet' },
+        { label: 'People', value: s?.people ?? 0, hint: 'Including team members' },
+      ]} />
 
-  const handleDeleteRegistration = (reg: any) => {
-    openConfirm(
-      'Delete Registration',
-      `Are you sure you want to permanently delete the registration for "${reg.user_name}"? This cannot be undone.`,
-      async () => {
-        try {
-          const res = await fetch(getApiUrl(`/api/admin/registrations/${reg.id}`), {
-            method: 'DELETE',
-            headers: getAuthHeaders(),
-            credentials: 'include'
-          });
-          if (res.ok) {
-            showToast('Registration deleted.', 'success');
-            queryClient.invalidateQueries({ queryKey: ['admin', 'registrations'] });
-            queryClient.invalidateQueries({ queryKey: ['admin', 'dashboardMetrics'] });
-          } else {
-            const errData = await res.json();
-            showToast('Deletion failed: ' + (errData.detail || 'Server error'), 'error');
-          }
-        } catch (e: any) {
-          showToast('Error: ' + e.message, 'error');
-        }
-      }
-    );
-  };
+      <Toolbar>
+        <Segmented<Kind> value={kind} onChange={setKind} options={[
+          { id: 'all', label: 'All' }, { id: 'individual', label: 'Individuals' }, { id: 'team', label: 'Teams' },
+        ]} />
+        <SearchInput className="w-full sm:w-72 sm:ml-auto" value={search} onChange={setSearch} placeholder="Search name, email, team" />
+      </Toolbar>
 
-  const selectedEvent = events.find(e => e.id === selectedEventId);
+      <DataTable<RegistrationRow>
+        columns={columns}
+        rows={data?.items ?? []}
+        rowKey={(r) => r.id}
+        loading={list.isLoading}
+        refreshing={list.isFetching && !list.isLoading}
+        error={list.error ? errorMessage(list.error, "Couldn't load registrations.") : null}
+        empty={filtered ? 'No registrations match these filters.' : event ? 'Nobody has registered for this event yet.' : 'No registrations yet.'}
+        sort={sort}
+        onSort={setSort}
+        onRowClick={(r) => setOpenId(r.id)}
+        footer={data && <Pagination page={data.page} pages={data.pages} total={data.total} pageSize={data.page_size} onPage={setPage} />}
+      />
+
+      <RegistrationDrawer id={openId} onClose={() => setOpenId(null)} onDelete={remove}
+        saveTeam={async (id, team_name) => {
+          await writes.update.mutateAsync({ id, body: { team_name } });
+          showToast('Team name saved.', 'success');
+        }} />
+    </AdminPage>
+  );
+}
+
+/** Registrations per day for the last 14 days, as a tiny bar row. */
+function MiniBars({ days }: { days: { date: string; count: number }[] }) {
+  if (!days.length) return null;
+  const max = Math.max(1, ...days.map((d) => d.count));
+  return (
+    <span className="inline-flex items-end gap-[2px] h-4" role="img" aria-label="Registrations per day, last 14 days">
+      {days.map((d) => (
+        <span key={d.date} title={`${d.date}: ${d.count}`} className={cx('w-1 rounded-[1px]', d.count ? 'bg-foreground/60' : 'bg-border')}
+          style={{ height: `${Math.max(2, (d.count / max) * 16)}px` }} />
+      ))}
+    </span>
+  );
+}
+
+// ─── One registration ─────────────────────────────────────────────────────────
+
+function RegistrationDrawer({ id, onClose, onDelete, saveTeam }: {
+  id: number | null; onClose: () => void;
+  onDelete: (r: Pick<RegistrationRow, 'id' | 'user_name' | 'event_title'>) => void;
+  saveTeam: (id: number, name: string) => Promise<void>;
+}) {
+  const detail = useRegistrationDetail(id);
+  const r = detail.data;
+  return (
+    <Drawer open={id !== null} onClose={onClose} width="max-w-2xl"
+      title={r?.user_name ?? 'Registration'}
+      description={r ? `${r.event_title} · Registered ${fmtDateTime(r.registered_at)}` : undefined}
+      footer={r && <>
+        <Button variant="danger" className="mr-auto" icon={<Trash2 size={13} />} onClick={() => onDelete(r)}>Delete registration</Button>
+        <Button onClick={onClose}>Close</Button>
+      </>}>
+      {detail.isLoading ? <div className="flex justify-center py-16"><Spinner /></div>
+        : detail.error || !r ? <p className="text-sm text-danger py-8 text-center">{errorMessage(detail.error, "Couldn't load this registration.")}</p>
+        : <RegistrationBody r={r} saveTeam={saveTeam} />}
+    </Drawer>
+  );
+}
+
+function RegistrationBody({ r, saveTeam }: { r: RegistrationDetail; saveTeam: (id: number, name: string) => Promise<void> }) {
+  const [team, setTeam] = useState(r.team_name ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => { setTeam(r.team_name ?? ''); setError(''); }, [r.id, r.team_name]);
+
+  const answers = Object.entries(r.responses_flat ?? {});
+  const fileFor = (label: string) => r.uploaded_files?.find((f) => f.field_label === label);
+  const members = r.team?.members ?? [];
 
   return (
-    <>
-      {/* Edit Modal */}
-      <AnimatePresence>
-        {editingReg && (
-          <EditModal
-            reg={editingReg}
-            onClose={() => setEditingReg(null)}
-            onSave={() => queryClient.invalidateQueries({ queryKey: ['admin', 'registrations'] })}
-            showToast={showToast}
-          />
-        )}
-      </AnimatePresence>
-
-      <motion.div
-        key="reg"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0 }}
-        className="flex flex-col h-full space-y-5"
-      >
-        {/* ── Top Controls ── */}
-        <div className="flex flex-col gap-4 shrink-0">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-bold font-display text-slate-800">Registration Management</h2>
-              <p className="text-xs text-slate-500 mt-0.5">View, edit, and manage event registrations</p>
-            </div>
-
-            {selectedEventId && (
-              <button
-                onClick={handleExportCSV}
-                className="flex items-center gap-2 px-4 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold rounded-xl hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all"
-              >
-                <Download size={14} />
-                Export CSV
-              </button>
-            )}
-          </div>
-
-          {/* Filter Row */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            {/* Event Selector */}
-            <div className="relative flex-1 min-w-0">
-              <select
-                value={selectedEventId}
-                onChange={(e) => {
-                  setSelectedEventId(Number(e.target.value));
-                  setPage(1);
-                  setSearchInput('');
-                  setSearchQuery('');
-                }}
-                className="w-full appearance-none bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all cursor-pointer pr-10 truncate shadow-sm"
-              >
-                <option value="" disabled>— Select an event —</option>
-                {events.map(ev => (
-                  <option key={ev.id} value={ev.id}>{ev.title}</option>
-                ))}
-              </select>
-              <ChevronRightIcon size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 rotate-90 pointer-events-none" />
-            </div>
-
-            {/* Search */}
-            <form onSubmit={handleSearchSubmit} className="flex gap-2">
-              <div className="relative">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Search by name, email…"
-                  className="bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 w-52 transition-all shadow-sm"
-                />
-                {searchInput && (
-                  <button
-                    type="button"
-                    onClick={handleClearSearch}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
-              <button
-                type="submit"
-                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl transition-all shadow-sm"
-              >
-                Search
-              </button>
-            </form>
-          </div>
-
-          {/* Stats bar */}
-          {selectedEventId && !isLoading && (
-            <div className="flex items-center gap-4 text-xs text-slate-500">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-indigo-500 inline-block" />
-                <strong className="text-slate-700">{total}</strong> total registrations
-              </span>
-              {searchQuery && (
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
-                  Filtered by &ldquo;<strong className="text-slate-700">{searchQuery}</strong>&rdquo;
-                  <button onClick={handleClearSearch} className="text-indigo-600 hover:underline ml-1">Clear</button>
-                </span>
-              )}
-            </div>
-          )}
+    <div className="space-y-6">
+      <section className="flex items-center gap-3">
+        <Avatar name={r.user_name} size={40} />
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-foreground truncate">{r.user_name}</p>
+          <p className="text-xs text-muted-foreground truncate">{r.user_email}</p>
         </div>
+        <Badge className="ml-auto" tone={r.team_name ? 'info' : 'neutral'}>{r.team_name ? `Team of ${members.length + 1}` : 'Individual'}</Badge>
+      </section>
 
-        {/* ── Content ── */}
-        {selectedEvent?.registration_link ? (
-          <div className="flex flex-col items-center justify-center flex-1 py-16 text-center bg-amber-50 border border-amber-200 rounded-2xl">
-            <div className="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center mb-4">
-              <AlertTriangle size={22} className="text-amber-600" />
-            </div>
-            <p className="text-sm font-medium text-slate-700 mb-1">External Registration Link</p>
-            <p className="text-xs text-slate-500 max-w-xs">
-              This event uses an external form. Internal registrations are disabled.
-            </p>
-            <a
-              href={selectedEvent.registration_link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 text-xs text-indigo-600 hover:underline"
-            >
-              {selectedEvent.registration_link}
-            </a>
-          </div>
-        ) : !selectedEventId ? (
-          <div className="flex flex-col items-center justify-center flex-1 py-16 text-center bg-slate-50 border border-dashed border-slate-300 rounded-2xl">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center mb-4">
-              <FileText size={22} className="text-indigo-400" />
-            </div>
-            <p className="text-sm font-medium text-slate-700">Select an Event</p>
-            <p className="text-xs text-slate-500 mt-1">Choose an event above to view its registrations.</p>
-          </div>
-        ) : isLoading ? (
-          <div className="flex justify-center items-center py-16 flex-1">
-            <Loader2 className="animate-spin text-indigo-500" size={28} />
-          </div>
-        ) : registrations.length === 0 ? (
-          <div className="flex flex-col items-center justify-center flex-1 py-16 text-center bg-slate-50 border border-slate-200 rounded-2xl">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
-              <Users size={22} className="text-slate-400" />
-            </div>
-            <p className="text-sm font-medium text-slate-700">No registrations found</p>
-            {searchQuery && (
-              <button onClick={handleClearSearch} className="mt-3 text-xs text-indigo-600 hover:underline">
-                Clear search
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-col flex-1 min-h-0 border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-sm">
-            {/* Table */}
-            <div className="flex-1 overflow-auto">
-              <table className="w-full text-left border-collapse">
-                <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
-                  <tr className="text-slate-500 text-[11px] uppercase tracking-widest">
-                    <th className="px-5 py-3.5 font-semibold w-10">#</th>
-                    <th className="px-5 py-3.5 font-semibold">
-                      <span className="flex items-center gap-1.5"><Calendar size={11} />Date</span>
-                    </th>
-                    <th className="px-5 py-3.5 font-semibold">
-                      <span className="flex items-center gap-1.5"><User size={11} />Name</span>
-                    </th>
-                    <th className="px-5 py-3.5 font-semibold">
-                      <span className="flex items-center gap-1.5"><Mail size={11} />Email</span>
-                    </th>
-                    <th className="px-5 py-3.5 font-semibold">
-                      <span className="flex items-center gap-1.5"><Users size={11} />Team</span>
-                    </th>
-                    <th className="px-5 py-3.5 font-semibold text-center">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {registrations.map((reg: any, idx: number) => (
-                    <motion.tr
-                      key={reg.id}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: idx * 0.03 }}
-                      className="hover:bg-indigo-50/40 transition-colors"
-                    >
-                      {/* Index */}
-                      <td className="px-5 py-3.5 text-xs text-slate-400 font-mono">
-                        {(page - 1) * limit + idx + 1}
-                      </td>
+      {r.team_name !== null && (
+        <section className="space-y-3">
+          <h3 className="text-xs font-medium text-muted-foreground">Team</h3>
+          <form className="flex items-end gap-2" onSubmit={async (e) => {
+            e.preventDefault();
+            if (!team.trim()) { setError('Give the team a name.'); return; }
+            setSaving(true); setError('');
+            try { await saveTeam(r.id, team.trim()); } catch (err) { setError(errorMessage(err, 'Saving failed.')); } finally { setSaving(false); }
+          }}>
+            <Field label="Team name" error={error} className="flex-1"><Input value={team} onChange={(e) => setTeam(e.target.value)} invalid={!!error} /></Field>
+            <Button type="submit" loading={saving} disabled={team.trim() === (r.team_name ?? '')}>Save</Button>
+          </form>
+          <ul className="divide-y divide-border rounded-md border border-border">
+            <li className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+              <span className="font-medium text-foreground truncate">{r.user_name}</span>
+              <span className="text-muted-foreground">Leader</span>
+            </li>
+            {members.map((m) => (
+              <li key={m.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                <span className="text-foreground truncate">{m.member_name}</span>
+                <span className="text-muted-foreground truncate">{m.member_email}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-                      {/* Date */}
-                      <td className="px-5 py-3.5 whitespace-nowrap text-xs text-slate-500">
-                        {reg.registered_at
-                          ? new Date(reg.registered_at).toLocaleDateString('en-IN', {
-                              day: 'numeric', month: 'short', year: 'numeric',
-                              timeZone: 'Asia/Kolkata',
-                            })
-                          : '—'}
-                      </td>
-
-                      {/* Name */}
-                      <td className="px-5 py-3.5">
-                        <span className="font-semibold text-sm text-slate-800">{reg.user_name || '—'}</span>
-                      </td>
-
-                      {/* Email */}
-                      <td className="px-5 py-3.5 text-xs text-slate-600">
-                        {reg.user_email || '—'}
-                      </td>
-
-                      {/* Team badge */}
-                      <td className="px-5 py-3.5">
-                        {reg.team_name ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-medium">
-                            <Users size={10} />
-                            {reg.team_name}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-500 text-xs">
-                            <User size={10} />
-                            Individual
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Actions */}
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center justify-center gap-1.5">
-                          {/* View */}
-                          <button
-                            onClick={() => fetchRegistrationDetail(reg.id)}
-                            title="View Details"
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-medium transition-all"
-                          >
-                            <Eye size={13} />
-                            View
-                          </button>
-
-                          {/* Edit */}
-                          <button
-                            onClick={() => setEditingReg(reg)}
-                            title="Edit Registration"
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-medium transition-all"
-                          >
-                            <Pencil size={13} />
-                            Edit
-                          </button>
-
-                          {/* Delete */}
-                          <button
-                            onClick={() => handleDeleteRegistration(reg)}
-                            title="Delete Registration"
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-medium transition-all"
-                          >
-                            <Trash2 size={13} />
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </motion.tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination */}
-            <div className="bg-slate-50 border-t border-slate-200 px-5 py-3 flex items-center justify-between shrink-0">
-              <p className="text-xs text-slate-500">
-                Page <strong className="text-slate-700">{page}</strong> of{' '}
-                <strong className="text-slate-700">{totalPages}</strong>
-                <span className="text-slate-400"> · {total} total</span>
-              </p>
-              <div className="flex gap-2">
-                <button
-                  disabled={page === 1}
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-600 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-slate-100 transition-colors"
-                >
-                  <ChevronLeft size={13} /> Prev
-                </button>
-                <button
-                  disabled={page >= totalPages}
-                  onClick={() => setPage(p => p + 1)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-600 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-slate-100 transition-colors"
-                >
-                  Next <ChevronRightIcon size={13} />
-                </button>
-              </div>
-            </div>
-          </div>
+      <section className="space-y-3">
+        <h3 className="text-xs font-medium text-muted-foreground">Answers</h3>
+        {answers.length === 0 ? <p className="text-sm text-muted-foreground">This event's form has no questions.</p> : (
+          <dl className="divide-y divide-border rounded-md border border-border">
+            {answers.map(([label, val]) => {
+              const file = fileFor(label);
+              return (
+                <div key={label} className="grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-1 sm:gap-4 px-3 py-2.5">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="text-sm text-foreground min-w-0 break-words">
+                    {file ? (
+                      <a href={getApiUrl(file.file_url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs underline underline-offset-2 hover:text-foreground">
+                        <FileText size={13} />{file.original_name || 'Open file'}
+                      </a>
+                    ) : <Answer value={val} />}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
         )}
-      </motion.div>
-    </>
+      </section>
+    </div>
   );
+}
+
+function Answer({ value }: { value: unknown }) {
+  if (value === null || value === undefined || value === '') return <span className="text-muted-foreground">—</span>;
+  if (Array.isArray(value)) return <span className="flex flex-wrap gap-1">{value.map((v) => <Badge key={String(v)}>{String(v)}</Badge>)}</span>;
+  if (typeof value === 'boolean') return <>{value ? 'Yes' : 'No'}</>;
+  const s = String(value).replace(/^(\d+)\.0$/, '$1');
+  if (/^https?:\/\/\S+$/.test(s)) return <a href={s} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 break-all">{s}</a>;
+  return <span className="whitespace-pre-wrap">{s}</span>;
 }

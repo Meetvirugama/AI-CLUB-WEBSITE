@@ -44,7 +44,9 @@ export function useEditForm<Row, F extends Record<string, unknown>>(
     } catch (err) {
       const fe = fieldErrors(err);
       setErrors(fe);
-      setFormError(Object.keys(fe).length ? 'Check the highlighted fields.' : errorMessage(err, 'Saving failed.'));
+      // Errors about the form as a whole (e.g. "registration must close before the event starts") have no field here.
+      const loose = Object.entries(fe).filter(([k]) => !(k in form)).map(([, v]) => v);
+      setFormError(loose.length ? loose.join(' ') : Object.keys(fe).length ? 'Check the highlighted fields.' : errorMessage(err, 'Saving failed.'));
     } finally {
       setSaving(false);
     }
