@@ -66,6 +66,7 @@ def crud_router(
     search: Sequence[Any] = (),
     sorts: Optional[Dict[str, Any]] = None,
     default_sort: Tuple[Any, bool] = (None, True),
+    default_order: Optional[Sequence[Any]] = None,
     filters: Callable[..., list] = no_filters,
     summary: Optional[Callable[[AsyncSession], Awaitable[BaseModel]]] = None,
     summary_model: Optional[Type[BaseModel]] = None,
@@ -74,7 +75,8 @@ def crud_router(
 ) -> APIRouter:
     """
     `filters` is a FastAPI dependency: its parameters become query parameters and it returns
-    WHERE clauses. `default_sort` is (column, descending) for when no ?sort= is given.
+    WHERE clauses. `default_sort` is (column, descending) for when no ?sort= is given;
+    `default_order` replaces it with full ORDER BY clauses (to match how the public page sorts).
     `before_save(db, row, data)` may check or adjust `data` before it is written.
     """
     router = APIRouter(prefix=prefix, tags=[tag], dependencies=[Depends(require_admin)])
@@ -103,9 +105,12 @@ def crud_router(
             stmt = stmt.where(or_(*(c.ilike(like, escape="\\") for c in search)))
         if params.sort in sorts:
             col, desc = sorts[params.sort], params.order == "desc"
+            stmt = stmt.order_by(col.desc() if desc else col.asc(), pk.desc() if desc else pk.asc())
+        elif default_order is not None:
+            stmt = stmt.order_by(*default_order, pk.desc())
         else:
             col, desc = default_col, default_sort[1]
-        stmt = stmt.order_by(col.desc() if desc else col.asc(), pk.desc() if desc else pk.asc())
+            stmt = stmt.order_by(col.desc() if desc else col.asc(), pk.desc() if desc else pk.asc())
         rows, total = await paginate(db, stmt, params)
         return page_of([out.model_validate(r, from_attributes=True) for r in rows], total, params)
 

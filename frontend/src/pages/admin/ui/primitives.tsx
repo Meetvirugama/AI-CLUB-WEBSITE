@@ -4,7 +4,7 @@
  * admin screen looks the same and reads correctly in light and dark.
  */
 import { forwardRef, ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, TextareaHTMLAttributes, SelectHTMLAttributes, useState, KeyboardEvent } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { ExternalLink, ImageOff, Loader2, Pencil, Trash2, X } from 'lucide-react';
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
@@ -96,6 +96,37 @@ export function Avatar({ src, name, size = 32 }: { src?: string | null; name: st
     </div>
   );
 }
+
+/** A small image (news cover, event photo); a placeholder when there is none or it fails to load. */
+export function Thumb({ src, className = 'w-12 h-8' }: { src?: string | null; className?: string }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  return src && broken !== src
+    ? <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setBroken(src)} className={cx('rounded object-cover bg-muted shrink-0', className)} />
+    : <div title={src ? "Image didn't load" : 'No image'} className={cx('rounded bg-muted flex items-center justify-center shrink-0 text-muted-foreground/60', className)}><ImageOff size={13} /></div>;
+}
+
+/** An outbound link shown as its host (github.com ↗). */
+export function LinkOut({ href }: { href: string | null }) {
+  if (!href) return <span className="text-xs text-muted-foreground">—</span>;
+  return (
+    <a href={href} target="_blank" rel="noreferrer" title={href} onClick={(e) => e.stopPropagation()}
+      className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground max-w-full">
+      <span className="truncate">{hostOf(href)}</span><ExternalLink size={11} className="shrink-0" />
+    </a>
+  );
+}
+
+/** Edit and delete buttons at the end of a table row. */
+export function RowActions({ label, onEdit, onDelete }: { label: string; onEdit: () => void; onDelete: () => void }) {
+  return (
+    <div className="flex justify-end gap-0.5 opacity-70 group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
+      <IconButton label={`Edit ${label}`} onClick={onEdit}><Pencil size={14} /></IconButton>
+      <IconButton label={`Delete ${label}`} onClick={onDelete} className="hover:text-danger"><Trash2 size={14} /></IconButton>
+    </div>
+  );
+}
+
+const hostOf = (url: string) => { try { return new URL(url).host.replace(/^www\./, ''); } catch { return url; } };
 
 // ─── Form controls ────────────────────────────────────────────────────────────
 

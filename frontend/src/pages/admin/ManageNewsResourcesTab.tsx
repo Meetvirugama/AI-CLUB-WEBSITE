@@ -3,13 +3,14 @@
  * Backed by /api/admin/news and /api/admin/resources (backend/admin_api/news_resources.py).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ExternalLink, ImageOff, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import {
   AdminPage, PageTabs, StatStrip, Toolbar, Segmented, SearchInput, FilterSelect, DataTable, Pagination, Drawer,
   Column, SortState,
 } from './ui/layout';
-import { Badge, Button, Field, FormSection, IconButton, Input, Textarea } from './ui/primitives';
+import { Badge, Button, Field, FormSection, Input, LinkOut, RowActions, Textarea, Thumb } from './ui/primitives';
 import { useEditForm } from './ui/useEditForm';
+import { useReorder } from './ui/reorder';
 import { AdminTabProps, errorMessage, fmtDate, host, useAdminList, useAdminSummary, useAdminWrites, useDebounced } from './adminApi';
 
 const PAGE_SIZE = 50;
@@ -31,34 +32,6 @@ interface ResourcesSummary { total: number; by_type: Record<string, number>; gro
 const RESOURCE_TYPES = ['VIDEO', 'COURSE', 'BOOK', 'PAPERS', 'ARTICLE', 'TOOLS', 'DATA'];
 const typeLabel = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
 const TYPE_TONE: Record<string, 'info' | 'success' | 'warning' | 'neutral'> = { VIDEO: 'info', COURSE: 'success', BOOK: 'warning' };
-
-function LinkOut({ href }: { href: string | null }) {
-  if (!href) return <span className="text-xs text-muted-foreground">—</span>;
-  return (
-    <a href={href} target="_blank" rel="noreferrer" title={href} onClick={(e) => e.stopPropagation()}
-      className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground max-w-full">
-      <span className="truncate">{host(href)}</span><ExternalLink size={11} className="shrink-0" />
-    </a>
-  );
-}
-
-/** A small news image; a placeholder when there is none or it fails to load. */
-function Thumb({ src }: { src: string | null }) {
-  const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [src]);
-  return src && !broken
-    ? <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="w-12 h-8 rounded object-cover bg-muted shrink-0" />
-    : <div title={src ? "Image didn't load" : 'No image'} className="w-12 h-8 rounded bg-muted flex items-center justify-center shrink-0 text-muted-foreground/60"><ImageOff size={13} /></div>;
-}
-
-function RowActions({ label, onEdit, onDelete }: { label: string; onEdit: () => void; onDelete: () => void }) {
-  return (
-    <div className="flex justify-end gap-0.5 opacity-70 group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
-      <IconButton label={`Edit ${label}`} onClick={onEdit}><Pencil size={14} /></IconButton>
-      <IconButton label={`Delete ${label}`} onClick={onDelete} className="hover:text-danger"><Trash2 size={14} /></IconButton>
-    </div>
-  );
-}
 
 // ─── News ─────────────────────────────────────────────────────────────────────
 
@@ -215,24 +188,13 @@ function ResourcesView({ showToast, openConfirm, editing, setEditing }: AdminTab
     q, type: type === 'all' ? null : type, group: group === 'all' ? null : group,
     sort: sort.key, order: sort.order, page, page_size: PAGE_SIZE,
   });
-  // The whole list in site order, to move one resource up or down without disturbing the rest.
-  const all = useAdminList<AdminResource>('resources', { sort: 'order', page_size: 200 });
   const summary = useAdminSummary<ResourcesSummary>('resources');
   const writes = useAdminWrites<AdminResource>('resources', [['admin', 'overview']]);
   const s = summary.data;
   const rows = list.data?.items ?? [];
   const canMove = sort.key === 'order' && sort.order === 'asc' && !q;
 
-  const move = async (r: AdminResource, dir: -1 | 1) => {
-    const i = rows.findIndex((x) => x.id === r.id);
-    const other = rows[i + dir];
-    const ids = (all.data?.items ?? []).map((x) => x.id);
-    const a = ids.indexOf(r.id), b = other ? ids.indexOf(other.id) : -1;
-    if (a < 0 || b < 0) return;
-    [ids[a], ids[b]] = [ids[b], ids[a]];
-    try { await writes.reorder.mutateAsync(ids); }
-    catch (e) { showToast(errorMessage(e, 'Reordering failed.'), 'error'); }
-  };
+  const order = useReorder<AdminResource>('resources', rows, writes.reorder, (m) => showToast(m, 'error'), (r) => r.title);
 
   const remove = (r: AdminResource) => openConfirm(`Delete ${r.title}?`, "It will be removed from the Resources page, with everyone's progress on it. This can't be undone.", async () => {
     try {
@@ -243,18 +205,7 @@ function ResourcesView({ showToast, openConfirm, editing, setEditing }: AdminTab
   }, true);
 
   const columns: Column<AdminResource>[] = [
-    ...(canMove ? [{
-      key: 'move', header: <span className="sr-only">Order</span>, width: 'w-[64px]',
-      render: (r: AdminResource) => {
-        const i = rows.findIndex((x) => x.id === r.id);
-        return (
-          <div className="flex gap-0.5" onClick={(e) => e.stopPropagation()}>
-            <IconButton label={`Move ${r.title} up`} disabled={i === 0 || writes.reorder.isPending} onClick={() => move(r, -1)} className="w-6 h-6 disabled:opacity-30"><ArrowUp size={13} /></IconButton>
-            <IconButton label={`Move ${r.title} down`} disabled={i === rows.length - 1 || writes.reorder.isPending} onClick={() => move(r, 1)} className="w-6 h-6 disabled:opacity-30"><ArrowDown size={13} /></IconButton>
-          </div>
-        );
-      },
-    } satisfies Column<AdminResource>] : []),
+    ...(canMove ? [order.column] : []),
     {
       key: 'title', header: 'Resource', sortKey: 'title',
       render: (r) => (
@@ -300,7 +251,7 @@ function ResourcesView({ showToast, openConfirm, editing, setEditing }: AdminTab
         rows={rows}
         rowKey={(r) => r.id}
         loading={list.isLoading}
-        refreshing={(list.isFetching && !list.isLoading) || writes.reorder.isPending}
+        refreshing={(list.isFetching && !list.isLoading) || order.busy}
         error={list.error ? errorMessage(list.error, "Couldn't load resources.") : null}
         empty={search || type !== 'all' || group !== 'all' ? 'No resources match these filters.' : 'No resources yet. Add the first one.'}
         sort={sort}

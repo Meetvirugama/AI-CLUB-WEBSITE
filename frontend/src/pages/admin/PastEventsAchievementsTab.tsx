@@ -1,328 +1,388 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Loader2, Edit, Trash2, Plus, Archive } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useAdminPastEvents, useAdminAchievements, PastEventRecord, AchievementRecord } from './queries';
-import { getApiUrl, getAuthHeaders } from '../../lib/api';
+/**
+ * Past Events & Achievements: the events archive and the club's achievements wall.
+ * Backed by /api/admin/past-events and /api/admin/achievements (backend/admin_api/showcase.py).
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { Award, Medal, Plus, Star, Trash2, Trophy, Users } from 'lucide-react';
+import {
+  AdminPage, PageTabs, StatStrip, Toolbar, Segmented, SearchInput, FilterSelect, DataTable, Pagination, Drawer,
+  Column, SortState,
+} from './ui/layout';
+import { Badge, Button, Field, FormSection, Input, LinkOut, RowActions, Select, Textarea, Thumb } from './ui/primitives';
+import { useEditForm } from './ui/useEditForm';
+import { useReorder } from './ui/reorder';
+import { AdminTabProps, errorMessage, fmtDate, useAdminList, useAdminSummary, useAdminWrites, useDebounced } from './adminApi';
 
-interface Props {
-  showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
-  openConfirm: (title: string, msg: string, onConfirm: () => Promise<void> | void, isDestructive?: boolean) => void;
+const PAGE_SIZE = 50;
+
+// ─── Types (backend/admin_api/showcase.py) ────────────────────────────────────
+
+interface AdminPastEvent {
+  id: number; title: string | null; description: string | null; category: string | null; date_label: string | null;
+  image_url: string | null; speaker: string | null; participants: number | null; sort_order: number | null;
+  winners: string | null; winner_link: string | null; created_at: string;
 }
+interface PastEventsSummary { total: number; participants: number; with_winners: number; without_image: number; categories: { name: string; count: number }[] }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Past Events
-// ──────────────────────────────────────────────────────────────────────────────
+interface AdminAchievement {
+  id: number; title: string | null; student: string | null; description: string | null; category: string | null;
+  icon: string | null; image_url: string | null; created_at: string;
+}
+interface AchievementsSummary { total: number; with_image: number; categories: { name: string; count: number }[] }
+
+const EVENT_CATEGORIES = ['workshop', 'hackathon', 'competition', 'seminar', 'talk', 'bootcamp', 'webinar', 'other'];
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const ICONS = { Award, Trophy, Medal, Star } as const;
+type IconName = keyof typeof ICONS;
+
+// ─── Past events ──────────────────────────────────────────────────────────────
+
+type WinnersFilter = 'all' | 'winners' | 'nowinners';
+
+function PastEventsView({ showToast, openConfirm, editing, setEditing }: AdminTabProps & {
+  editing: AdminPastEvent | 'new' | null; setEditing: (e: AdminPastEvent | 'new' | null) => void;
+}) {
+  const [winners, setWinners] = useState<WinnersFilter>('all');
+  const [category, setCategory] = useState('all');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<SortState>({ key: 'order', order: 'asc' });
+  const [page, setPage] = useState(1);
+  const q = useDebounced(search);
+  useEffect(() => setPage(1), [winners, category, q, sort]);
+
+  const siteOrder = sort.key === 'order' && sort.order === 'asc';
+  const list = useAdminList<AdminPastEvent>('past-events', {
+    q, category: category === 'all' ? null : category, has_winners: winners === 'all' ? null : winners === 'winners',
+    // "Order" ascending is the public page's own order (sort order, then newest).
+    sort: siteOrder ? null : sort.key, order: siteOrder ? null : sort.order, page, page_size: PAGE_SIZE,
+  });
+  const summary = useAdminSummary<PastEventsSummary>('past-events');
+  const writes = useAdminWrites<AdminPastEvent>('past-events', [['admin', 'overview']]);
+  const s = summary.data;
+  const rows = list.data?.items ?? [];
+  const reorder = useReorder<AdminPastEvent>('past-events', rows, writes.reorder, (m) => showToast(m, 'error'), (e) => e.title || 'event');
+
+  const remove = (e: AdminPastEvent) => openConfirm(`Delete ${e.title || 'this event'}?`, "It will be removed from the Past Events page. This can't be undone.", async () => {
+    try {
+      await writes.remove.mutateAsync(e.id);
+      showToast('Past event deleted.', 'success');
+      setEditing(null);
+    } catch (err) { showToast(errorMessage(err, 'Delete failed.'), 'error'); }
+  }, true);
+
+  const columns: Column<AdminPastEvent>[] = [
+    ...(siteOrder && !q ? [reorder.column] : []),
+    {
+      key: 'title', header: 'Event', sortKey: 'title',
+      render: (e) => (
+        <div className="flex items-center gap-3 min-w-0">
+          <Thumb src={e.image_url} />
+          <div className="min-w-0">
+            <div className="font-medium text-foreground truncate">{e.title || 'Untitled'}</div>
+            <div className="text-xs text-muted-foreground truncate">{[e.date_label, e.speaker].filter(Boolean).join(' · ') || 'No date'}</div>
+          </div>
+        </div>
+      ),
+    },
+    { key: 'category', header: 'Category', width: 'w-[13%]', hideBelow: 'sm', render: (e) => e.category ? <Badge>{capital(e.category)}</Badge> : <span className="text-xs text-muted-foreground">—</span> },
+    { key: 'participants', header: 'People', sortKey: 'participants', width: 'w-[9%]', hideBelow: 'md', align: 'right',
+      render: (e) => <span className="text-xs tabular-nums">{e.participants ?? <span className="text-muted-foreground">—</span>}</span> },
+    {
+      key: 'winners', header: 'Winners', width: 'w-[22%]', hideBelow: 'lg',
+      render: (e) => e.winners
+        ? <div className="min-w-0"><div className="text-xs text-foreground truncate" title={e.winners}>{e.winners}</div>{e.winner_link && <LinkOut href={e.winner_link} />}</div>
+        : <span className="text-xs text-muted-foreground">—</span>,
+    },
+    { key: 'actions', header: <span className="sr-only">Actions</span>, width: 'w-[84px]', align: 'right',
+      render: (e) => <RowActions label={e.title || 'event'} onEdit={() => setEditing(e)} onDelete={() => remove(e)} /> },
+  ];
+
+  const data = list.data;
+  return (
+    <>
+      <StatStrip loading={!s} stats={[
+        { label: 'Past events', value: s?.total ?? 0, hint: s?.categories.slice(0, 3).map((c) => `${c.count} ${c.name}`).join(' · ') },
+        { label: 'People reached', value: s?.participants.toLocaleString('en-IN') ?? 0, hint: 'Participants across all events' },
+        { label: 'With winners', value: s?.with_winners ?? 0, hint: 'Show results on the page' },
+        { label: 'Missing a photo', value: s?.without_image ?? 0, hint: s && s.without_image ? 'Add one so the card looks complete' : 'All have photos' },
+      ]} />
+
+      <Toolbar>
+        <Segmented<WinnersFilter> value={winners} onChange={setWinners} options={[
+          { id: 'all', label: 'All', count: s?.total },
+          { id: 'winners', label: 'With winners', count: s?.with_winners },
+          { id: 'nowinners', label: 'No winners', count: s ? s.total - s.with_winners : undefined },
+        ]} />
+        <FilterSelect label="Category" value={category} onChange={setCategory} options={[
+          { id: 'all', label: 'Any category' },
+          ...(s?.categories ?? []).map((c) => ({ id: c.name, label: `${capital(c.name)} (${c.count})` })),
+        ]} />
+        <SearchInput className="w-full sm:w-64 sm:ml-auto" value={search} onChange={setSearch} placeholder="Search title, speaker, winners" />
+      </Toolbar>
+
+      <DataTable<AdminPastEvent>
+        columns={columns}
+        rows={rows}
+        rowKey={(e) => e.id}
+        loading={list.isLoading}
+        refreshing={(list.isFetching && !list.isLoading) || reorder.busy}
+        error={list.error ? errorMessage(list.error, "Couldn't load past events.") : null}
+        empty={search || winners !== 'all' || category !== 'all' ? 'No past events match these filters.' : 'No past events yet. Add the first one.'}
+        sort={sort}
+        onSort={setSort}
+        onRowClick={setEditing}
+        footer={data && <Pagination page={data.page} pages={data.pages} total={data.total} pageSize={data.page_size} onPage={setPage} />}
+      />
+
+      <PastEventDrawer editing={editing} categories={s?.categories.map((c) => c.name) ?? []} onClose={() => setEditing(null)} onDelete={remove}
+        save={async (id, body) => {
+          if (id) await writes.update.mutateAsync({ id, body });
+          else await writes.create.mutateAsync(body);
+          showToast(id ? 'Past event saved.' : 'Past event added.', 'success');
+          setEditing(null);
+        }} />
+    </>
+  );
+}
 
 type PastEventForm = {
-  title: string; description: string; category: string; date_label: string;
-  image_url: string; speaker: string; participants: string;
-  sort_order: number; winners: string; winner_link: string;
+  title: string; category: string; date_label: string; speaker: string; participants: string;
+  description: string; image_url: string; winners: string; winner_link: string;
 };
+const EMPTY_PAST: PastEventForm = { title: '', category: 'workshop', date_label: '', speaker: '', participants: '', description: '', image_url: '', winners: '', winner_link: '' };
 
-const EMPTY_PAST: PastEventForm = {
-  title: '', description: '', category: 'workshop', date_label: '',
-  image_url: '', speaker: '', participants: '', sort_order: 0, winners: '', winner_link: '',
-};
-
-function PastEventsSection({ showToast, openConfirm }: Props) {
-  const qc = useQueryClient();
-  const { data: pastEvents = [], isLoading } = useAdminPastEvents();
-  const [editing, setEditing] = useState<PastEventRecord | null>(null);
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<PastEventForm>(EMPTY_PAST);
-  const [submitting, setSubmitting] = useState(false);
-
-  const startAdd = () => { setForm(EMPTY_PAST); setEditing(null); setOpen(true); };
-  const startEdit = (pe: PastEventRecord) => {
-    setForm({ title: pe.title||'', description: pe.description||'', category: pe.category||'workshop',
-      date_label: pe.date_label||'', image_url: pe.image_url||'', speaker: pe.speaker||'',
-      participants: pe.participants !== null && pe.participants !== undefined ? String(pe.participants) : '',
-      sort_order: pe.sort_order ?? 0, winners: pe.winners||'', winner_link: pe.winner_link||'' });
-    setEditing(pe); setOpen(true);
+function PastEventDrawer({ editing, categories, onClose, onDelete, save }: {
+  editing: AdminPastEvent | 'new' | null; categories: string[]; onClose: () => void; onDelete: (e: AdminPastEvent) => void;
+  save: (id: number | null, body: Record<string, unknown>) => Promise<void>;
+}) {
+  const f = useEditForm<AdminPastEvent, PastEventForm>(editing, EMPTY_PAST, (e) => ({
+    title: e.title ?? '', category: e.category ?? '', date_label: e.date_label ?? '', speaker: e.speaker ?? '',
+    participants: e.participants == null ? '' : String(e.participants), description: e.description ?? '',
+    image_url: e.image_url ?? '', winners: e.winners ?? '', winner_link: e.winner_link ?? '',
+  }));
+  const cats = useMemo(() => Array.from(new Set([...categories, ...EVENT_CATEGORIES])), [categories]);
+  const check = () => {
+    const e: Record<string, string> = {};
+    if (!f.form.title.trim()) e.title = 'Title is required.';
+    if (f.form.participants && !/^\d+$/.test(f.form.participants.trim())) e.participants = 'A whole number, like 120.';
+    return e;
   };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    try {
-      const body = { ...form, participants: form.participants ? Number(form.participants) : null, sort_order: Number(form.sort_order) };
-      // Backend routes: POST /api/admin/past-events  |  PUT /api/admin/past-events/{id}
-      const url = editing ? getApiUrl(`/api/admin/past-events/${editing.id}`) : getApiUrl('/api/admin/past-events');
-      const method = editing ? 'PUT' : 'POST';
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }, body: JSON.stringify(body), credentials: 'include' });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.detail || 'Request failed'); }
-      showToast(editing ? 'Past event updated!' : 'Past event added!', 'success');
-      setOpen(false);
-      qc.invalidateQueries({ queryKey: ['admin', 'pastEvents'] });
-      qc.invalidateQueries({ queryKey: ['admin', 'supabaseCounts'] });
-    } catch (err: any) { showToast(err.message || 'Error', 'error'); }
-    finally { setSubmitting(false); }
-  };
-
-  const handleDelete = (id: number) => openConfirm('Delete Past Event', 'This will permanently delete this past event.', async () => {
-    // Backend: DELETE /api/admin/past-events/{id}
-    const res = await fetch(getApiUrl(`/api/admin/past-events/${id}`), { method: 'DELETE', headers: getAuthHeaders(), credentials: 'include' });
-    if (res.ok) { showToast('Past event deleted.', 'success'); qc.invalidateQueries({ queryKey: ['admin', 'pastEvents'] }); }
-    else showToast('Delete failed.', 'error');
-  }, true);
-
-  const inp = 'w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all';
+  const submit = f.submit(() => save(f.row?.id ?? null, {
+    ...f.form, participants: f.form.participants.trim() ? Number(f.form.participants) : null,
+  }), check);
 
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div>
-          <h2 className="text-xl font-bold font-display text-foreground flex items-center gap-2">
-            <Archive size={20} className="text-primary" /> Past Events Archive
-          </h2>
-          <p className="text-xs text-muted-foreground mt-1">Events shown on the public website archive page (no registration data).</p>
-        </div>
-        <button onClick={startAdd} className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold rounded-lg hover:bg-primary/95 transition-colors">
-          <Plus size={14} /> Add Past Event
-        </button>
-      </div>
-
-      {isLoading ? (
-        <div className="flex justify-center py-16"><Loader2 className="animate-spin text-primary" size={32} /></div>
-      ) : pastEvents.length === 0 ? (
-        <div className="text-center py-16 border border-dashed border-border rounded-2xl">
-          <Archive size={36} className="text-muted-foreground/30 mx-auto mb-4" />
-          <p className="text-muted-foreground text-sm">No past events yet.</p>
-        </div>
-      ) : (
-        <div className="max-h-[520px] overflow-y-auto border border-border/30 rounded-xl p-4 bg-background/40 shadow-inner custom-scrollbar">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {pastEvents.map((pe) => (
-              <div key={pe.id} className="bg-secondary/20 border border-border rounded-2xl overflow-hidden hover:border-primary/30 transition-colors group">
-                {pe.image_url && (
-                  <div className="h-36 overflow-hidden">
-                    <img src={pe.image_url} alt={pe.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                  </div>
-                )}
-                <div className="p-4">
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-semibold text-foreground text-sm leading-snug">{pe.title}</h3>
-                        <span className="text-[10px] text-muted-foreground font-mono bg-secondary px-1.5 py-0.5 rounded">Order: {pe.sort_order}</span>
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {pe.date_label} · <span className="capitalize">{pe.category}</span>
-                        {pe.participants ? ` · ${pe.participants}+ participants` : ''}
-                      </p>
-                    </div>
-                    <div className="flex gap-1 shrink-0">
-                      <button onClick={() => startEdit(pe)} className="p-1.5 text-muted-foreground hover:text-primary rounded-lg hover:bg-primary/10 transition-colors" title="Edit"><Edit size={13} /></button>
-                      <button onClick={() => handleDelete(pe.id)} className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10 transition-colors" title="Delete"><Trash2 size={13} /></button>
-                    </div>
-                  </div>
-                  {pe.description && <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{pe.description}</p>}
-                  {pe.speaker && <p className="text-[11px] text-primary/80 font-mono mt-1">Speaker: {pe.speaker}</p>}
-                </div>
-              </div>
-            ))}
+    <Drawer open={editing !== null} onClose={onClose}
+      title={f.row ? (f.row.title || 'Untitled') : 'Add past event'}
+      description={f.row ? `Added ${fmtDate(f.row.created_at)}` : 'Shown on the Past Events page once saved.'}
+      footer={<>
+        {f.row && <Button variant="danger" className="mr-auto" icon={<Trash2 size={13} />} onClick={() => onDelete(f.row!)}>Delete</Button>}
+        {f.formError && <span className="text-xs text-danger mr-2 truncate">{f.formError}</span>}
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="primary" type="submit" form="past-event-form" loading={f.saving}>{f.row ? 'Save changes' : 'Add event'}</Button>
+      </>}>
+      <form id="past-event-form" onSubmit={submit}>
+        <FormSection title="Event">
+          <Field label="Title" required error={f.errors.title}><Input {...f.text('title')} placeholder="e.g. BuildNight '26 — HackerRank × AI Club" /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Category" error={f.errors.category}>
+              <Input {...f.text('category')} list="past-event-categories" placeholder="workshop" />
+              <datalist id="past-event-categories">{cats.map((c) => <option key={c} value={c} />)}</datalist>
+            </Field>
+            <Field label="When" error={f.errors.date_label} hint="As shown on the card"><Input {...f.text('date_label')} placeholder="e.g. August 2026" /></Field>
+            <Field label="Speaker" error={f.errors.speaker}><Input {...f.text('speaker')} placeholder="Optional" /></Field>
+            <Field label="Participants" error={f.errors.participants}><Input {...f.text('participants')} inputMode="numeric" placeholder="e.g. 120" /></Field>
           </div>
-        </div>
-      )}
+          <Field label="Description" error={f.errors.description}><Textarea {...f.text('description')} rows={4} placeholder="What happened, who came, what was built" /></Field>
+        </FormSection>
+        <FormSection title="Photo">
+          <Field label="Image URL" error={f.errors.image_url}><Input {...f.text('image_url')} placeholder="https://…/photo.jpg" /></Field>
+          {f.form.image_url && !f.errors.image_url && <Thumb src={f.form.image_url} className="w-full h-44" />}
+        </FormSection>
+        <FormSection title="Results" description="Leave empty for talks and workshops.">
+          <Field label="Winners" error={f.errors.winners}><Textarea {...f.text('winners')} rows={2} placeholder="e.g. Team Nova, Team Orbit" /></Field>
+          <Field label="Results link" error={f.errors.winner_link}><Input {...f.text('winner_link')} placeholder="https://…" /></Field>
+        </FormSection>
+      </form>
+    </Drawer>
+  );
+}
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto z-10">
-            <div className="flex items-center justify-between p-6 border-b border-slate-100">
-              <h3 className="text-xl font-bold text-slate-800">{editing ? 'Edit Past Event' : 'Add Past Event'}</h3>
-              <button onClick={() => setOpen(false)} className="text-slate-400 hover:text-slate-600 p-1 text-xl">✕</button>
-            </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div><label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
-                <input className={inp} value={form.title} onChange={e => setForm({...form, title: e.target.value})} placeholder="Event title" /></div>
-              <div className="grid grid-cols-2 gap-4">
-                <div><label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
-                  <select className={inp} value={form.category} onChange={e => setForm({...form, category: e.target.value})}>
-                    {['workshop','hackathon','seminar','competition','bootcamp','webinar','other'].map(c => <option key={c} value={c}>{c}</option>)}
-                  </select></div>
-                <div><label className="block text-sm font-medium text-slate-700 mb-1">Date Label</label>
-                  <input className={inp} value={form.date_label} onChange={e => setForm({...form, date_label: e.target.value})} placeholder="e.g. March 2025" /></div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div><label className="block text-sm font-medium text-slate-700 mb-1">Participants</label>
-                  <input type="number" className={inp} value={form.participants} onChange={e => setForm({...form, participants: e.target.value})} placeholder="e.g. 120" /></div>
-                <div><label className="block text-sm font-medium text-slate-700 mb-1">Sort Order</label>
-                  <input type="number" className={inp} value={form.sort_order} onChange={e => setForm({...form, sort_order: Number(e.target.value)})} /></div>
-              </div>
-              <div><label className="block text-sm font-medium text-slate-700 mb-1">Speaker</label>
-                <input className={inp} value={form.speaker} onChange={e => setForm({...form, speaker: e.target.value})} placeholder="Speaker name" /></div>
-              <div><label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
-                <textarea rows={3} className={inp} value={form.description} onChange={e => setForm({...form, description: e.target.value})} placeholder="Brief event summary" /></div>
-              <div><label className="block text-sm font-medium text-slate-700 mb-1">Image URL</label>
-                <input className={inp} value={form.image_url} onChange={e => setForm({...form, image_url: e.target.value})} placeholder="https://..." /></div>
-              <div className="grid grid-cols-2 gap-4">
-                <div><label className="block text-sm font-medium text-slate-700 mb-1">Winners</label>
-                  <input className={inp} value={form.winners} onChange={e => setForm({...form, winners: e.target.value})} placeholder="Winner names" /></div>
-                <div><label className="block text-sm font-medium text-slate-700 mb-1">Winner Link</label>
-                  <input className={inp} value={form.winner_link} onChange={e => setForm({...form, winner_link: e.target.value})} placeholder="https://..." /></div>
-              </div>
-              <div className="flex gap-3 pt-4 border-t border-slate-100">
-                <button type="button" onClick={() => setOpen(false)} className="flex-1 px-4 py-2 border border-slate-200 text-slate-600 rounded-lg font-medium hover:bg-slate-50">Cancel</button>
-                <button type="submit" disabled={submitting} className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 flex items-center justify-center disabled:opacity-50">
-                  {submitting ? <Loader2 size={18} className="animate-spin" /> : editing ? 'Update' : 'Add'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+// ─── Achievements ─────────────────────────────────────────────────────────────
+
+function AchievementIcon({ name, size = 15 }: { name: string | null; size?: number }) {
+  const Icon = ICONS[(name as IconName) in ICONS ? (name as IconName) : 'Award'];
+  return (
+    <div className="w-8 h-8 rounded-md bg-warning/10 text-warning flex items-center justify-center shrink-0">
+      <Icon size={size} />
     </div>
   );
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Achievements section
-// ──────────────────────────────────────────────────────────────────────────────
+function AchievementsView({ showToast, openConfirm, editing, setEditing }: AdminTabProps & {
+  editing: AdminAchievement | 'new' | null; setEditing: (a: AdminAchievement | 'new' | null) => void;
+}) {
+  const [category, setCategory] = useState('all');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<SortState>({ key: 'created', order: 'desc' });
+  const [page, setPage] = useState(1);
+  const q = useDebounced(search);
+  useEffect(() => setPage(1), [category, q, sort]);
 
-type AchievementForm = { title: string; student: string; description: string; category: string; icon: string; image_url: string; };
-const EMPTY_ACH: AchievementForm = { title: '', student: '', description: '', category: '', icon: 'Award', image_url: '' };
+  const list = useAdminList<AdminAchievement>('achievements', {
+    q, category: category === 'all' ? null : category, sort: sort.key, order: sort.order, page, page_size: PAGE_SIZE,
+  });
+  const summary = useAdminSummary<AchievementsSummary>('achievements');
+  const writes = useAdminWrites<AdminAchievement>('achievements', [['admin', 'overview']]);
+  const s = summary.data;
 
-function AchievementsSection({ showToast, openConfirm }: Props) {
-  const qc = useQueryClient();
-  const { data: achievements = [], isLoading } = useAdminAchievements();
-  const [editing, setEditing] = useState<AchievementRecord | null>(null);
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<AchievementForm>(EMPTY_ACH);
-  const [submitting, setSubmitting] = useState(false);
-
-  const startAdd = () => { setForm(EMPTY_ACH); setEditing(null); setOpen(true); };
-  const startEdit = (a: AchievementRecord) => {
-    setForm({ title: a.title||'', student: a.student||'', description: a.description||'', category: a.category||'', icon: a.icon||'Award', image_url: a.image_url||'' });
-    setEditing(a); setOpen(true);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
+  const remove = (a: AdminAchievement) => openConfirm(`Delete ${a.title || 'this achievement'}?`, "It will be removed from the achievements wall. This can't be undone.", async () => {
     try {
-      // Backend routes: POST /api/admin/achievements  |  PUT /api/admin/achievements/{id}
-      const url = editing ? getApiUrl(`/api/admin/achievements/${editing.id}`) : getApiUrl('/api/admin/achievements');
-      const method = editing ? 'PUT' : 'POST';
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }, body: JSON.stringify(form), credentials: 'include' });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.detail || 'Request failed'); }
-      showToast(editing ? 'Achievement updated!' : 'Achievement added!', 'success');
-      setOpen(false);
-      qc.invalidateQueries({ queryKey: ['admin', 'achievements'] });
-    } catch (err: any) { showToast(err.message || 'Error', 'error'); }
-    finally { setSubmitting(false); }
-  };
-
-  const handleDelete = (id: number) => openConfirm('Delete Achievement', 'This will permanently delete this achievement.', async () => {
-    // Backend: DELETE /api/admin/achievements/{id}
-    const res = await fetch(getApiUrl(`/api/admin/achievements/${id}`), { method: 'DELETE', headers: getAuthHeaders(), credentials: 'include' });
-    if (res.ok) { showToast('Achievement deleted.', 'success'); qc.invalidateQueries({ queryKey: ['admin', 'achievements'] }); }
-    else showToast('Delete failed.', 'error');
+      await writes.remove.mutateAsync(a.id);
+      showToast('Achievement deleted.', 'success');
+      setEditing(null);
+    } catch (e) { showToast(errorMessage(e, 'Delete failed.'), 'error'); }
   }, true);
 
-  const inp = 'w-full bg-secondary border border-border rounded-lg px-3 py-2 text-sm text-foreground outline-none focus:border-primary';
-
-  return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-bold font-display text-foreground">Manage Achievements</h2>
-        <button onClick={startAdd} className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold rounded-lg hover:bg-primary/95 transition-colors">
-          <Plus size={14} /> Add Achievement
-        </button>
-      </div>
-
-      {isLoading ? (
-        <div className="flex justify-center p-12"><Loader2 className="animate-spin text-primary" /></div>
-      ) : achievements.length === 0 ? (
-        <div className="bg-secondary/20 border border-border/50 rounded-xl p-8 text-center text-muted-foreground text-sm">
-          No achievements added yet. Click 'Add Achievement' to create one.
-        </div>
-      ) : (
-        <div className="overflow-x-auto bg-card border border-border rounded-xl">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-secondary/40 text-xs uppercase font-mono text-muted-foreground border-b border-border/50">
-              <tr>
-                <th className="px-4 py-3 font-medium">Title</th><th className="px-4 py-3 font-medium">Student/Team</th>
-                <th className="px-4 py-3 font-medium">Category</th><th className="px-4 py-3 font-medium text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/30">
-              {achievements.map((ach) => (
-                <tr key={ach.id} className="hover:bg-secondary/10 transition-colors">
-                  <td className="px-4 py-3 font-medium text-foreground">{ach.title}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{ach.student}</td>
-                  <td className="px-4 py-3"><span className="bg-secondary px-2 py-1 rounded text-[10px] uppercase font-mono tracking-wider border border-border/50">{ach.category}</span></td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex justify-end gap-2">
-                      <button onClick={() => startEdit(ach)} className="p-1.5 text-muted-foreground hover:text-primary rounded-lg hover:bg-primary/10 transition-colors"><Edit size={14} /></button>
-                      <button onClick={() => handleDelete(ach.id)} className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10 transition-colors"><Trash2 size={14} /></button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="relative w-full max-w-lg bg-card border border-border shadow-2xl rounded-2xl overflow-hidden z-10 flex flex-col max-h-[90vh]">
-            <div className="p-6 border-b border-border flex justify-between items-center bg-secondary/10">
-              <h3 className="font-display font-bold text-lg">{editing ? 'Edit Achievement' : 'Add New Achievement'}</h3>
-              <button onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground">✕</button>
-            </div>
-            <div className="p-6 overflow-y-auto">
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="col-span-2"><label className="block text-xs font-mono text-muted-foreground uppercase mb-1">Title</label>
-                    <input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className={inp} required /></div>
-                  <div><label className="block text-xs font-mono text-muted-foreground uppercase mb-1">Student/Team Name</label>
-                    <input value={form.student} onChange={e => setForm({...form, student: e.target.value})} className={inp} /></div>
-                  <div><label className="block text-xs font-mono text-muted-foreground uppercase mb-1">Category</label>
-                    <input value={form.category} onChange={e => setForm({...form, category: e.target.value})} className={inp} placeholder="e.g. Hackathon, Research" /></div>
-                  <div className="col-span-2"><label className="block text-xs font-mono text-muted-foreground uppercase mb-1">Image URL</label>
-                    <input value={form.image_url} onChange={e => setForm({...form, image_url: e.target.value})} className={inp} /></div>
-                  <div className="col-span-2"><label className="block text-xs font-mono text-muted-foreground uppercase mb-1">Icon</label>
-                    <select value={form.icon} onChange={e => setForm({...form, icon: e.target.value})} className={inp}>
-                      {['Award','Trophy','Medal','Star'].map(i => <option key={i} value={i}>{i}</option>)}
-                    </select></div>
-                  <div className="col-span-2"><label className="block text-xs font-mono text-muted-foreground uppercase mb-1">Description</label>
-                    <textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} rows={3} className={inp + ' resize-none'} /></div>
-                </div>
-                <button type="submit" disabled={submitting} className="w-full py-2.5 mt-4 text-sm font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary/95 flex justify-center items-center gap-2">
-                  {submitting ? 'Saving…' : 'Save Achievement'}
-                </button>
-              </form>
-            </div>
+  const columns: Column<AdminAchievement>[] = [
+    {
+      key: 'title', header: 'Achievement', sortKey: 'title',
+      render: (a) => (
+        <div className="flex items-center gap-3 min-w-0">
+          <AchievementIcon name={a.icon} />
+          <div className="min-w-0">
+            <div className="font-medium text-foreground truncate">{a.title || 'Untitled'}</div>
+            <div className="text-xs text-muted-foreground truncate">{a.description || 'No description'}</div>
           </div>
         </div>
-      )}
-    </div>
+      ),
+    },
+    { key: 'student', header: 'Who', sortKey: 'student', width: 'w-[22%]', hideBelow: 'sm',
+      render: (a) => <span className="inline-flex items-center gap-1.5 text-xs text-foreground min-w-0"><Users size={12} className="text-muted-foreground shrink-0" /><span className="truncate">{a.student || '—'}</span></span> },
+    { key: 'category', header: 'Category', width: 'w-[16%]', hideBelow: 'md', render: (a) => a.category ? <Badge className="max-w-full truncate">{a.category}</Badge> : <span className="text-xs text-muted-foreground">—</span> },
+    { key: 'created', header: 'Added', sortKey: 'created', width: 'w-[12%]', hideBelow: 'lg', render: (a) => <span className="text-xs text-muted-foreground">{fmtDate(a.created_at)}</span> },
+    { key: 'actions', header: <span className="sr-only">Actions</span>, width: 'w-[84px]', align: 'right',
+      render: (a) => <RowActions label={a.title || 'achievement'} onEdit={() => setEditing(a)} onDelete={() => remove(a)} /> },
+  ];
+
+  const data = list.data;
+  return (
+    <>
+      <StatStrip loading={!s} stats={[
+        { label: 'Achievements', value: s?.total ?? 0, hint: 'On the achievements wall, newest first' },
+        { label: 'Categories', value: s?.categories.length ?? 0, hint: s?.categories.slice(0, 3).map((c) => c.name).join(', ') },
+        { label: 'With a photo', value: s?.with_image ?? 0, hint: s ? `${s.total - s.with_image} show only the icon` : '' },
+      ]} />
+
+      <Toolbar>
+        <FilterSelect label="Category" value={category} onChange={setCategory} options={[
+          { id: 'all', label: 'Any category' },
+          ...(s?.categories ?? []).map((c) => ({ id: c.name, label: `${c.name} (${c.count})` })),
+        ]} />
+        <SearchInput className="w-full sm:w-64 sm:ml-auto" value={search} onChange={setSearch} placeholder="Search title, student, category" />
+      </Toolbar>
+
+      <DataTable<AdminAchievement>
+        columns={columns}
+        rows={data?.items ?? []}
+        rowKey={(a) => a.id}
+        loading={list.isLoading}
+        refreshing={list.isFetching && !list.isLoading}
+        error={list.error ? errorMessage(list.error, "Couldn't load achievements.") : null}
+        empty={search || category !== 'all' ? 'No achievements match these filters.' : 'No achievements yet. Add the first one.'}
+        sort={sort}
+        onSort={setSort}
+        onRowClick={setEditing}
+        footer={data && <Pagination page={data.page} pages={data.pages} total={data.total} pageSize={data.page_size} onPage={setPage} />}
+      />
+
+      <AchievementDrawer editing={editing} categories={s?.categories.map((c) => c.name) ?? []} onClose={() => setEditing(null)} onDelete={remove}
+        save={async (id, body) => {
+          if (id) await writes.update.mutateAsync({ id, body });
+          else await writes.create.mutateAsync(body);
+          showToast(id ? 'Achievement saved.' : 'Achievement added.', 'success');
+          setEditing(null);
+        }} />
+    </>
   );
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Exported wrapper — Past Events + Achievements
-// ──────────────────────────────────────────────────────────────────────────────
+type AchievementForm = { title: string; student: string; category: string; icon: string; description: string; image_url: string };
+const EMPTY_ACH: AchievementForm = { title: '', student: '', category: '', icon: 'Award', description: '', image_url: '' };
 
-type Subtab = 'pastEvents' | 'achievements';
+function AchievementDrawer({ editing, categories, onClose, onDelete, save }: {
+  editing: AdminAchievement | 'new' | null; categories: string[]; onClose: () => void; onDelete: (a: AdminAchievement) => void;
+  save: (id: number | null, body: AchievementForm) => Promise<void>;
+}) {
+  const f = useEditForm<AdminAchievement, AchievementForm>(editing, EMPTY_ACH, (a) => ({
+    title: a.title ?? '', student: a.student ?? '', category: a.category ?? '', icon: a.icon ?? 'Award',
+    description: a.description ?? '', image_url: a.image_url ?? '',
+  }));
+  const submit = f.submit(() => save(f.row?.id ?? null, f.form), () => (f.form.title.trim() ? {} : { title: 'Title is required.' }));
 
-export default function PastEventsAchievementsTab(props: Props) {
-  const [subtab, setSubtab] = useState<Subtab>('pastEvents');
   return (
-    <motion.div key="pastEventsAchievements" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <div className="flex gap-2 mb-6 border-b border-border pb-4">
-        {(['pastEvents', 'achievements'] as Subtab[]).map(t => (
-          <button key={t} onClick={() => setSubtab(t)}
-            className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors ${subtab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60'}`}>
-            {t === 'pastEvents' ? 'Past Events' : 'Achievements'}
-          </button>
-        ))}
-      </div>
-      {subtab === 'pastEvents' ? <PastEventsSection {...props} /> : <AchievementsSection {...props} />}
-    </motion.div>
+    <Drawer open={editing !== null} onClose={onClose}
+      title={f.row ? (f.row.title || 'Untitled') : 'Add achievement'}
+      description={f.row ? `Added ${fmtDate(f.row.created_at)}` : 'Shown on the achievements wall once saved.'}
+      footer={<>
+        {f.row && <Button variant="danger" className="mr-auto" icon={<Trash2 size={13} />} onClick={() => onDelete(f.row!)}>Delete</Button>}
+        {f.formError && <span className="text-xs text-danger mr-2 truncate">{f.formError}</span>}
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="primary" type="submit" form="achievement-form" loading={f.saving}>{f.row ? 'Save changes' : 'Add achievement'}</Button>
+      </>}>
+      <form id="achievement-form" onSubmit={submit}>
+        <FormSection title="Achievement">
+          <Field label="Title" required error={f.errors.title}><Input {...f.text('title')} placeholder="e.g. ICPC Asia Regionals finalist" /></Field>
+          <Field label="Who" error={f.errors.student} hint="Student or team names"><Input {...f.text('student')} placeholder="e.g. Asha Patel, Ravi Shah" /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Category" error={f.errors.category}>
+              <Input {...f.text('category')} list="achievement-categories" placeholder="e.g. Hackathon" />
+              <datalist id="achievement-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+            </Field>
+            <Field label="Icon" error={f.errors.icon}>
+              <div className="flex items-center gap-2">
+                <AchievementIcon name={f.form.icon} />
+                <Select {...f.text('icon')}>{Object.keys(ICONS).map((i) => <option key={i} value={i}>{i}</option>)}</Select>
+              </div>
+            </Field>
+          </div>
+          <Field label="Description" error={f.errors.description}><Textarea {...f.text('description')} rows={3} /></Field>
+        </FormSection>
+        <FormSection title="Photo">
+          <Field label="Image URL" error={f.errors.image_url}><Input {...f.text('image_url')} placeholder="https://…/photo.jpg" /></Field>
+          {f.form.image_url && !f.errors.image_url && <Thumb src={f.form.image_url} className="w-full h-44" />}
+        </FormSection>
+      </form>
+    </Drawer>
+  );
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
+type Subtab = 'events' | 'achievements';
+
+export default function PastEventsAchievementsTab(props: AdminTabProps) {
+  const [tab, setTab] = useState<Subtab>('events');
+  const [editingEvent, setEditingEvent] = useState<AdminPastEvent | 'new' | null>(null);
+  const [editingAch, setEditingAch] = useState<AdminAchievement | 'new' | null>(null);
+  const events = useAdminSummary<PastEventsSummary>('past-events');
+  const achievements = useAdminSummary<AchievementsSummary>('achievements');
+
+  return (
+    <AdminPage title="Past Events & Achievements" description="The events archive, and what club members have won."
+      actions={
+        <Button variant="primary" icon={<Plus size={14} />}
+          onClick={() => (tab === 'events' ? setEditingEvent('new') : setEditingAch('new'))}>
+          {tab === 'events' ? 'Add past event' : 'Add achievement'}
+        </Button>
+      }>
+      <PageTabs<Subtab> value={tab} onChange={setTab} tabs={[
+        { id: 'events', label: 'Past events', count: events.data?.total },
+        { id: 'achievements', label: 'Achievements', count: achievements.data?.total },
+      ]} />
+      {tab === 'events'
+        ? <PastEventsView {...props} editing={editingEvent} setEditing={setEditingEvent} />
+        : <AchievementsView {...props} editing={editingAch} setEditing={setEditingAch} />}
+    </AdminPage>
   );
 }
