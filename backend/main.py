@@ -96,6 +96,10 @@ from weekly_veneza.routes import router as weekly_veneza_router
 from roadmap_progress.models import UserRoadmapProgress  # noqa: registers table
 from roadmap_progress.routes import router as roadmap_progress_router
 
+# Admin console API (lists with search, sort and paging; typed writes)
+from admin_api.members import router as admin_members_router
+from admin_api.projects import router as admin_projects_router
+
 # ── Chatbot Analytics module ───────────────────────────────────────────────
 from chatbot.analytics.models import ChatUsageEvent, ChatDailyMetric, ProviderKeyStats
 from chatbot.analytics.routes import router as chatbot_analytics_router
@@ -208,6 +212,8 @@ app.include_router(news_router)
 app.include_router(home_topics_router)
 app.include_router(weekly_veneza_router)
 app.include_router(roadmap_progress_router)
+app.include_router(admin_members_router)
+app.include_router(admin_projects_router)
 app.include_router(chatbot_analytics_router)
 app.include_router(chatbot_rag_router)
 app.include_router(chatbot_router)

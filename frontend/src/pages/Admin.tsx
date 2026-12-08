@@ -17,7 +17,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Loader2, Calendar, Users, Newspaper, Clipboard, Edit, FileText,
   Archive, Plus, ArrowUp, ArrowDown, LayoutDashboard, LogOut,
-  Bot, BarChart2, Clock, Trash2, Sparkles, Route,
+  Bot, BarChart2, Clock, Trash2, Sparkles, Route, Menu,
 } from 'lucide-react';
 
 
@@ -298,114 +298,83 @@ const Admin = () => {
 
   return (
     <>
-      {/* Root wrapper: full viewport height, allows native page scrolling */}
-      <div className="min-h-screen flex bg-background text-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
+      {/* Frame: fixed sidebar, header, and a content area that fills the screen and scrolls itself */}
+      <div className="h-[100dvh] flex bg-background text-foreground overflow-hidden" style={{ fontFamily: 'var(--font-sans)' }}>
 
-        {/* ── Sidebar — truly fixed, never scrolls ────────────────── */}
+        {/* ── Sidebar ─────────────────────────────────────────────── */}
         <aside
-          className={`fixed inset-y-0 left-0 z-40 w-60 flex flex-col transition-transform duration-300 ${
-            sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          } lg:translate-x-0`}
-          style={{
-            background: 'linear-gradient(180deg, #0d1426 0%, #111827 100%)',
-            borderRight: '1px solid rgba(99,102,241,0.15)',
-            boxShadow: '4px 0 24px rgba(0,0,0,0.15)',
-          }}
+          className={`fixed inset-y-0 left-0 z-40 w-60 flex flex-col bg-card border-r border-border transition-transform duration-200 ${
+            sidebarOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full'
+          } lg:translate-x-0 lg:shadow-none`}
         >
-          {/* Logo */}
-          <div className="px-5 py-4 flex items-center gap-3 shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)', boxShadow: '0 0 16px rgba(99,102,241,0.5)' }}
-            >
-              <LayoutDashboard size={17} className="text-white" />
-            </div>
-            <div>
-              <p className="text-[13px] font-bold text-white tracking-tight leading-tight">Admin Console</p>
-              <p className="text-[10px] text-slate-500 font-mono">AI Club · DA-IICT</p>
+          <div className="h-14 px-4 flex items-center gap-2.5 shrink-0 border-b border-border">
+            <div className="w-7 h-7 rounded-md bg-foreground text-background flex items-center justify-center text-[11px] font-bold tracking-tight shrink-0">AI</div>
+            <div className="min-w-0 leading-tight">
+              <p className="text-[13px] font-semibold text-foreground truncate">AI Club DAU</p>
+              <p className="text-[11px] text-muted-foreground">Admin</p>
             </div>
           </div>
 
-          {/* Scrollable nav */}
-          <nav className="flex-1 overflow-y-auto py-3 px-2 custom-scrollbar">
+          <nav className="flex-1 overflow-y-auto px-2 pb-3" aria-label="Admin sections">
             {sections.map(section => (
-              <div key={section} className="mb-1">
-                <p className="text-[9px] uppercase font-bold tracking-widest text-slate-600 px-3 py-1.5 font-mono">{section}</p>
-                {NAV_ITEMS.filter(i => i.section === section).map(item => (
-                  <button
-                    key={item.id}
-                    onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 text-[12px] font-medium rounded-lg mb-0.5 transition-all duration-150 group ${
-                      activeTab === item.id
-                        ? 'text-white'
-                        : 'text-slate-500 hover:text-slate-200 hover:bg-white/5'
-                    }`}
-                    style={activeTab === item.id ? {
-                      background: 'linear-gradient(90deg, rgba(99,102,241,0.3) 0%, rgba(99,102,241,0.08) 100%)',
-                      borderLeft: '2px solid #6366f1',
-                    } : {}}
-                  >
-                    <span className={activeTab === item.id ? 'text-indigo-400' : 'text-slate-600 group-hover:text-slate-300 shrink-0'}>{item.icon}</span>
-                    <span className="truncate">{item.label}</span>
-                    {activeTab === item.id && (
-                      <span className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" style={{ boxShadow: '0 0 6px #6366f1' }} />
-                    )}
-                  </button>
-                ))}
+              <div key={section}>
+                <p className="px-3 pt-4 pb-1 text-[11px] font-medium text-muted-foreground">{section}</p>
+                {NAV_ITEMS.filter(i => i.section === section).map(item => {
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
+                      aria-current={active ? 'page' : undefined}
+                      className={`w-full h-8 flex items-center gap-2.5 px-3 rounded-md text-[13px] transition-colors ${
+                        active ? 'bg-muted text-foreground font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+                      }`}
+                    >
+                      <span className={`shrink-0 ${active ? 'text-foreground' : ''}`}>{item.icon}</span>
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             ))}
           </nav>
 
-          {/* User card — pinned at bottom */}
-          <div className="p-3 mx-2 mb-3 rounded-xl shrink-0" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0"
-                style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)' }}
-              >
-                {user?.name?.slice(0, 1).toUpperCase() || 'A'}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-slate-200 truncate">{user?.name || 'Administrator'}</p>
-                <p className="text-[10px] text-slate-500 truncate">{user?.email || ''}</p>
-              </div>
-              <button onClick={() => navigate('/')} title="Back to Site"
-                className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-white/10 transition-colors shrink-0"
-              >
-                <LogOut size={13} />
-              </button>
+          <div className="shrink-0 border-t border-border p-3 flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-muted text-muted-foreground flex items-center justify-center text-[11px] font-semibold shrink-0">
+              {(user?.name || 'A').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}
             </div>
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="text-xs font-medium text-foreground truncate">{user?.name || 'Administrator'}</p>
+              <p className="text-[11px] text-muted-foreground truncate">{user?.email || ''}</p>
+            </div>
+            <button onClick={() => navigate('/')} title="Back to site" aria-label="Back to site"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0">
+              <LogOut size={14} />
+            </button>
           </div>
         </aside>
 
-        {/* Sidebar mobile backdrop */}
-        {sidebarOpen && <div className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setSidebarOpen(false)} />}
+        {/* Mobile backdrop */}
+        {sidebarOpen && <div className="fixed inset-0 z-30 bg-foreground/20 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
-        {/* ── Main — offset by sidebar width on desktop, fully scrollable natively ── */}
-        <div className="flex-1 flex flex-col min-w-0 lg:ml-60 min-h-screen">
-
-          {/* Sticky top header — stays at top of screen while scrolling */}
-          <header className="sticky top-0 flex items-center justify-between px-5 py-2.5 shrink-0 bg-card/90 backdrop-blur z-20 border-b border-border shadow-sm">
-            {/* Mobile hamburger */}
-            <button onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors mr-2"
-            >
-              <LayoutDashboard size={18} />
+        {/* ── Main column ─────────────────────────────────────────── */}
+        <div className="flex-1 flex flex-col min-w-0 lg:ml-60">
+          <header className="h-14 shrink-0 flex items-center gap-2 px-4 lg:px-6 border-b border-border bg-card">
+            <button onClick={() => setSidebarOpen(true)} aria-label="Open menu"
+              className="lg:hidden -ml-1.5 w-8 h-8 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted">
+              <Menu size={18} />
             </button>
-
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-muted-foreground font-mono hidden sm:block">Admin</span>
-              <span className="text-border text-xs hidden sm:block">/</span>
-              <span className="text-[13px] font-semibold text-foreground">
-                {NAV_ITEMS.find(n => n.id === activeTab)?.label ?? 'Dashboard'}
-              </span>
-            </div>
-
-            {/* Removed duplicate top-right user badge and exit button, since they are already in the sidebar */}
+            <nav className="flex items-center gap-1.5 text-[13px] min-w-0" aria-label="Breadcrumb">
+              <span className="text-muted-foreground hidden sm:inline">Admin</span>
+              <span className="text-muted-foreground/60 hidden sm:inline">/</span>
+              <span className="text-muted-foreground hidden sm:inline">{NAV_ITEMS.find(n => n.id === activeTab)?.section}</span>
+              <span className="text-muted-foreground/60 hidden sm:inline">/</span>
+              <span className="font-medium text-foreground truncate">{NAV_ITEMS.find(n => n.id === activeTab)?.label ?? 'Dashboard'}</span>
+            </nav>
           </header>
 
-          {/* Tab content */}
-          <main className="flex-1 bg-background">
-            <div className="p-5 md:p-7 lg:p-8">
+          <main className="flex-1 min-h-0 overflow-y-auto">
+            <div className="h-full p-4 md:p-6">
             <ComponentErrorBoundary fallbackTitle="This tab encountered an error while rendering">
             <AnimatePresence mode="wait">
               {activeTab === 'dashboard' && (
@@ -658,31 +627,30 @@ const Admin = () => {
       {/* ── Confirm Modal ─────────────────────────────────────────────────────── */}
       <AnimatePresence>
         {confirmModal.isOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
-              className="fixed inset-0 bg-background/80 backdrop-blur-sm" />
-            <motion.div initial={{ opacity: 0, scale: 0.95, y: 15 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative w-full max-w-md rounded-2xl bg-card border border-border p-6 shadow-2xl z-10">
-              <h3 className="font-display font-extrabold text-foreground text-lg mb-2">{confirmModal.title}</h3>
-              <p className="text-xs text-muted-foreground mb-6 leading-relaxed">{confirmModal.message}</p>
-              <div className="flex justify-end gap-3">
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="alertdialog" aria-modal="true">
+            <div onClick={() => !isConfirming && setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+              className="fixed inset-0 bg-foreground/25" />
+            <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.12 }}
+              className="relative w-full max-w-sm rounded-lg bg-card border border-border p-5 shadow-xl">
+              <h3 className="text-[15px] font-semibold text-foreground">{confirmModal.title}</h3>
+              <p className="text-[13px] text-muted-foreground mt-1.5 leading-relaxed">{confirmModal.message}</p>
+              <div className="flex justify-end gap-2 mt-5">
                 <button disabled={isConfirming}
                   onClick={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
-                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-secondary text-foreground hover:bg-secondary/80 disabled:opacity-50">
+                  className="h-8 px-3 text-xs font-medium rounded-md border border-border bg-card text-foreground hover:bg-muted disabled:opacity-50">
                   Cancel
                 </button>
-                <button disabled={isConfirming}
+                <button disabled={isConfirming} autoFocus
                   onClick={async () => {
                     setIsConfirming(true);
                     try { await confirmModal.onConfirm(); }
                     finally { setIsConfirming(false); setConfirmModal(prev => ({ ...prev, isOpen: false })); }
                   }}
-                  className={`px-4 py-2 text-xs font-semibold rounded-lg text-white transition-all flex items-center justify-center gap-1.5 min-w-[80px] disabled:opacity-50 ${
-                    confirmModal.isDestructive ? 'bg-destructive hover:bg-destructive/90' : 'bg-primary hover:bg-primary/90'
+                  className={`h-8 px-3 text-xs font-medium rounded-md text-white inline-flex items-center gap-1.5 disabled:opacity-60 ${
+                    confirmModal.isDestructive ? 'bg-danger hover:bg-danger/90' : 'bg-foreground hover:bg-foreground/90'
                   }`}>
                   {isConfirming && <Loader2 size={12} className="animate-spin" />}
-                  {isConfirming ? 'Processing…' : 'Confirm'}
+                  Confirm
                 </button>
               </div>
             </motion.div>

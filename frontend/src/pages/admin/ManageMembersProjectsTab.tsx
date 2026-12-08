@@ -1,477 +1,623 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Loader2, Edit, Trash2, Search } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useAdminMembers, useAdminProjects, MemberRecord, ProjectRecord } from './queries';
-import { getApiUrl, getAuthHeaders } from '../../lib/api';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { ExternalLink, Github, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  AdminPage, PageTabs, StatStrip, Toolbar, Segmented, SearchInput, FilterSelect, DataTable, Pagination, Drawer,
+  Column, SortState,
+} from './ui/layout';
+import { Avatar, Badge, Button, Dot, Field, FormSection, IconButton, Input, Select, TagInput, Textarea } from './ui/primitives';
+import { errorMessage, fieldErrors, useAdminList, useAdminSummary, useAdminWrites, useDebounced } from './adminApi';
 
 interface Props {
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   openConfirm: (title: string, msg: string, onConfirm: () => Promise<void> | void, isDestructive?: boolean) => void;
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Shared utilities
-// ──────────────────────────────────────────────────────────────────────────────
+// ─── Types (backend/admin_api) ────────────────────────────────────────────────
 
-type ModalState<T> = { isOpen: boolean; editing: T | null };
-
-function useModalState<T>() {
-  const [state, setState] = useState<ModalState<T>>({ isOpen: false, editing: null });
-  const open = (editing: T | null = null) => setState({ isOpen: true, editing });
-  const close = () => setState({ isOpen: false, editing: null });
-  return { ...state, open, close };
+export interface AdminMember {
+  id: number;
+  name: string;
+  role: string;
+  photo: string | null;
+  description: string | null;
+  github: string | null;
+  linkedin: string | null;
+  portfolio: string | null;
+  year: string | null;
+  joined_year: string | null;
+  skills: string[];
+  interests: string[];
+  achievements: string | null;
+  exploring: string | null;
+  order_no: number;
+  created_at: string;
+  student_email: string | null;
+  has_account: boolean;
+  project_count: number;
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Members sub-section
-// ──────────────────────────────────────────────────────────────────────────────
+interface MembersSummary {
+  total: number; core: number; member: number; alumni: number;
+  with_student_email: number; with_account: number; missing_photo: number; missing_bio: number;
+}
 
-const MEMBER_ROLES = [
-  'Convenor','Deputy Convenor','Core Member','Extended Core Member',
-  'Member','Ex Convenor','Ex Deputy Convenor','Ex Core Member','Alumni',
-];
+export interface AdminProject {
+  id: number;
+  title: string;
+  author: string | null;
+  author_id: number | null;
+  author_member: { id: number; name: string; role: string; photo: string | null } | null;
+  description: string | null;
+  tags: string[];
+  github_link: string | null;
+  demo_link: string | null;
+  contributors: string[];
+  created_at: string;
+}
 
-type MemberForm = {
-  name: string; role: string; photo: string; github: string;
-  linkedin: string; description: string; order_no: number;
-  portfolio: string; year: string; joined_year: string;
-  /** Comma-separated in the form, stored as JSON arrays. */
-  skills: string; interests: string;
-  achievements: string; exploring: string;
-  /** Private: DAU student email or student ID. */
-  student_email: string;
-};
+interface ProjectsSummary {
+  total: number; with_demo: number; with_github: number; linked_to_member: number;
+  top_tags: { tag: string; count: number }[];
+}
 
-const EMPTY_MEMBER: MemberForm = {
-  name: '', role: 'Core Member', photo: '', github: '', linkedin: '', description: '', order_no: 99,
-  portfolio: '', year: '', joined_year: '', skills: '', interests: '', achievements: '', exploring: '', student_email: '',
-};
+// ─── Roles ────────────────────────────────────────────────────────────────────
 
+const ROLES = ['Convenor', 'Deputy Convenor', 'Core Member', 'Extended Core Member', 'Member', 'Ex Convenor', 'Ex Deputy Convenor', 'Ex Core Member', 'Alumni'];
 const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Alumni'];
 
-/** "a, b" -> '["a","b"]'; empty -> null. */
-const toJsonList = (text: string) => {
-  const items = text.split(',').map(t => t.trim()).filter(Boolean);
-  return items.length ? JSON.stringify(items) : null;
+export const roleColor = (role: string) =>
+  role === 'Convenor' || role === 'Deputy Convenor' ? '#d97706'
+  : role === 'Core Member' || role === 'Extended Core Member' ? '#7c3aed'
+  : role === 'Member' ? '#0284c7'
+  : '#059669';
+
+const PAGE_SIZE = 50;
+
+// ─── Members ──────────────────────────────────────────────────────────────────
+
+type Group = 'all' | 'core' | 'member' | 'alumni';
+type Missing = 'any' | 'photo' | 'bio' | 'email';
+
+interface MemberForm {
+  name: string; role: string; year: string; joined_year: string; order_no: string;
+  photo: string; github: string; linkedin: string; portfolio: string;
+  description: string; skills: string[]; interests: string[]; achievements: string; exploring: string;
+  student_email: string;
+}
+
+const EMPTY_MEMBER: MemberForm = {
+  name: '', role: 'Member', year: '', joined_year: '', order_no: '99', photo: '', github: '', linkedin: '', portfolio: '',
+  description: '', skills: [], interests: [], achievements: '', exploring: '', student_email: '',
 };
 
-/** '["a","b"]' -> "a, b". */
-const fromJsonList = (raw?: string | null) => {
-  if (!raw) return '';
-  try {
-    const v = JSON.parse(raw);
-    return Array.isArray(v) ? v.join(', ') : '';
-  } catch {
-    return raw;
-  }
-};
+const toMemberForm = (m: AdminMember): MemberForm => ({
+  name: m.name, role: m.role, year: m.year ?? '', joined_year: m.joined_year ?? '', order_no: String(m.order_no),
+  photo: m.photo ?? '', github: m.github ?? '', linkedin: m.linkedin ?? '', portfolio: m.portfolio ?? '',
+  description: m.description ?? '', skills: m.skills, interests: m.interests,
+  achievements: m.achievements ?? '', exploring: m.exploring ?? '', student_email: m.student_email ?? '',
+});
 
-function ManageMembers({ showToast, openConfirm }: Props) {
-  const qc = useQueryClient();
-  const { data: members = [], isLoading } = useAdminMembers();
-  const modal = useModalState<MemberRecord>();
-  const [form, setForm] = useState<MemberForm>(EMPTY_MEMBER);
-  const [submitting, setSubmitting] = useState(false);
+function MembersView({ showToast, openConfirm, editing, setEditing }: Props & {
+  editing: AdminMember | 'new' | null; setEditing: (m: AdminMember | 'new' | null) => void;
+}) {
+  const [group, setGroup] = useState<Group>('all');
+  const [missing, setMissing] = useState<Missing>('any');
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<SortState>({ key: 'order', order: 'asc' });
+  const [page, setPage] = useState(1);
+  const q = useDebounced(search);
+  useEffect(() => setPage(1), [group, missing, q, sort]);
 
-  const filtered = members.filter(m =>
-    !search || m.name.toLowerCase().includes(search.toLowerCase()) ||
-    m.role.toLowerCase().includes(search.toLowerCase())
-  );
+  const list = useAdminList<AdminMember>('members', {
+    q, group: group === 'all' ? null : group, missing: missing === 'any' ? null : missing,
+    sort: sort.key, order: sort.order, page, page_size: PAGE_SIZE,
+  });
+  const summary = useAdminSummary<MembersSummary>('members');
+  const writes = useAdminWrites<AdminMember>('members', [['admin', 'members'], ['admin', 'roadmapProgress']]);
+  const s = summary.data;
 
-  const startAdd = () => { setForm(EMPTY_MEMBER); modal.open(null); };
-  const startEdit = (m: MemberRecord) => {
-    setForm({ name: m.name, role: m.role, photo: m.photo||'', github: m.github||'',
-      linkedin: m.linkedin||'', description: m.description||'', order_no: m.order_no ?? 99,
-      portfolio: m.portfolio||'', year: m.year||'', joined_year: m.joined_year||'',
-      skills: fromJsonList(m.skills), interests: fromJsonList(m.interests),
-      achievements: m.achievements||'', exploring: m.exploring||'', student_email: m.student_email||'' });
-    modal.open(m);
-  };
+  const remove = (m: AdminMember) => openConfirm(
+    `Delete ${m.name}?`,
+    `They'll be removed from the Team page.${m.project_count ? ` Their ${m.project_count} project${m.project_count > 1 ? 's stay' : ' stays'} on the site, unlinked.` : ''} This can't be undone.`,
+    async () => {
+      try {
+        await writes.remove.mutateAsync(m.id);
+        showToast(`${m.name} deleted.`, 'success');
+        setEditing(null);
+      } catch (e) { showToast(errorMessage(e, 'Delete failed.'), 'error'); }
+    }, true);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    try {
-      const orNull = (v: string) => v.trim() || null;
-      const body = {
-        ...form,
-        order_no: Number(form.order_no),
-        portfolio: orNull(form.portfolio), year: orNull(form.year), joined_year: orNull(form.joined_year),
-        achievements: orNull(form.achievements), exploring: orNull(form.exploring),
-        skills: toJsonList(form.skills), interests: toJsonList(form.interests),
-      };
-      // Backend routes: POST /api/members/admin  |  PUT /api/members/admin/{id}
-      const url = modal.editing
-        ? getApiUrl(`/api/members/admin/${modal.editing.id}`)
-        : getApiUrl('/api/members/admin');
-      const method = modal.editing ? 'PUT' : 'POST';
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }, body: JSON.stringify(body), credentials: 'include' });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.detail || 'Request failed'); }
-      showToast(modal.editing ? 'Member updated!' : 'Member added!', 'success');
-      modal.close();
-      qc.invalidateQueries({ queryKey: ['admin', 'members'] });
-      qc.invalidateQueries({ queryKey: ['admin', 'supabaseCounts'] });
-    } catch (err: any) { showToast(err.message || 'Error', 'error'); }
-    finally { setSubmitting(false); }
-  };
+  const columns: Column<AdminMember>[] = [
+    {
+      key: 'member', header: 'Member', sortKey: 'name',
+      render: (m) => (
+        <div className="flex items-center gap-3 min-w-0">
+          <Avatar src={m.photo} name={m.name} />
+          <div className="min-w-0">
+            <div className="font-medium text-foreground truncate">{m.name}</div>
+            <div className="text-xs text-muted-foreground truncate">{m.student_email ?? 'No student email'}</div>
+          </div>
+        </div>
+      ),
+    },
+    { key: 'role', header: 'Role', sortKey: 'role', width: 'w-[20%] sm:w-[19%]', hideBelow: 'sm', render: (m) => <Dot color={roleColor(m.role)} label={m.role} /> },
+    { key: 'year', header: 'Year', sortKey: 'year', width: 'w-[11%]', hideBelow: 'md', render: (m) => <span className="text-xs text-muted-foreground">{m.year ?? '—'}</span> },
+    { key: 'projects', header: 'Projects', width: 'w-[9%]', hideBelow: 'lg', render: (m) => <span className="tabular-nums text-xs">{m.project_count || <span className="text-muted-foreground">—</span>}</span> },
+    {
+      key: 'account', header: 'Site account', width: 'w-[13%]', hideBelow: 'md',
+      render: (m) => m.has_account ? <Badge tone="success">Signed in</Badge> : <span className="text-xs text-muted-foreground">—</span>,
+    },
+    { key: 'order', header: 'Order', sortKey: 'order', width: 'w-[8%]', hideBelow: 'lg', render: (m) => <span className="font-mono text-xs text-muted-foreground">{m.order_no}</span> },
+    {
+      key: 'actions', header: <span className="sr-only">Actions</span>, width: 'w-[84px]', align: 'right',
+      render: (m) => (
+        <div className="flex justify-end gap-0.5 opacity-70 group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
+          <IconButton label={`Edit ${m.name}`} onClick={() => setEditing(m)}><Pencil size={14} /></IconButton>
+          <IconButton label={`Delete ${m.name}`} onClick={() => remove(m)} className="hover:text-danger"><Trash2 size={14} /></IconButton>
+        </div>
+      ),
+    },
+  ];
 
-  const handleDelete = (id: number) => openConfirm('Delete Member', 'This will permanently delete the member.', async () => {
-    // Backend: DELETE /api/members/admin/{id}
-    const res = await fetch(getApiUrl(`/api/members/admin/${id}`), { method: 'DELETE', headers: getAuthHeaders(), credentials: 'include' });
-    if (res.ok) { showToast('Member deleted.', 'success'); qc.invalidateQueries({ queryKey: ['admin', 'members'] }); qc.invalidateQueries({ queryKey: ['admin', 'supabaseCounts'] }); }
-    else showToast('Delete failed.', 'error');
-  }, true);
-
-  const inp = 'w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-500 transition-colors';
-
+  const data = list.data;
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h2 className="text-xl font-bold font-display text-slate-900">Manage Core Members</h2>
-          <p className="text-xs text-slate-500 mt-0.5">{members.length} member{members.length !== 1 ? 's' : ''}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input type="text" value={search} onChange={e => setSearch(e.target.value)}
-              placeholder="Search…" className="pl-7 pr-3 py-1.5 border border-slate-200 rounded-lg text-xs bg-slate-50 text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-500 w-36 transition-colors" />
-          </div>
-          <button onClick={startAdd} className="px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 transition-colors whitespace-nowrap">
-            Add New Member
-          </button>
-        </div>
-      </div>
+    <>
+      <StatStrip loading={!s} stats={[
+        { label: 'Members', value: s?.total ?? 0, hint: s ? `${s.core} core · ${s.member} members · ${s.alumni} alumni` : '' },
+        { label: 'Student email on file', value: s?.with_student_email ?? 0, hint: s ? `${s.with_account} signed in to the site` : '' },
+        { label: 'Missing a photo', value: s?.missing_photo ?? 0, hint: 'Shown with initials' },
+        { label: 'Missing a bio', value: s?.missing_bio ?? 0, hint: 'Profile looks empty' },
+      ]} />
 
-      {isLoading ? (
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-indigo-600" size={32} /></div>
-      ) : filtered.length === 0 ? (
-        <p className="text-slate-500 text-center py-12">{search ? 'No members match your search.' : 'No core members found. Click "Add New Member" to add one.'}</p>
-      ) : (
-        <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-sm">
-          <table className="w-full text-left border-collapse">
-            <thead className="sticky top-0 bg-slate-100 z-10 border-b border-slate-200">
-              <tr className="text-slate-700 text-xs uppercase tracking-wider font-semibold">
-                <th className="p-3.5">Avatar</th><th className="p-3.5">Name</th><th className="p-3.5">Role</th><th className="p-3.5">Year</th>
-                <th className="p-3.5">Links</th><th className="p-3.5">Order</th><th className="p-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="text-sm divide-y divide-slate-100">
-              {filtered.map((m) => (
-                <tr key={m.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="p-3.5">
-                    {m.photo ? (
-                      <img src={m.photo} alt={m.name} className="w-8 h-8 rounded-full object-cover ring-1 ring-slate-200" />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
-                        {(m.name || 'M').slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
-                  </td>
-                  <td className="p-3.5 font-semibold text-slate-900">{m.name}</td>
-                  <td className="p-3.5">
-                    <span className="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-0.5 rounded-full text-xs font-semibold">{m.role}</span>
-                  </td>
-                  <td className="p-3.5 text-slate-600 text-xs whitespace-nowrap">{m.year || '—'}</td>
-                  <td className="p-3.5 whitespace-nowrap text-xs space-x-2">
-                    {m.github && <a href={m.github} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline font-semibold">GitHub</a>}
-                    {m.linkedin && <a href={m.linkedin} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline font-semibold">LinkedIn</a>}
-                    {m.portfolio && <a href={m.portfolio} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline font-semibold">Portfolio</a>}
-                  </td>
-                  <td className="p-3.5 text-slate-600 font-mono text-xs">{m.order_no}</td>
-                  <td className="p-3.5 text-right space-x-1">
-                    <button onClick={() => startEdit(m)} className="p-1.5 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors inline-flex items-center" title="Edit"><Edit size={15} /></button>
-                    <button onClick={() => handleDelete(m.id)} className="p-1.5 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors inline-flex items-center" title="Delete"><Trash2 size={15} /></button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <Toolbar>
+        <Segmented<Group> value={group} onChange={setGroup} options={[
+          { id: 'all', label: 'All', count: s?.total },
+          { id: 'core', label: 'Core', count: s?.core },
+          { id: 'member', label: 'Members', count: s?.member },
+          { id: 'alumni', label: 'Alumni', count: s?.alumni },
+        ]} />
+        <FilterSelect<Missing> label="Profile" value={missing} onChange={setMissing} options={[
+          { id: 'any', label: 'Any profile' },
+          { id: 'photo', label: 'Missing photo' },
+          { id: 'bio', label: 'Missing bio' },
+          { id: 'email', label: 'Missing student email' },
+        ]} />
+        <SearchInput className="w-full sm:w-60 sm:ml-auto" value={search} onChange={setSearch} placeholder="Search name, role, email, skill" />
+      </Toolbar>
 
-      {modal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="fixed inset-0 bg-background/80 backdrop-blur-sm" onClick={modal.close} />
-          <div className="relative w-full max-w-lg rounded-2xl bg-white border border-slate-200 p-6 shadow-2xl z-10 max-h-[90vh] overflow-y-auto text-left">
-            <h3 className="font-display font-extrabold text-slate-900 text-lg mb-2">{modal.editing ? 'Edit Member' : 'Add New Member'}</h3>
-            <p className="text-xs text-slate-500 mb-6">Configure details for the core AI Club member.</p>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Name</label>
-                <input type="text" value={form.name} onChange={e => setForm({...form, name: e.target.value})} className={inp} placeholder="e.g. Parth Agrawal" required />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Role</label>
-                  <select value={form.role} onChange={e => setForm({...form, role: e.target.value})} className={inp}>
-                    {MEMBER_ROLES.map(r => <option key={r} value={r}>{r}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Order No</label>
-                  <input type="number" value={form.order_no} onChange={e => setForm({...form, order_no: Number(e.target.value)})} className={inp} />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Student Email</label>
-                <input type="text" value={form.student_email} onChange={e => setForm({...form, student_email: e.target.value})} className={inp} placeholder="202301234@dau.ac.in or 202301234" />
-                <p className="mt-1 text-[11px] text-slate-500">Private. Links their sign-in account for Roadmap Progress; never shown on the site.</p>
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Photo URL</label>
-                <input type="text" value={form.photo} onChange={e => setForm({...form, photo: e.target.value})} className={inp} placeholder="https://drive.google.com/thumbnail?id=..." />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">GitHub</label>
-                  <input type="text" value={form.github} onChange={e => setForm({...form, github: e.target.value})} className={inp} placeholder="https://github.com/..." />
-                </div>
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">LinkedIn</label>
-                  <input type="text" value={form.linkedin} onChange={e => setForm({...form, linkedin: e.target.value})} className={inp} placeholder="https://linkedin.com/in/..." />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Bio</label>
-                <textarea rows={3} value={form.description} onChange={e => setForm({...form, description: e.target.value})} className={inp + ' resize-none'} placeholder="Brief description…" />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">College Year</label>
-                  <select value={form.year} onChange={e => setForm({...form, year: e.target.value})} className={inp}>
-                    <option value="">Not set</option>
-                    {YEARS.map(y => <option key={y} value={y}>{y}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Joined Club In</label>
-                  <input type="text" inputMode="numeric" value={form.joined_year} onChange={e => setForm({...form, joined_year: e.target.value})} className={inp} placeholder="e.g. 2025" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Portfolio / Website</label>
-                <input type="text" value={form.portfolio} onChange={e => setForm({...form, portfolio: e.target.value})} className={inp} placeholder="https://..." />
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Skills (comma-separated)</label>
-                <input type="text" value={form.skills} onChange={e => setForm({...form, skills: e.target.value})} className={inp} placeholder="Machine Learning, Web Development" />
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Interested Domains (comma-separated)</label>
-                <input type="text" value={form.interests} onChange={e => setForm({...form, interests: e.target.value})} className={inp} placeholder="AI / ML, Hackathons" />
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Achievements</label>
-                <textarea rows={4} value={form.achievements} onChange={e => setForm({...form, achievements: e.target.value})} className={inp + ' resize-y'} placeholder="One per line" />
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Wants to Explore</label>
-                <textarea rows={2} value={form.exploring} onChange={e => setForm({...form, exploring: e.target.value})} className={inp + ' resize-y'} placeholder="e.g. MLOps, quant" />
-              </div>
-              <div className="flex justify-end gap-3 pt-4">
-                <button type="button" onClick={modal.close} className="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">Cancel</button>
-                <button type="submit" disabled={submitting} className="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 flex items-center gap-1.5">
-                  {submitting && <Loader2 size={12} className="animate-spin" />}
-                  {submitting ? 'Saving…' : 'Save Member'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+      <DataTable<AdminMember>
+        columns={columns}
+        rows={data?.items ?? []}
+        rowKey={(m) => m.id}
+        loading={list.isLoading}
+        refreshing={list.isFetching && !list.isLoading}
+        error={list.error ? errorMessage(list.error, "Couldn't load members.") : null}
+        empty={search || group !== 'all' || missing !== 'any' ? 'No members match these filters.' : 'No members yet. Add the first one.'}
+        sort={sort}
+        onSort={setSort}
+        onRowClick={setEditing}
+        footer={data && <Pagination page={data.page} pages={data.pages} total={data.total} pageSize={data.page_size} onPage={setPage} />}
+      />
+
+      <MemberDrawer
+        editing={editing}
+        onClose={() => setEditing(null)}
+        onDelete={remove}
+        save={async (id, body) => {
+          if (id) await writes.update.mutateAsync({ id, body });
+          else await writes.create.mutateAsync(body);
+          showToast(id ? 'Member saved.' : 'Member added.', 'success');
+          setEditing(null);
+        }}
+      />
+    </>
   );
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Projects sub-section
-// ──────────────────────────────────────────────────────────────────────────────
+function MemberDrawer({ editing, onClose, onDelete, save }: {
+  editing: AdminMember | 'new' | null;
+  onClose: () => void;
+  onDelete: (m: AdminMember) => void;
+  save: (id: number | null, body: Record<string, unknown>) => Promise<void>;
+}) {
+  const member = editing && editing !== 'new' ? editing : null;
+  const [form, setForm] = useState<MemberForm>(EMPTY_MEMBER);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  useEffect(() => {
+    setForm(member ? toMemberForm(member) : EMPTY_MEMBER);
+    setErrors({});
+    setFormError('');
+  }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
-type ProjectForm = { title: string; author: string; author_id: string; description: string; tags: string; github_link: string; demo_link: string; contributors: string; };
-const EMPTY_PROJECT: ProjectForm = { title: '', author: '', author_id: '', description: '', tags: 'Machine Learning, Python', github_link: '', demo_link: '', contributors: '' };
+  const set = <K extends keyof MemberForm>(k: K) => (v: MemberForm[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const text = (k: keyof MemberForm) => ({
+    value: form[k] as string,
+    onChange: (e: { target: { value: string } }) => set(k)(e.target.value as never),
+    invalid: !!errors[k],
+  });
 
-function ManageProjects({ showToast, openConfirm }: Props) {
-  const qc = useQueryClient();
-  const { data: projects = [], isLoading } = useAdminProjects();
-  const { data: members = [] } = useAdminMembers();
-  const modal = useModalState<ProjectRecord>();
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim()) { setErrors({ name: 'Name is required.' }); return; }
+    setSaving(true);
+    setErrors({});
+    setFormError('');
+    try {
+      await save(member?.id ?? null, {
+        ...form,
+        order_no: Number(form.order_no) || 0,
+        year: form.year || null,
+      });
+    } catch (err) {
+      const fe = fieldErrors(err);
+      setErrors(fe);
+      setFormError(Object.keys(fe).length ? 'Check the highlighted fields.' : errorMessage(err, 'Saving failed.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Drawer
+      open={editing !== null}
+      onClose={onClose}
+      title={member ? member.name : 'Add member'}
+      description={member ? `${member.role}${member.year ? ` · ${member.year}` : ''}` : 'Shown on the Team page once saved.'}
+      footer={
+        <>
+          {member && <Button variant="danger" className="mr-auto" icon={<Trash2 size={13} />} onClick={() => onDelete(member)}>Delete</Button>}
+          {formError && <span className="text-xs text-danger mr-2 truncate">{formError}</span>}
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" form="member-form" loading={saving}>{member ? 'Save changes' : 'Add member'}</Button>
+        </>
+      }
+    >
+      <form id="member-form" onSubmit={submit}>
+        <FormSection title="Profile">
+          <div className="flex items-center gap-4">
+            <Avatar src={form.photo} name={form.name || '?'} size={56} />
+            <Field label="Photo URL" hint="A direct image link, or a file in /public such as /name.jpg" error={errors.photo} className="flex-1">
+              <Input {...text('photo')} placeholder="https://…" />
+            </Field>
+          </div>
+          <Field label="Name" required error={errors.name}>
+            <Input {...text('name')} placeholder="Full name" />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Role" required error={errors.role}>
+              <Select {...text('role')}>{ROLES.map((r) => <option key={r}>{r}</option>)}</Select>
+            </Field>
+            <Field label="College year" error={errors.year}>
+              <Select {...text('year')}>
+                <option value="">Not set</option>
+                {YEARS.map((y) => <option key={y}>{y}</option>)}
+              </Select>
+            </Field>
+            <Field label="Joined the club" error={errors.joined_year}>
+              <Input {...text('joined_year')} inputMode="numeric" placeholder="2025" />
+            </Field>
+            <Field label="Order on Team page" hint="Lower comes first" error={errors.order_no}>
+              <Input {...text('order_no')} type="number" min={0} />
+            </Field>
+          </div>
+        </FormSection>
+
+        <FormSection title="Links">
+          <Field label="GitHub" error={errors.github}><Input {...text('github')} placeholder="https://github.com/…" /></Field>
+          <Field label="LinkedIn" error={errors.linkedin}><Input {...text('linkedin')} placeholder="https://linkedin.com/in/…" /></Field>
+          <Field label="Portfolio" error={errors.portfolio}><Input {...text('portfolio')} placeholder="https://…" /></Field>
+        </FormSection>
+
+        <FormSection title="About">
+          <Field label="Bio" error={errors.description}><Textarea {...text('description')} rows={3} /></Field>
+          <Field label="Skills" hint="Press Enter or comma to add" error={errors.skills}>
+            <TagInput value={form.skills} onChange={set('skills')} placeholder="Machine Learning, Web Development" />
+          </Field>
+          <Field label="Interested in" error={errors.interests}>
+            <TagInput value={form.interests} onChange={set('interests')} placeholder="Agents, Kaggle" />
+          </Field>
+          <Field label="Achievements" hint="One per line" error={errors.achievements}><Textarea {...text('achievements')} rows={3} /></Field>
+          <Field label="Wants to explore" error={errors.exploring}><Textarea {...text('exploring')} rows={2} /></Field>
+        </FormSection>
+
+        <FormSection title="Private" description="Never shown on the site.">
+          <Field label="Student email" error={errors.student_email}
+            hint="Finds their sign-in account for Roadmap Progress. The student ID alone works too.">
+            <Input {...text('student_email')} placeholder="202301234@dau.ac.in" />
+          </Field>
+        </FormSection>
+      </form>
+    </Drawer>
+  );
+}
+
+// ─── Projects ─────────────────────────────────────────────────────────────────
+
+type DemoFilter = 'all' | 'demo' | 'nodemo';
+
+interface ProjectForm {
+  title: string; author_id: string; author: string; contributors: string[];
+  description: string; tags: string[]; github_link: string; demo_link: string;
+}
+
+const EMPTY_PROJECT: ProjectForm = { title: '', author_id: '', author: '', contributors: [], description: '', tags: [], github_link: '', demo_link: '' };
+
+const host = (url: string) => { try { return new URL(url).host.replace(/^www\./, ''); } catch { return url; } };
+
+function ProjectsView({ showToast, openConfirm, editing, setEditing }: Props & {
+  editing: AdminProject | 'new' | null; setEditing: (p: AdminProject | 'new' | null) => void;
+}) {
+  const [demo, setDemo] = useState<DemoFilter>('all');
+  const [author, setAuthor] = useState('all');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<SortState>({ key: 'created', order: 'desc' });
+  const [page, setPage] = useState(1);
+  const q = useDebounced(search);
+  useEffect(() => setPage(1), [demo, author, q, sort]);
+
+  const list = useAdminList<AdminProject>('projects', {
+    q, has_demo: demo === 'all' ? null : demo === 'demo', author_id: author === 'all' ? null : author,
+    sort: sort.key, order: sort.order, page, page_size: PAGE_SIZE,
+  });
+  const summary = useAdminSummary<ProjectsSummary>('projects');
+  const members = useAdminList<AdminMember>('members', { sort: 'name', page_size: 200 });
+  const writes = useAdminWrites<AdminProject>('projects', [['admin', 'members']]);
+  const s = summary.data;
+  const memberOptions = members.data?.items ?? [];
+
+  const remove = (p: AdminProject) => openConfirm(`Delete ${p.title}?`, "It will be removed from the Projects page. This can't be undone.", async () => {
+    try {
+      await writes.remove.mutateAsync(p.id);
+      showToast(`${p.title} deleted.`, 'success');
+      setEditing(null);
+    } catch (e) { showToast(errorMessage(e, 'Delete failed.'), 'error'); }
+  }, true);
+
+  const columns: Column<AdminProject>[] = [
+    {
+      key: 'project', header: 'Project', sortKey: 'title',
+      render: (p) => (
+        <div className="min-w-0">
+          <div className="font-medium text-foreground truncate">{p.title}</div>
+          <div className="text-xs text-muted-foreground truncate">{p.description || 'No description'}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'author', header: 'Author', sortKey: 'author', width: 'w-[22%]', hideBelow: 'sm',
+      render: (p) => (
+        <div className="flex items-center gap-2 min-w-0">
+          <Avatar src={p.author_member?.photo} name={p.author_member?.name || p.author || '?'} size={24} />
+          <div className="min-w-0">
+            <div className="text-xs text-foreground truncate">{p.author_member?.name || p.author || '—'}</div>
+            {p.contributors.length > 0 && <div className="text-[11px] text-muted-foreground truncate">+{p.contributors.length} contributor{p.contributors.length > 1 ? 's' : ''}</div>}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'tags', header: 'Tags', width: 'w-[22%]', hideBelow: 'md',
+      render: (p) => (
+        <div className="flex gap-1 overflow-hidden">
+          {p.tags.slice(0, 2).map((t) => <Badge key={t} className="max-w-[110px] truncate">{t}</Badge>)}
+          {p.tags.length > 2 && <Badge>+{p.tags.length - 2}</Badge>}
+          {p.tags.length === 0 && <span className="text-xs text-muted-foreground">—</span>}
+        </div>
+      ),
+    },
+    {
+      key: 'links', header: 'Links', width: 'w-[11%]', hideBelow: 'md',
+      render: (p) => (
+        <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+          {p.github_link && <a href={p.github_link} target="_blank" rel="noreferrer" title={p.github_link} className="w-7 h-7 inline-flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted"><Github size={14} /></a>}
+          {p.demo_link && <a href={p.demo_link} target="_blank" rel="noreferrer" title={p.demo_link} className="w-7 h-7 inline-flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted"><ExternalLink size={14} /></a>}
+          {!p.github_link && !p.demo_link && <span className="text-xs text-muted-foreground">—</span>}
+        </div>
+      ),
+    },
+    {
+      key: 'created', header: 'Added', sortKey: 'created', width: 'w-[11%]', hideBelow: 'lg',
+      render: (p) => <span className="text-xs text-muted-foreground">{new Date(p.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</span>,
+    },
+    {
+      key: 'actions', header: <span className="sr-only">Actions</span>, width: 'w-[84px]', align: 'right',
+      render: (p) => (
+        <div className="flex justify-end gap-0.5 opacity-70 group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
+          <IconButton label={`Edit ${p.title}`} onClick={() => setEditing(p)}><Pencil size={14} /></IconButton>
+          <IconButton label={`Delete ${p.title}`} onClick={() => remove(p)} className="hover:text-danger"><Trash2 size={14} /></IconButton>
+        </div>
+      ),
+    },
+  ];
+
+  const data = list.data;
+  return (
+    <>
+      <StatStrip loading={!s} stats={[
+        { label: 'Projects', value: s?.total ?? 0, hint: s?.top_tags.length ? `Top tags: ${s.top_tags.slice(0, 3).map((t) => t.tag).join(', ')}` : '' },
+        { label: 'With a live demo', value: s?.with_demo ?? 0, hint: s ? `${s.total - s.with_demo} without` : '' },
+        { label: 'With GitHub', value: s?.with_github ?? 0, hint: 'Repository linked' },
+        { label: 'Linked to a member', value: s?.linked_to_member ?? 0, hint: 'Shows on their profile' },
+      ]} />
+
+      <Toolbar>
+        <Segmented<DemoFilter> value={demo} onChange={setDemo} options={[
+          { id: 'all', label: 'All', count: s?.total },
+          { id: 'demo', label: 'Live demo', count: s?.with_demo },
+          { id: 'nodemo', label: 'No demo', count: s ? s.total - s.with_demo : undefined },
+        ]} />
+        <FilterSelect label="Author" value={author} onChange={setAuthor} options={[
+          { id: 'all', label: 'Any author' },
+          ...memberOptions.map((m) => ({ id: String(m.id), label: m.name })),
+        ]} />
+        <SearchInput className="w-full sm:w-60 sm:ml-auto" value={search} onChange={setSearch} placeholder="Search title, author, tag" />
+      </Toolbar>
+
+      <DataTable<AdminProject>
+        columns={columns}
+        rows={data?.items ?? []}
+        rowKey={(p) => p.id}
+        loading={list.isLoading}
+        refreshing={list.isFetching && !list.isLoading}
+        error={list.error ? errorMessage(list.error, "Couldn't load projects.") : null}
+        empty={search || demo !== 'all' || author !== 'all' ? 'No projects match these filters.' : 'No projects yet. Add the first one.'}
+        sort={sort}
+        onSort={setSort}
+        onRowClick={setEditing}
+        footer={data && <Pagination page={data.page} pages={data.pages} total={data.total} pageSize={data.page_size} onPage={setPage} />}
+      />
+
+      <ProjectDrawer
+        editing={editing}
+        members={memberOptions}
+        onClose={() => setEditing(null)}
+        onDelete={remove}
+        save={async (id, body) => {
+          if (id) await writes.update.mutateAsync({ id, body });
+          else await writes.create.mutateAsync(body);
+          showToast(id ? 'Project saved.' : 'Project added.', 'success');
+          setEditing(null);
+        }}
+      />
+    </>
+  );
+}
+
+function ProjectDrawer({ editing, members, onClose, onDelete, save }: {
+  editing: AdminProject | 'new' | null;
+  members: AdminMember[];
+  onClose: () => void;
+  onDelete: (p: AdminProject) => void;
+  save: (id: number | null, body: Record<string, unknown>) => Promise<void>;
+}) {
+  const project = editing && editing !== 'new' ? editing : null;
   const [form, setForm] = useState<ProjectForm>(EMPTY_PROJECT);
-  const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  useEffect(() => {
+    setForm(project ? {
+      title: project.title, author_id: project.author_id ? String(project.author_id) : '', author: project.author ?? '',
+      contributors: project.contributors, description: project.description ?? '', tags: project.tags,
+      github_link: project.github_link ?? '', demo_link: project.demo_link ?? '',
+    } : EMPTY_PROJECT);
+    setErrors({});
+    setFormError('');
+  }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const startAdd = () => { setForm(EMPTY_PROJECT); modal.open(null); };
-  const startEdit = (p: ProjectRecord) => {
-    setForm({ title: p.title||'', author: p.author||'', author_id: String(p.author_id||''),
-      description: p.description||'', tags: Array.isArray(p.tags) ? p.tags.join(', ') : '',
-      github_link: p.github_link||'', demo_link: p.demo_link||'', contributors: p.contributors||'' });
-    modal.open(p);
-  };
+  const set = <K extends keyof ProjectForm>(k: K) => (v: ProjectForm[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const text = (k: keyof ProjectForm) => ({
+    value: form[k] as string,
+    onChange: (e: { target: { value: string } }) => set(k)(e.target.value as never),
+    invalid: !!errors[k],
+  });
+  const linked = useMemo(() => members.find((m) => String(m.id) === form.author_id), [members, form.author_id]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
+    if (!form.title.trim()) { setErrors({ title: 'Title is required.' }); return; }
+    setSaving(true);
+    setErrors({});
+    setFormError('');
     try {
-      // Tags stored as JSON string in DB: backend expects JSON.stringify(array)
-      const tagsArr = form.tags.split(',').map(t => t.trim()).filter(Boolean);
-      const body = {
+      await save(project?.id ?? null, {
         ...form,
-        tags: JSON.stringify(tagsArr),
         author_id: form.author_id ? Number(form.author_id) : null,
-        demo_link: form.demo_link.trim() || null,
-      };
-      // Backend routes: POST /api/admin/projects  |  PUT /api/admin/projects/{id}
-      const url = modal.editing
-        ? getApiUrl(`/api/admin/projects/${modal.editing.id}`)
-        : getApiUrl('/api/admin/projects');
-      const method = modal.editing ? 'PUT' : 'POST';
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }, body: JSON.stringify(body), credentials: 'include' });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.detail || 'Request failed'); }
-      showToast(modal.editing ? 'Project updated!' : 'Project added!', 'success');
-      modal.close();
-      qc.invalidateQueries({ queryKey: ['admin', 'projects'] });
-      qc.invalidateQueries({ queryKey: ['admin', 'supabaseCounts'] });
-    } catch (err: any) { showToast(err.message || 'Error', 'error'); }
-    finally { setSubmitting(false); }
+        author: linked ? linked.name : form.author,
+      });
+    } catch (err) {
+      const fe = fieldErrors(err);
+      setErrors(fe);
+      setFormError(Object.keys(fe).length ? 'Check the highlighted fields.' : errorMessage(err, 'Saving failed.'));
+    } finally {
+      setSaving(false);
+    }
   };
-
-  const handleDelete = (id: number) => openConfirm('Delete Project', 'This will permanently delete the project.', async () => {
-    // Backend: DELETE /api/admin/projects/{id}
-    const res = await fetch(getApiUrl(`/api/admin/projects/${id}`), { method: 'DELETE', headers: getAuthHeaders(), credentials: 'include' });
-    if (res.ok) { showToast('Project deleted.', 'success'); qc.invalidateQueries({ queryKey: ['admin', 'projects'] }); qc.invalidateQueries({ queryKey: ['admin', 'supabaseCounts'] }); }
-    else showToast('Delete failed.', 'error');
-  }, true);
-
-  const inp = 'w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-500 transition-colors';
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-xl font-bold font-display text-slate-900">Manage Projects</h2>
-          <p className="text-xs text-slate-500 mt-0.5">{projects.length} project{projects.length !== 1 ? 's' : ''}</p>
-        </div>
-        <button onClick={startAdd} className="px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 transition-colors">
-          Add New Project
-        </button>
-      </div>
+    <Drawer
+      open={editing !== null}
+      onClose={onClose}
+      title={project ? project.title : 'Add project'}
+      description={project ? `Added ${new Date(project.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Shown on the Projects page once saved.'}
+      footer={
+        <>
+          {project && <Button variant="danger" className="mr-auto" icon={<Trash2 size={13} />} onClick={() => onDelete(project)}>Delete</Button>}
+          {formError && <span className="text-xs text-danger mr-2 truncate">{formError}</span>}
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" form="project-form" loading={saving}>{project ? 'Save changes' : 'Add project'}</Button>
+        </>
+      }
+    >
+      <form id="project-form" onSubmit={submit}>
+        <FormSection title="Project">
+          <Field label="Title" required error={errors.title}><Input {...text('title')} placeholder="e.g. AURA Campus Assistant" /></Field>
+          <Field label="Description" error={errors.description}>
+            <Textarea {...text('description')} rows={4} placeholder="What it does, how it's built, results" />
+          </Field>
+          <Field label="Tags" hint="Press Enter or comma to add" error={errors.tags}>
+            <TagInput value={form.tags} onChange={set('tags')} placeholder="RAG, Python" />
+          </Field>
+        </FormSection>
 
-      {isLoading ? (
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-primary" size={32} /></div>
-      ) : projects.length === 0 ? (
-        <p className="text-muted-foreground text-center py-12">No projects found. Click "Add New Project" to add one.</p>
-      ) : (
-        <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-sm">
-          <table className="w-full text-left border-collapse">
-            <thead className="sticky top-0 bg-slate-50 z-10 border-b border-slate-200">
-              <tr className="text-slate-600 text-xs uppercase tracking-wider font-semibold">
-                <th className="p-3.5">Project Title</th><th className="p-3.5">Author</th>
-                <th className="p-3.5">Tags</th><th className="p-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="text-sm divide-y divide-slate-100">
-              {projects.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="p-3 font-medium text-slate-900">{p.title}</td>
-                  <td className="p-3 text-slate-500">{p.author}</td>
-                  <td className="p-3">
-                    <div className="flex flex-wrap gap-1">
-                      {p.tags.map((tag) => (
-                        <span key={tag} className="bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded text-[10px] uppercase font-mono border border-indigo-100">{tag}</span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="p-3 text-right space-x-1">
-                    <button onClick={() => startEdit(p)} className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors inline-flex items-center" title="Edit"><Edit size={14} /></button>
-                    <button onClick={() => handleDelete(p.id)} className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors inline-flex items-center" title="Delete"><Trash2 size={14} /></button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+        <FormSection title="People">
+          <Field label="Author" hint={linked ? 'Shows on their Team profile.' : 'Pick a club member, or type a name below.'} error={errors.author_id}>
+            <Select {...text('author_id')}>
+              <option value="">Not a club member</option>
+              {members.map((m) => <option key={m.id} value={m.id}>{m.name} — {m.role}</option>)}
+            </Select>
+          </Field>
+          {!linked && (
+            <Field label="Author name" error={errors.author}><Input {...text('author')} placeholder="Name as it should appear" /></Field>
+          )}
+          <Field label="Contributors" hint="Club members listed here also see it on their profile" error={errors.contributors}>
+            <TagInput value={form.contributors} onChange={set('contributors')} placeholder="Name, then Enter" />
+          </Field>
+        </FormSection>
 
-      {modal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="fixed inset-0 bg-background/80 backdrop-blur-sm" onClick={modal.close} />
-          <div className="relative w-full max-w-lg rounded-2xl bg-white border border-slate-200 p-6 shadow-2xl z-10 max-h-[90vh] overflow-y-auto text-left">
-            <h3 className="font-display font-extrabold text-slate-900 text-lg mb-2">{modal.editing ? 'Edit Project' : 'Add New Project'}</h3>
-            <p className="text-xs text-slate-500 mb-6">Configure details for the student-made AI Club project.</p>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Project Title</label>
-                <input type="text" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className={inp} placeholder="e.g. ShelfMind AI" required />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Author Name</label>
-                  <input type="text" value={form.author} onChange={e => setForm({...form, author: e.target.value})} className={inp} placeholder="e.g. Kush Patel" required />
-                </div>
-                <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Linked Member (Optional)</label>
-                  <select value={form.author_id} onChange={e => setForm({...form, author_id: e.target.value})} className={inp}>
-                    <option value="">Not linked</option>
-                    {members.map(m => <option key={m.id} value={m.id}>{m.name} ({m.role})</option>)}
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">GitHub Repository Link</label>
-                <input type="text" value={form.github_link} onChange={e => setForm({...form, github_link: e.target.value})} className={inp} placeholder="https://github.com/..." />
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Live Demo Link (Optional)</label>
-                <input type="text" value={form.demo_link} onChange={e => setForm({...form, demo_link: e.target.value})} className={inp} placeholder="https://..." />
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Contributors (Optional)</label>
-                <input type="text" value={form.contributors} onChange={e => setForm({...form, contributors: e.target.value})} className={inp} placeholder="e.g. Anmol, Saumya" />
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Tags (comma-separated)</label>
-                <input type="text" value={form.tags} onChange={e => setForm({...form, tags: e.target.value})} className={inp} placeholder="Machine Learning, Python" />
-              </div>
-              <div>
-                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Description</label>
-                <textarea rows={4} value={form.description} onChange={e => setForm({...form, description: e.target.value})} className={inp + ' resize-none'} placeholder="What does the project do, tech stack, metrics…" />
-              </div>
-              <div className="flex justify-end gap-3 pt-4">
-                <button type="button" onClick={modal.close} className="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">Cancel</button>
-                <button type="submit" disabled={submitting} className="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 flex items-center gap-1.5">
-                  {submitting && <Loader2 size={12} className="animate-spin" />}
-                  {submitting ? 'Saving…' : 'Save Project'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+        <FormSection title="Links">
+          <Field label="GitHub repository" error={errors.github_link}><Input {...text('github_link')} placeholder="https://github.com/…" /></Field>
+          <Field label="Live demo" error={errors.demo_link}
+            hint={form.demo_link ? <a href={form.demo_link} target="_blank" rel="noreferrer" className="underline">{host(form.demo_link)}</a> : undefined}>
+            <Input {...text('demo_link')} placeholder="https://…" />
+          </Field>
+        </FormSection>
+      </form>
+    </Drawer>
   );
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Exported container that renders both sections with tab switching
-// ──────────────────────────────────────────────────────────────────────────────
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
 type Subtab = 'members' | 'projects';
 
 export default function ManageMembersProjectsTab(props: Props) {
-  const [subtab, setSubtab] = useState<Subtab>('members');
+  const [tab, setTab] = useState<Subtab>('members');
+  const [editingMember, setEditingMember] = useState<AdminMember | 'new' | null>(null);
+  const [editingProject, setEditingProject] = useState<AdminProject | 'new' | null>(null);
+  const memberSummary = useAdminSummary<MembersSummary>('members');
+  const projectSummary = useAdminSummary<ProjectsSummary>('projects');
+
   return (
-    <motion.div key="manageMembersProjects" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      {/* Subtab Pills */}
-      <div className="flex gap-2 mb-6 border-b border-border pb-4">
-        {(['members', 'projects'] as Subtab[]).map(t => (
-          <button key={t} onClick={() => setSubtab(t)}
-            className={`px-4 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${subtab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60'}`}>
-            {t}
-          </button>
-        ))}
-      </div>
-      {subtab === 'members' ? <ManageMembers {...props} /> : <ManageProjects {...props} />}
-    </motion.div>
+    <AdminPage
+      title="Members & Projects"
+      description="Club members on the Team page, and the projects they've built."
+      actions={
+        <Button variant="primary" icon={<Plus size={14} />}
+          onClick={() => (tab === 'members' ? setEditingMember('new') : setEditingProject('new'))}>
+          {tab === 'members' ? 'Add member' : 'Add project'}
+        </Button>
+      }
+    >
+      <PageTabs<Subtab> value={tab} onChange={setTab} tabs={[
+        { id: 'members', label: 'Members', count: memberSummary.data?.total },
+        { id: 'projects', label: 'Projects', count: projectSummary.data?.total },
+      ]} />
+      {tab === 'members'
+        ? <MembersView {...props} editing={editingMember} setEditing={setEditingMember} />
+        : <ProjectsView {...props} editing={editingProject} setEditing={setEditingProject} />}
+    </AdminPage>
   );
 }
