@@ -81,7 +81,7 @@ const course: Course = {
               "id": "learn",
               "type": "video",
               "label": "Core lesson",
-              "url": "https://www.youtube.com/@statquest",
+              "url": "https://www.youtube.com/playlist?list=PLblh5JKOoLUK0FLuzwntyYI10UQFUhsY9",
               "description": "StatQuest: mean, variance, distributions and Bayes theorem."
             },
             {
@@ -191,7 +191,7 @@ const course: Course = {
               "id": "learn",
               "type": "video",
               "label": "Core lesson",
-              "url": "https://www.youtube.com/@statquest",
+              "url": "https://www.youtube.com/playlist?list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF",
               "description": "StatQuest: bias and variance, ridge and lasso."
             },
             {
@@ -298,7 +298,7 @@ const course: Course = {
               "id": "learn",
               "type": "video",
               "label": "Core lesson",
-              "url": "https://www.youtube.com/@statquest",
+              "url": "https://www.youtube.com/playlist?list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF",
               "description": "StatQuest: decision trees and Gini impurity."
             },
             {
@@ -466,7 +466,7 @@ const course: Course = {
               "id": "learn",
               "type": "video",
               "label": "Core lesson",
-              "url": "https://www.youtube.com/@statquest",
+              "url": "https://www.youtube.com/playlist?list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF",
               "description": "StatQuest: random forests and bagging."
             },
             {
@@ -894,7 +894,7 @@ const course: Course = {
       },
       {
         "label": "Statistics and probability",
-        "url": "https://www.youtube.com/@statquest",
+        "url": "https://www.youtube.com/playlist?list=PLblh5JKOoLUK0FLuzwntyYI10UQFUhsY9",
         "description": "StatQuest: mean, variance, distributions and Bayes theorem."
       },
       {
@@ -914,7 +914,7 @@ const course: Course = {
       },
       {
         "label": "Regularization and bias-variance",
-        "url": "https://www.youtube.com/@statquest",
+        "url": "https://www.youtube.com/playlist?list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF",
         "description": "StatQuest: bias and variance, ridge and lasso."
       },
       {
@@ -934,7 +934,7 @@ const course: Course = {
       },
       {
         "label": "Decision trees",
-        "url": "https://www.youtube.com/@statquest",
+        "url": "https://www.youtube.com/playlist?list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF",
         "description": "StatQuest: decision trees and Gini impurity."
       },
       {
@@ -964,7 +964,7 @@ const course: Course = {
       },
       {
         "label": "Bagging and Random Forest",
-        "url": "https://www.youtube.com/@statquest",
+        "url": "https://www.youtube.com/playlist?list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF",
         "description": "StatQuest: random forests and bagging."
       },
       {
@@ -1319,7 +1319,7 @@ const course: Course = {
       },
       {
         "label": "StatQuest",
-        "url": "https://www.youtube.com/@statquest",
+        "url": "https://www.youtube.com/playlist?list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF",
         "description": "Video reference for statistics and model intuition."
       },
       {

@@ -104,14 +104,14 @@ const course: Course = {
       days: [
         { id: "dl13", day: 13, title: "Classic NLP: TF-IDF and Bag-of-Words Era", isNew: true, topics: ["Tokenization", "Stemming vs Lemmatization", "TF-IDF from Scratch"],
           tasks: [
-            { id: "v1", type: "video", label: "Video 1", description: "NLP preprocessing pipeline tutorial (~45m)" },
+            { id: "v1", type: "video", label: "Video 1", description: "CampusX — Text Preprocessing | NLP Course Lecture 3 (~1h07m)", url: "https://www.youtube.com/watch?v=6C0sLtw5ctc" },
             { id: "v2", type: "video", label: "Video 2", description: "StatQuest — TF-IDF explained (~13m)", url: "https://www.youtube.com/watch?v=zLMEnNbdh4Q" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Build a full preprocessing pipeline: lowercase → remove punctuation → tokenize → remove stopwords → stem vs lemmatize\n• Implement TF-IDF from scratch using the tf × idf formula\n• Rank documents by cosine similarity to a query\n• Train a Bag-of-Words Naive Bayes classifier to >80% accuracy\n• Write classic_nlp.md" },
           ]
         },
         { id: "dl14", day: 14, title: "Word Embeddings: Word2Vec, GloVe, FastText", isNew: true, topics: ["Skip-gram Word2Vec", "king-man+woman≈queen", "GloVe"],
           tasks: [
-            { id: "v1", type: "video", label: "Video 1", description: "Jay Alammar — Visualising Word Embeddings (~20m)" },
+            { id: "v1", type: "video", label: "Video 1", description: "Jay Alammar — The Illustrated Word2vec: A Gentle Intro to Word Embeddings (~9m)", url: "https://www.youtube.com/watch?v=ISPId9Lhc1g" },
             { id: "v2", type: "video", label: "Video 2", description: "StatQuest — Word Embedding and Word2Vec (~20m)", url: "https://www.youtube.com/watch?v=viZrOnJclY0" },
             { id: "p", type: "paper", label: "Read", description: "Jay Alammar — The Illustrated Word2Vec", url: "https://jalammar.github.io/illustrated-word2vec/" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement a skip-gram Word2Vec model in PyTorch with negative sampling\n• Train on a small corpus and inspect nearest neighbors; use pretrained embeddings for analogy tests, since tiny corpora may not learn them\n• Load pre-trained GloVe vectors and run a word analogy test" },
@@ -224,7 +224,7 @@ const course: Course = {
         { id: "dl30", day: 30, title: "LSTM Project: Text Generation", topics: ["Character-Level LM", "Temperature/Nucleus Sampling"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — LSTM next-word predictor project", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Train a character-level LSTM on a 50k+ character text corpus\n• Sample generated text at 3 different temperatures\n• Implement nucleus (top-p=0.9) sampling\n• Compare output quality after 5 vs 20 training epochs" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Train a character-level LSTM on Tiny Shakespeare (same corpus you will reuse on Day 42 for direct comparison)\n• Sample generated text at 3 different temperatures\n• Implement nucleus (top-p=0.9) sampling\n• Compare output quality after 5 vs 20 training epochs" },
           ]
         },
         { id: "dl31", day: 31, title: "GRU, Deep RNNs, Bidirectional LSTMs", topics: ["GRU Gates", "BiLSTM", "Sentiment Analysis"],
@@ -253,7 +253,7 @@ const course: Course = {
           tasks: [
             { id: "v", type: "video", label: "Video", description: "CampusX Deep Learning — Attention mechanism, Bahdanau vs Luong", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvYuZauWaPlRTC54KxSNLtNn" },
             { id: "p", type: "paper", label: "Read", description: "Lilian Weng — Attention? Attention! (first half)", url: "https://lilianweng.github.io/posts/2018-06-24-attention/" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Add Bahdanau-style attention to your Day 32 Seq2Seq model\n• Visualise the attention weight matrix as a heatmap\n• Confirm the decoder attends to the correct encoder positions" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Add Bahdanau-style attention to your Day 32 Seq2Seq model\n• Visualise the attention weight matrix as a heatmap\n• Confirm the decoder attends to the correct encoder positions (sanity check: on sequence reversal, the attention heatmap should form a clean anti-diagonal)" },
           ]
         },
         { id: "dl35", day: 35, title: "Introduction to Transformers and Self-Attention Concept", topics: ["Self-Attention Intuition", "Q/K/V Concept"],
@@ -326,21 +326,21 @@ const course: Course = {
       days: [
         { id: "dl44", day: 44, title: "BERT: Architecture, Pre-training, and Fine-tuning", isNew: true, topics: ["Bidirectional Attention", "MLM", "NSP", "BERT vs GPT"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "BERT explained visually (~30m)" },
+            { id: "v", type: "video", label: "Video", description: "StatQuest — Encoder-Only Transformers (like BERT) for RAG, Clearly Explained (~19m)", url: "https://www.youtube.com/watch?v=GDN649X_acE" },
             { id: "p", type: "paper", label: "Read", description: "Jay Alammar — The Illustrated BERT", url: "https://jalammar.github.io/illustrated-bert/" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement masked-language-model masking from scratch (mask 15% of tokens)\n• Fine-tune bert-base-uncased on SST-2, target ≥92% in 3 epochs\n• Fine-tune BertForTokenClassification for NER on CoNLL-2003\n• Compare DistilBERT vs BERT on accuracy, speed, and size\n• Write bert_vs_gpt.md as a comparison table" },
           ]
         },
         { id: "dl45", day: 45, title: "RoBERTa, T5, and the Encoder-Decoder Family", isNew: true, topics: ["RoBERTa", "T5 Text-to-Text"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "T5 model explained (~30m)" },
+            { id: "v", type: "video", label: "Video", description: "TechViz — T5: Exploring Limits of Transfer Learning with Text-to-Text Transformer (~13m)", url: "https://www.youtube.com/watch?v=91iLu6OOrwk" },
             { id: "p", type: "paper", label: "Paper", description: "T5 paper abstract", url: "https://arxiv.org/abs/1910.10683" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Fine-tune RoBERTa vs BERT on SST-2 and show the pretraining-quality gain\n• Run a T5-small pipeline across 3 different tasks (summarisation, translation, sentiment) using the same model\n• Fine-tune T5-small on a small CNN/DailyMail sample, measure ROUGE-L\n• Write transformer_families.md" },
           ]
         },
         { id: "dl46", day: 46, title: "Sentence Transformers (SBERT) and Semantic Similarity", isNew: true, topics: ["SBERT Siamese Network", "STS-B", "Semantic Search"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "Sentence Transformers SBERT explained (~25m)" },
+            { id: "v", type: "video", label: "Video", description: "James Briggs — Intro to Sentence Embeddings with Transformers (~31m)", url: "https://www.youtube.com/watch?v=WS1uVMGhlWQ" },
             { id: "p", type: "paper", label: "Paper", description: "Sentence-BERT paper abstract", url: "https://arxiv.org/abs/1908.10084" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Use all-MiniLM-L6-v2 to compute sentence embeddings\n• Measure Spearman correlation against human similarity scores on 20 STS-B pairs\n• Compare semantic search vs TF-IDF search on 500 sample sentences\n• Fine-tune SBERT with CosineSimilarityLoss\n• Write sbert_and_rag.md connecting SBERT to how retrieval works in RAG systems" },
           ]
@@ -398,16 +398,16 @@ const course: Course = {
       days: [
         { id: "dl53", day: 53, title: "Instruction Tuning and RLHF", topics: ["SFT", "Reward Model", "PPO"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "Karpathy — AK-LLM Deep Dive into LLMs (RLHF/instruction tuning chapter)" },
+            { id: "v", type: "video", label: "Video", description: "Karpathy — Deep Dive into LLMs like ChatGPT (RLHF / instruction tuning chapter)", url: "https://www.youtube.com/watch?v=7xTGNNLPyMI" },
             { id: "p", type: "paper", label: "Paper", description: "InstructGPT paper abstract + Figure 2", url: "https://arxiv.org/abs/2203.02155" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Run SFT on a small instruction dataset in Alpaca format\n• Write rlhf_notes.md describing the SFT → reward model → PPO pipeline" },
           ]
         },
         { id: "dl54", day: 54, title: "LoRA Fine-tuning for LLMs", topics: ["LoRA", "PEFT", "QLoRA"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "Umar Jamil — LoRA Fine-Tuning Explained (~1h)", url: "https://www.youtube.com/watch?v=PXWGgLXkmKs" },
+            { id: "v", type: "video", label: "Video", description: "Umar Jamil — LoRA: Low-Rank Adaptation of Large Language Models (Explained visually + PyTorch code from scratch) (~27m)", url: "https://www.youtube.com/watch?v=PXWYUTMt-AU" },
             { id: "p", type: "paper", label: "Paper", description: "LoRA paper — abstract + Section 2 + Figure 1", url: "https://arxiv.org/abs/2106.09685" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Apply LoraConfig(r=8, target_modules=[q_proj, v_proj]) to TinyLlama; measure the actual trainable parameter count and fraction; do not impose a universal percentage\n• Apply QLoRA with 4-bit quantisation only on supported hardware; otherwise run ordinary LoRA and document QLoRA setup requirements\n• Merge with .merge_and_unload() where supported (reload compatible unquantized base if needed); compare held-out task metrics and general-domain regressions" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Apply LoraConfig(r=8, target_modules=[q_proj, v_proj]) to Qwen2.5-0.5B-Instruct (or Qwen2.5-1.5B-Instruct); measure the actual trainable parameter count and fraction; do not impose a universal percentage\n• Apply QLoRA with 4-bit quantisation only on supported hardware; otherwise run ordinary LoRA and document QLoRA setup requirements\n• Merge with .merge_and_unload() where supported (reload compatible unquantized base if needed); compare held-out task metrics and general-domain regressions" },
           ]
         },
         { id: "dl55", day: 55, title: "Tokenization Deep Dive: BPE", topics: ["BPE Algorithm", "Tiktoken"],
@@ -429,13 +429,13 @@ const course: Course = {
         },
         { id: "dl57", day: 57, title: "Mixture of Experts (MoE)", isNew: true, topics: ["Sparse MoE", "Router/Gating", "Mixtral"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "Mixture of Experts explained (~30m)" },
+            { id: "v", type: "video", label: "Video", description: "Maarten Grootendorst — A Visual Guide to Mixture of Experts (MoE) in LLMs (~20m)", url: "https://www.youtube.com/watch?v=sOPDGQjFcuM" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement a simple MoE layer: a router network selects the top-k of N experts, outputs are weighted-combined\n• Add a load-balancing auxiliary loss to encourage even expert usage\n• Write moe_notes.md: what problem does MoE solve at scale?" },
           ]
         },
         { id: "dl58", day: 58, title: "Knowledge Distillation", isNew: true, topics: ["Teacher-Student", "Soft Targets", "DistilBERT"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "Knowledge distillation explainer (~25m)" },
+            { id: "v", type: "video", label: "Video", description: "CodeEmporium — Knowledge Distillation in Neural Networks Explained (~13m)", url: "https://www.youtube.com/watch?v=BUCSTKQOzcM" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Train a teacher CNN (e.g. ResNet18) then distill it into a smaller student CNN using KL-divergence on soft targets\n• Compare temperature T=4 vs T=1 in the distillation loss\n• Load distilbert-base-uncased and verify the '40% smaller, 60% faster, 97% of performance' claim on SST-2" },
           ]
         },
@@ -446,16 +446,16 @@ const course: Course = {
       days: [
         { id: "dl59", day: 59, title: "GANs and VAEs: Generative Model Families", isNew: true, topics: ["GAN Adversarial Training", "VAE ELBO Loss"],
           tasks: [
-            { id: "v1", type: "video", label: "Video 1", description: "StatQuest — GANs explained (~25m)", url: "https://www.youtube.com/watch?v=xkqflKC64IM" },
-            { id: "v2", type: "video", label: "Video 2", description: "StatQuest — VAEs explained (~16m)", url: "https://www.youtube.com/watch?v=qJeaCHQ1k34" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Build a GAN from scratch on MNIST (generator: noise→tanh→28×28 image, discriminator: image→sigmoid); train under a configurable epoch/time budget, generate a 4×4 grid of fake digits\n• In a separate lab session, build a VAE from scratch: encoder producing μ and σ², reparameterization trick, decoder, ELBO loss\n• Interpolate between two digits in the VAE's latent space\n• Write generative_model_families.md" },
+            { id: "v1", type: "video", label: "Video 1", description: "DeepBean — Understanding GANs (Generative Adversarial Networks) (~27m)", url: "https://www.youtube.com/watch?v=RAa55G-oEuk" },
+            { id: "v2", type: "video", label: "Video 2", description: "Deepia — Variational Autoencoders | Generative AI Animated (~20m)", url: "https://www.youtube.com/watch?v=qJeaCHQ1k2w" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Core (Session A — ~2h): build a VAE from scratch on MNIST (encoder producing μ and σ², reparameterization trick, decoder, ELBO loss) and interpolate between two digits in latent space\n• Stretch (Session B — separate sitting): build a GAN from scratch on MNIST (generator: noise→tanh→28×28 image, discriminator: image→sigmoid) under a configurable epoch/time budget and generate a 4×4 grid of fake digits\n• Write generative_model_families.md comparing GAN adversarial stability vs VAE ELBO reconstruction/blurriness" },
           ]
         },
         { id: "dl60", day: 60, title: "Diffusion Models: DDPM and Stable Diffusion Architecture", isNew: true, topics: ["Forward Diffusion", "DDPM Reverse Process", "Stable Diffusion"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "Yannic Kilcher — DDPM paper explained (~1h)" },
+            { id: "v", type: "video", label: "Video", description: "Yannic Kilcher — DDPM: Diffusion Models Beat GANs on Image Synthesis (~55m)", url: "https://www.youtube.com/watch?v=W-O7AZNzbzQ" },
             { id: "p", type: "paper", label: "Paper", description: "Lilian Weng — Diffusion Models · DDPM paper abstract", url: "https://arxiv.org/abs/2006.11239" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement the forward diffusion process with a linear noise schedule over T=1000 steps, visualise the image being progressively destroyed\n• Implement DDPM from scratch on MNIST: a small U-Net with time embedding, train it, then sample new digits through the reverse process\n• Write stable_diffusion.md explaining latent diffusion, CLIP text conditioning, and classifier-free guidance" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Core (Session A — ~2h): implement the forward diffusion process with a linear noise schedule over T=1000 steps, visualise the image being progressively destroyed, and train a small DDPM on MNIST (5–10 epochs) using diffusers's UNet2DModel to sample new digits through the reverse process\n• Stretch (Session B — separate sitting): replace UNet2DModel by writing a minimal U-Net with sinusoidal time embeddings from scratch\n• Write stable_diffusion.md explaining latent diffusion, CLIP text conditioning, and classifier-free guidance" },
           ]
         },
       ]
@@ -465,8 +465,8 @@ const course: Course = {
       days: [
         { id: "dl61", day: 61, title: "ViT, CLIP, and Vision-Language Models", isNew: true, topics: ["Patch Embedding", "CLIP Contrastive Pretraining"],
           tasks: [
-            { id: "v1", type: "video", label: "Video 1", description: "Vision Transformer ViT explained (~30m)" },
-            { id: "v2", type: "video", label: "Video 2", description: "Yannic Kilcher — CLIP explained (~25m)" },
+            { id: "v1", type: "video", label: "Video 1", description: "CodeEmporium — Vision Transformers (ViT) Explained (~22m)", url: "https://www.youtube.com/watch?v=Hnsrm1ezI3g" },
+            { id: "v2", type: "video", label: "Video 2", description: "Yannic Kilcher — OpenAI CLIP: Connecting Text and Images (Paper Explained, ~48m)", url: "https://www.youtube.com/watch?v=T9XSU0pKX2E" },
             { id: "p", type: "paper", label: "Paper", description: "ViT paper abstract + Figure 1", url: "https://arxiv.org/abs/2010.11929" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Implement ViT from scratch (patch_size=4, d_model=128, 4 heads, 4 layers) on CIFAR-10, compare validation accuracy to your Day 24 CNN with matching dataset splits and comparable compute budgets\n• Use CLIP for zero-shot classification with 5 hand-written label descriptions\n• Build a small semantic image search demo on 200 images\n• Write vit_vs_cnn.md on the inductive bias trade-off" },
           ]
@@ -478,15 +478,15 @@ const course: Course = {
       days: [
         { id: "dl62", day: 62, title: "Experiment Tracking: W&B and MLflow", isNew: true, topics: ["wandb.init()", "Hyperparameter Sweeps"],
           tasks: [
-            { id: "v1", type: "video", label: "Video 1", description: "W&B official tutorial (~30m)" },
-            { id: "v2", type: "video", label: "Video 2", description: "MLflow quickstart tutorial (~20m)", url: "https://www.youtube.com/watch?v=859OxXrt8TI" },
+            { id: "v1", type: "video", label: "Video 1", description: "Weights & Biases — Integrate W&B with PyTorch (~24m)", url: "https://www.youtube.com/watch?v=G7GH0SeNBMA" },
+            { id: "v2", type: "video", label: "Video 2", description: "Pierce Portfolio — MLFlow: A Quickstart Guide (~14m)", url: "https://www.youtube.com/watch?v=cjeCAoW83_U" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Log loss, accuracy, and misclassified images to W&B during CIFAR-10 training\n• Run a sweep of 3 learning rates × 2 batch sizes (6 runs) and view the parallel-coordinates plot\n• Repeat the same experiment logging to MLflow with log_param/log_metric/log_model\n• Write experiment_tracking.md: 4 things every training run must log" },
           ]
         },
         { id: "dl63", day: 63, title: "Model Deployment: Gradio, Streamlit, ONNX", isNew: true, topics: ["Gradio", "HF Spaces", "ONNX Export"],
           tasks: [
-            { id: "v1", type: "video", label: "Video 1", description: "Gradio quickstart — HF YouTube (~20m)" },
-            { id: "v2", type: "video", label: "Video 2", description: "ONNX export explained (~20m)" },
+            { id: "v1", type: "video", label: "Video 1", description: "AssemblyAI — Gradio Crash Course: Build & Share ML Apps (~14m)", url: "https://www.youtube.com/watch?v=eE7CamOE-PA" },
+            { id: "v2", type: "video", label: "Video 2", description: "DigitalSreeni — ONNX: Open Format for Machine Learning Models (~14m)", url: "https://www.youtube.com/watch?v=0t2jOBZSd6s" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Build a Gradio BERT sentiment demo with a temperature slider, deploy it to Hugging Face Spaces\n• Build a Streamlit GPT text generator using st.write_stream(), deploy to Streamlit Cloud\n• Export your CIFAR-10 CNN to ONNX and measure the CPU latency speedup vs raw PyTorch" },
           ]
         },
@@ -497,15 +497,15 @@ const course: Course = {
       days: [
         { id: "dl64", day: 64, title: "Catastrophic Forgetting and Continual Learning", isNew: true, topics: ["EWC", "Fisher Information Matrix"],
           tasks: [
-            { id: "v1", type: "video", label: "Video 1", description: "Catastrophic forgetting neural networks (~20m)" },
-            { id: "v2", type: "video", label: "Video 2", description: "Continual learning LLM (~20m)" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Train a CNN on CIFAR-10, then continue training on CIFAR-100 and observe CIFAR-10 accuracy drop (catastrophic forgetting)\n• Implement Elastic Weight Consolidation using the Fisher Information Matrix to penalise changes to important weights\n• Fine-tune GPT-2 on a narrow domain, evaluate general-knowledge performance before/after\n• Write catastrophic_forgetting.md on the stability-plasticity dilemma and whether LoRA mitigates forgetting in your experiment; it is not guaranteed" },
+            { id: "v1", type: "video", label: "Video 1", description: "Deep Learning Simplified — Overcoming Catastrophic Forgetting (EWC Paper Review, ~22m)", url: "https://www.youtube.com/watch?v=RIbe-qW9nqY" },
+            { id: "v2", type: "video", label: "Video 2", description: "LangChain — The Boring Version of Continual Learning (~21m)", url: "https://www.youtube.com/watch?v=StDAmjuQOE4" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Core (Session A — ~2h): demonstrate catastrophic forgetting on Split-MNIST or Permuted-MNIST (fast enough to iterate in minutes), then implement Elastic Weight Consolidation (EWC) using the Fisher Information Matrix to penalise changes to important weights and measure retention recovery\n• Stretch (Session B — separate sitting): fine-tune GPT-2 on a narrow domain and evaluate general-knowledge performance before/after (compare full fine-tuning vs LoRA)\n• Write catastrophic_forgetting.md on the stability-plasticity dilemma and whether LoRA mitigates forgetting in your experiment; it is not guaranteed" },
           ]
         },
         { id: "dl65", day: 65, title: "Test-Time Compute and Reasoning Models", isNew: true, topics: ["Test-Time Compute", "PRM/ORM", "DeepSeek-R1/GRPO"],
           tasks: [
-            { id: "v1", type: "video", label: "Video 1", description: "o1 model chain of thought explained (~30m)" },
-            { id: "v2", type: "video", label: "Video 2", description: "Karpathy commentary on DeepSeek-R1 and test-time compute (~20m)" },
+            { id: "v1", type: "video", label: "Video 1", description: "bycloud — OpenAI o1's New Paradigm: Test-Time Compute Explained (~16m)", url: "https://www.youtube.com/watch?v=pi7LF-OpO6k" },
+            { id: "v2", type: "video", label: "Video 2", description: "Shaw Talebi — How to Train LLMs to Think (o1 & DeepSeek-R1 / GRPO, ~33m)", url: "https://www.youtube.com/watch?v=RveLjcNl0ds" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Test a model on 5 hard math problems with no prompting, then CoT prompting, then Self-Consistency (5 runs + majority vote) — compare accuracy\n• Implement a verifier-based test-time-compute loop: generator produces 5 candidates, a heuristic verifier picks the best\n• Write test_time_compute.md: PRM vs ORM, and when additional test-time compute improves or worsens results across task types; compare fixed budgets" },
           ]
         },
@@ -516,17 +516,17 @@ const course: Course = {
       days: [
         { id: "dl66", day: 66, title: "Portfolio Project 1: Text Classification API with a Fine-Tuned Transformer", isNew: true, topics: ["Fine-Tuned BERT/DistilBERT", "FastAPI Serving", "Docker Deployment"],
           tasks: [
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Pick a real text classification dataset (sentiment/topic/intent); fine-tune BERT or DistilBERT using the Hugging Face Trainer\n• Track experiments with MLflow or W&B, log metrics and the best checkpoint\n• Wrap inference in a FastAPI /predict endpoint with a Pydantic schema, add a /health endpoint\n• Containerise with Docker, deploy to an available host only within budget, or provide a reproducible local demo\n• Write a README with problem statement, dataset, model choice reasoning, eval metrics, and a live demo link or local demo instructions\n• Save as portfolio/text_classification_api/" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Pick a real text classification dataset (sentiment/topic/intent); fine-tune BERT or DistilBERT using the Hugging Face Trainer\n• Track experiments with MLflow or W&B, log metrics and the best checkpoint\n• Wrap inference in a FastAPI /predict endpoint with a Pydantic schema, add a /health endpoint\n• Containerise with Docker, deploy to an available host only within budget, or provide a reproducible local demo\n• Write a README with problem statement, dataset, model choice reasoning, eval metrics, and a live demo link or local demo instructions\n• Save as production-text-classifier/" },
           ]
         },
         { id: "dl67", day: 67, title: "Portfolio Project 2: Multimodal Search Engine with CLIP", isNew: true, topics: ["CLIP Embeddings", "Vector Search", "Text-to-Image Retrieval"],
           tasks: [
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Build an image search engine: embed a few hundred images with CLIP, store vectors in a simple index (FAISS or a vector DB)\n• Accept a text query, embed it with CLIP's text encoder, retrieve the most similar images by cosine similarity\n• Build a minimal Gradio or Streamlit UI: type a query, see the top-5 matching images\n• Deploy to Hugging Face Spaces if available within budget, or provide a reproducible local demo\n• Write a README explaining how CLIP's joint text-image embedding space makes this possible\n• Save as portfolio/multimodal_search/" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Build an image search engine: embed a few hundred images with CLIP, store vectors in a simple index (FAISS or a vector DB)\n• Accept a text query, embed it with CLIP's text encoder, retrieve the most similar images by cosine similarity\n• Build a minimal Gradio or Streamlit UI: type a query, see the top-5 matching images\n• Deploy to Hugging Face Spaces if available within budget, or provide a reproducible local demo\n• Write a README explaining how CLIP's joint text-image embedding space makes this possible\n• Save as multimodal-search-engine/" },
           ]
         },
         { id: "dl68", day: 68, title: "Portfolio Project 3: LoRA-Tuned Domain Assistant", isNew: true, topics: ["LoRA Fine-Tuning", "Domain-Specific Dataset", "Before/After Comparison"],
           tasks: [
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Pick a narrow domain (customer support for a product, a coding style, a specific tone) and assemble 100-300 instruction examples\n• Apply LoRA fine-tuning to a small open model (TinyLlama or similar) using peft\n• Build a before/after comparison on held-out prompts: quantitative task metrics, qualitative errors, and general-domain regressions\n• Merge weights with merge_and_unload(), package for inference\n• Build a simple chat UI (Streamlit/Gradio) to demo the tuned assistant\n• Write a README documenting dataset curation, training config, and the qualitative before/after examples\n• Save as portfolio/lora_domain_assistant/" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Pick a narrow domain (customer support for a product, a coding style, a specific tone) and assemble 100-300 instruction examples\n• Apply LoRA fine-tuning to a small modern instruct model (e.g. Qwen2.5-0.5B-Instruct or Qwen2.5-1.5B-Instruct) using peft\n• Build a before/after comparison on held-out prompts: quantitative task metrics, qualitative errors, and general-domain regressions\n• Merge weights with merge_and_unload(), package for inference\n• Build a simple chat UI (Streamlit/Gradio) to demo the tuned assistant\n• Write a README documenting dataset curation, training config, a 5-prompt before/after evaluation table, and an inference latency + VRAM comparison table (base FP16 vs 4-bit QLoRA vs merged adapter)\n• Save as domain-assistant-lora/" },
           ]
         },
         { id: "dl69", day: 69, title: "Final Synthesis: Repo Polish and Self-Assessment", topics: ["README", "Architecture Diagrams", "10 Final Questions"],
@@ -567,7 +567,7 @@ course.resources = {
     { label: "LLaMA 2 Paper (2023)", url: "https://arxiv.org/abs/2307.09288", description: "Modern open LLM architecture — Day 69." },
   ],
   portfolioTitle: "3 Industry Portfolio Projects (Days 66–68)",
-  portfolioIntro: "Everything before Day 66 builds deep understanding through from-scratch implementation. These 3 days turn those skills into standalone, resume-ready, deployed projects — each a separate repo with a live demo link or reproducible local demo or a reproducible local demo: a production text classification API (fine-tuned DistilBERT + FastAPI + Docker), a multimodal semantic search engine (SBERT + CLIP + vector index), and a fine-tuned domain assistant using LoRA/QLoRA.",
+  portfolioIntro: "Everything before Day 66 builds deep understanding through from-scratch implementation. These 3 days turn those skills into standalone, resume-ready, deployed projects — each a separate repo with a live demo link or reproducible local demo: a production text classification API (fine-tuned DistilBERT + FastAPI + Docker), a multimodal semantic search engine (SBERT + CLIP + vector index), and a fine-tuned domain assistant using LoRA/QLoRA.",
   repoStructure: `dl-llm-roadmap/
 ├── phase1_math/
 ├── phase2_ann/

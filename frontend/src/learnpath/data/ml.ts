@@ -40,7 +40,7 @@ const course: Course = {
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "StatQuest — Covariance and Correlation (~22m)", url: "https://www.youtube.com/watch?v=qtaqvPAeEJY" },
             { id: "v2", type: "video", label: "Video 2", description: "A/B Testing Made Easy: Real-Life Example (~20m)", url: "https://www.youtube.com/watch?v=VuKIN9S8Ivs" },
-            { id: "v3", type: "video", label: "Video 3", description: "CUPED Explained: Why You Must Know It in A/B Testing (~20m)", url: "https://www.youtube.com/watch?v=UBURSF8860E" },
+            { id: "v3", type: "video", label: "Video 3", description: "AI Workforce-by Specio — CUPED Explained: Get Faster & More Accurate Experiment Results (~5m)", url: "https://www.youtube.com/watch?v=RXM5whROpDc" },
             { id: "v4", type: "video", label: "Video 4", description: "WTF is Variance Reduction in A/B Testing? (~15m)", url: "https://www.youtube.com/watch?v=ojewuOMxJ0c" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Pearson correlation from scratch + heatmap on load_diabetes; write 2 spurious-correlation examples\n• A/B test: simulate control/treatment conversion data, run a two-proportion z-test, compute required sample size with statsmodels.stats.power\n• CUPED: simulate pre/during-experiment metrics per user, compute Y_adjusted = Y − θ(X − X̄), repeat the simulation across seeds; compare estimator variance and confidence-interval width, not guaranteed smaller p-values\n• MDE and ratio metrics: compute Minimum Detectable Effect for fixed sample size/power; implement the Delta Method for a ratio metric like CTR\n• Write ab_testing.md and variance_reduction.md: why CUPED helps when the covariate correlates with the outcome, and when it wouldn't\n• Save as phase1_stats/correlation.py, ab_testing.py, cuped.py" },
           ]
@@ -60,13 +60,13 @@ const course: Course = {
         { id: "ml6", day: 6, title: "EDA Workflow and Data Visualisation", topics: ["df.info()/describe()", "Univariate Analysis", "Outlier Detection"],
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "CampusX — 100 Days of Machine Learning: watch the exploratory data analysis section (df.info/describe, missing values, univariate analysis via histograms and boxplots)", url: "https://youtube.com/playlist?list=PLKnIA16_Rmvbr7zKYQuBfsVkjoLcJgxHH" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Run df.info()/describe()/isnull().sum() on a full Kaggle dataset\n• Histograms + boxplots for every numeric column\n• IQR outlier detection with visualisation\n• Build a reusable eda_checklist.md" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Pin one dataset across Days 6–10 (recommended: Kaggle Telco Customer Churn) so each day builds directly on the previous day's output\n• Run df.info()/describe()/isnull().sum(); plot histograms + boxplots for every numeric column\n• IQR outlier detection with visualisation; build a reusable eda_checklist.md\n• Save as phase2_eda/eda_workflow.py and phase2_eda/eda_checklist.md" },
           ]
         },
         { id: "ml7", day: 7, title: "Bivariate/Multivariate Analysis and Data Cleaning", topics: ["Scatter Plots", "KNNImputer", "IQR Capping"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "CampusX — 100 Days of Machine Learning: watch the bivariate/multivariate analysis and missing-data-handling section (Simple Imputer, KNN Imputer, MICE/Iterative Imputer)", url: "https://youtube.com/playlist?list=PLKnIA16_Rmvbr7zKYQuBfsVkjoLcJgxHH" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Scatter plots, boxplots by category, crosstabs\n• Compare 3 imputation strategies: drop, median, KNNImputer\n• IQR capping vs log-transform on skewed features\n• Duplicate detection; assemble a reusable eda_report.md template" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Scatter plots, boxplots by category, crosstabs\n• Compare 3 imputation strategies: drop, median, KNNImputer\n• IQR capping vs log-transform on skewed features\n• Duplicate detection on the same pinned dataset; assemble a reusable eda_report.md template\n• Save as phase2_eda/data_cleaning.py" },
           ]
         },
       ]
@@ -77,19 +77,19 @@ const course: Course = {
         { id: "ml8", day: 8, title: "Feature Engineering Part 1: Encoding and Scaling", topics: ["OHE", "Target Encoding", "StandardScaler", "ColumnTransformer"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "CampusX — 100 Days of Machine Learning: watch the encoding (One-Hot, Ordinal, Label) and feature scaling (Standardisation, Normalisation) section", url: "https://youtube.com/playlist?list=PLKnIA16_Rmvbr7zKYQuBfsVkjoLcJgxHH" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• OHE + LabelEncoder from scratch vs sklearn\n• StandardScaler + MinMaxScaler from scratch vs sklearn\n• Production ColumnTransformer + Pipeline combining scaling and encoding\n• Write encoding_scaling.md: when target encoding beats one-hot" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• OHE + LabelEncoder from scratch vs sklearn\n• StandardScaler + MinMaxScaler from scratch vs sklearn\n• Production ColumnTransformer + Pipeline combining scaling and encoding\n• Write encoding_scaling.md: when target encoding beats one-hot (continue on your pinned Day 6–7 dataset)\n• Save as phase3_features/encoding_scaling.py" },
           ]
         },
         { id: "ml9", day: 9, title: "Feature Engineering Part 2: Creating New Features", topics: ["Date-Time Features", "Polynomial Features", "Binning"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "CampusX — 100 Days of Machine Learning: watch the feature construction section (binning/discretisation, polynomial features, function transformers)", url: "https://youtube.com/playlist?list=PLKnIA16_Rmvbr7zKYQuBfsVkjoLcJgxHH" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Extract day-of-week/month/is_weekend from a datetime column\n• Add PolynomialFeatures, compare fit quality vs linear-only\n• Bin a continuous variable with pd.cut, compare to the raw feature\n• Engineer 2 domain interaction features with a before/after comparison" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Extract day-of-week/month/is_weekend from a datetime column\n• Add PolynomialFeatures, compare fit quality vs linear-only\n• Bin a continuous variable with pd.cut, compare to the raw feature\n• Engineer 2 domain interaction features on your pinned dataset with a before/after comparison\n• Save as phase3_features/feature_construction.py" },
           ]
         },
         { id: "ml10", day: 10, title: "Feature Selection", topics: ["Filter Methods", "RFE (Wrapper)", "Lasso (Embedded)"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "CampusX — 100 Days of Machine Learning: watch the feature selection section (filter/wrapper/embedded methods, curse of dimensionality)", url: "https://youtube.com/playlist?list=PLKnIA16_Rmvbr7zKYQuBfsVkjoLcJgxHH" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Filter: correlation + chi2\n• Wrapper: RFE with logistic regression\n• Embedded: Lasso's automatic zero-coefficient selection vs RF feature_importances_\n• Compare all-features vs selected-features model performance\n• Write feature_selection.md" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Filter: correlation + chi2\n• Wrapper: RFE with logistic regression\n• Embedded: Lasso's automatic zero-coefficient selection vs RF feature_importances_\n• Compare all-features vs selected-features model performance\n• Write feature_selection.md\n• Save as phase3_features/feature_selection.py" },
           ]
         },
       ]
@@ -110,7 +110,7 @@ const course: Course = {
             { id: "v2", type: "video", label: "Video 2", description: "sentdex — Q-Learning Tutorial in Python (~20m)", url: "https://www.youtube.com/watch?v=MSrfaI1gGjI" },
             { id: "v3", type: "video", label: "Video 3", description: "How Policy Gradient Reinforcement Learning Works (~20m)", url: "https://www.youtube.com/watch?v=A_2U6Sx67sE" },
             { id: "v4", type: "video", label: "Video 4", description: "Advantage Actor-Critic (A2C) Algorithm Explained with Code (~25m)", url: "https://www.youtube.com/watch?v=Odaa9T6PxkQ" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Write out an MDP (state/action/reward/transition/γ) for a grid-world you design\n• Tabular Q-learning on FrozenLake-v1: epsilon-greedy policy, Q-update rule, plot reward per episode\n• (Optional) minimal DQN on CartPole-v1 with experience replay\n• REINFORCE from scratch on CartPole-v1: policy network outputs action probabilities, update via gradient ascent on log(π(a|s))×return\n• Extend to A2C: add a critic estimating V(s), use advantage = return − V(s), compare training stability vs plain REINFORCE\n• Write rl_basics.md and policy_vs_value_based_rl.md: exploration-exploitation tradeoff, why advantage estimation reduces variance, when policy-based beats Q-learning (continuous actions)\n• Save as phase4_recsys/q_learning_scratch.py, dqn_cartpole.py, reinforce.py, a2c.py" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Core (Session A): write out an MDP (state/action/reward/transition/γ) for a grid-world you design, implement Tabular Q-learning on FrozenLake-v1 (epsilon-greedy policy, Q-update rule, reward-per-episode plot), and implement REINFORCE from scratch on CartPole-v1 (gradient ascent on log(π(a|s))×return)\n• Stretch (Session B — split into a second sitting if over 3h): build a minimal DQN on CartPole-v1 with experience replay, and extend REINFORCE to A2C by adding a critic estimating V(s) with advantage = return − V(s) to compare stability\n• Write rl_basics.md and policy_vs_value_based_rl.md: exploration-exploitation tradeoff, why advantage estimation reduces variance, when policy-based beats Q-learning (continuous actions)\n• Save as phase4_recsys/q_learning_scratch.py, dqn_cartpole.py, reinforce.py, a2c.py" },
           ]
         },
       ]
@@ -122,7 +122,7 @@ const course: Course = {
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "StatQuest — Confusion Matrix (~10m)", url: "https://www.youtube.com/watch?v=Kdsp6soqA7o" },
             { id: "v2", type: "video", label: "Video 2", description: "StatQuest — ROC and AUC (~16m)", url: "https://www.youtube.com/watch?v=4jRBRDbJemM" },
-            { id: "v3", type: "video", label: "Video 3", description: "StatQuest — Precision-Recall curves (~10m)", url: "https://www.youtube.com/watch?v=w3dOfwiPWik" },
+            { id: "v3", type: "video", label: "Video 3", description: "Schovia — ROC AUC vs PR AUC | Explained Visually (~10m)", url: "https://www.youtube.com/watch?v=ppkOpF3DOAs" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Precision/recall/F1/confusion matrix from scratch, verify vs classification_report\n• ROC curve + AUC from scratch (threshold sweep + trapezoidal integration)\n• Imbalanced dataset project: show accuracy is misleading on a 2%-positive dataset, compare class_weight, random oversampling and SMOTE using training-fold-only resampling inside an imbalanced-learn pipeline; leave validation/test untouched\n• Plot a PR curve; write imbalanced_data.md: why PR-AUC beats ROC-AUC when positives are rare\n• Save as phase5_eval/classification_metrics.py, imbalanced_data.py" },
           ]
         },
@@ -248,7 +248,7 @@ const course: Course = {
         },
         { id: "ml27", day: 27, title: "Experiment Tracking with MLflow", topics: ["log_param()", "log_metric()", "Model Registry"],
           tasks: [
-            { id: "v", type: "video", label: "Video", description: "MLflow official quickstart tutorial (~20m)", url: "https://www.youtube.com/watch?v=859OxXrt8TI" },
+            { id: "v", type: "video", label: "Video", description: "Pierce Portfolio — MLFlow: A Quickstart Guide (~14m)", url: "https://www.youtube.com/watch?v=cjeCAoW83_U" },
             { id: "h", type: "hands_on", label: "Hands-on", description: "• Run mlflow ui locally; instrument your Day 17 XGBoost run with log_param/log_metric/log_model\n• Run 5 experiments with different hyperparameters, compare side by side in the UI\n• Register the best model and promote it to staging\n• Write experiment_tracking.md: what problem MLflow solves vs manually named model files" },
           ]
         },
@@ -284,7 +284,7 @@ const course: Course = {
         },
         { id: "ml32", day: 32, title: "Portfolio Project 1: End-to-End Classification", topics: ["Full EDA", "3-Model Comparison", "SHAP + MLflow + FastAPI + Docker"],
           tasks: [
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Real Kaggle dataset (churn/credit risk/loan default): full EDA + feature engineering\n• Compare logistic/RF/XGBoost with CV; handle imbalance; tune with Optuna; explain with SHAP\n• MLflow tracking for every run; FastAPI + Docker deployment; proper src/ structure with tests\n• Write a README with problem statement, results table, SHAP insights, API usage" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Real Kaggle dataset (churn/credit risk/loan default): full EDA + feature engineering\n• Compare logistic/RF/XGBoost with CV; handle imbalance; tune with Optuna; explain with SHAP\n• MLflow tracking for every run; FastAPI + Docker deployment; proper src/ structure with tests\n• Write a README with problem statement, results table, SHAP insights, API usage (this is your flagship repo — you will upgrade it in Phases 13–17 with pytest, Prometheus /metrics, DVC, and Parquet)" },
           ]
         },
         { id: "ml33", day: 33, title: "Portfolio Project 2: Time Series Forecasting", topics: ["Decomposition", "ARIMA + XGBoost", "Streamlit Dashboard"],
@@ -311,52 +311,52 @@ const course: Course = {
         { id: "ml36", day: 36, title: "Unix/Linux Fundamentals", topics: ["Navigation", "Permissions", "Process Management"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "freeCodeCamp — 50 Most Popular Linux & Terminal Commands (~5h, watch in chunks)", url: "https://www.youtube.com/watch?v=ZtqBQ68cfJc" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Practice navigation, file ops, text processing (grep/sed/awk), permissions (chmod/chown), process management (ps/top/kill) in a real terminal\n• Write a bash script that recursively finds .py files, counts lines, greps for TODOs\n• Chain 3+ commands with pipes to find the 5 most common words in a log file\n• Write unix_cheatsheet.md with your daily-use 20 commands" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Practice navigation, file ops, text processing (grep/sed/awk), permissions (chmod/chown), process management (ps/top/kill) in a real terminal\n• Write a bash script that recursively finds .py files, counts lines, greps for TODOs\n• Chain 3+ commands with pipes to find the 5 most common words in a log file\n• Write unix_cheatsheet.md with your daily-use 20 commands\n• Save as platform_fundamentals/unix_cheatsheet.md" },
           ]
         },
         { id: "ml37", day: 37, title: "Go Fundamentals (Second Language)", topics: ["Variables/Structs", "Goroutines", "Go vs Python"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "freeCodeCamp — Learn Go Programming (first ~4h: variables, control flow, data structures, pointers, functions)", url: "https://www.youtube.com/watch?v=un6ZyFkqFKo" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Work through variables, slices, maps, structs; port an existing Python script into Go (dict→map, list→slice, class→struct)\n• Write a minimal Go HTTP server with a /health endpoint (net/http), compare code volume to FastAPI\n• Try goroutines: fetch 3 URLs concurrently and print completion order\n• Write go_vs_python.md: static typing/compilation trade-offs, why infra teams prefer Go for services" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Work through variables, slices, maps, structs; port an existing Python script into Go (dict→map, list→slice, class→struct)\n• Write a minimal Go HTTP server with a /health endpoint (net/http), compare code volume to FastAPI\n• Try goroutines: fetch 3 URLs concurrently and print completion order\n• Write go_vs_python.md: static typing/compilation trade-offs, why infra teams prefer Go for services\n• Save as platform_fundamentals/go_basics/ and notes/go_vs_python.md" },
           ]
         },
         { id: "ml38", day: 38, title: "Database Design: Normalization, Indexing, and Schema Design", topics: ["1NF/2NF/3NF", "B-Tree Indexes", "EXPLAIN"],
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "Learn Database Normalization - 1NF, 2NF, 3NF, 4NF, 5NF (~30m)", url: "https://www.youtube.com/watch?v=GFQaEYEc8_8" },
             { id: "v2", type: "video", label: "Video 2", description: "Database Indexing Explained: B-Trees, Hash Indexes (~20m)", url: "https://www.youtube.com/watch?v=6bxuu-OQXVw" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Normalize a deliberately flat table through 1NF→2NF→3NF into a proper multi-table schema with FKs\n• Compare the same query (total spend per customer) against flat vs normalized versions\n• Add an index, run EXPLAIN QUERY PLAN before/after — observe full scan → index seek\n• Write database_design.md: when to denormalize, clustered vs non-clustered indexes, write-performance cost of indexes" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Normalize a deliberately flat table through 1NF→2NF→3NF into a proper multi-table schema with FKs\n• Compare the same query (total spend per customer) against flat vs normalized versions\n• Add an index, run EXPLAIN QUERY PLAN before/after — observe full scan → index seek\n• Write database_design.md: when to denormalize, clustered vs non-clustered indexes, write-performance cost of indexes\n• Save as platform_fundamentals/database_design.sql and notes/database_design.md" },
           ]
         },
         { id: "ml39", day: 39, title: "Debugging, Profiling, and Logs Across Services", topics: ["cProfile", "Structured Logging", "pdb"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "Profiling Python Code with cProfile & line_profiler (~25m)", url: "https://www.youtube.com/watch?v=CZoDhwBY0dY" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Profile a slower existing script with cProfile, visualise with snakeviz, find and fix the real bottleneck\n• Add structured logging (timestamp/level/request ID/message) to a FastAPI service, replacing print() calls\n• Introduce a deliberate bug, find it with pdb/breakpoint()\n• Write debugging_and_profiling.md: deterministic (cProfile) vs sampling (py-spy) profilers" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Profile a slower existing script with cProfile, visualise with snakeviz, find and fix the real bottleneck\n• Add structured logging (timestamp/level/request ID/message) to a FastAPI service, replacing print() calls\n• Introduce a deliberate bug, find it with pdb/breakpoint()\n• Write debugging_and_profiling.md: deterministic (cProfile) vs sampling (py-spy) profilers\n• Save as platform_fundamentals/profiling_demo.py" },
           ]
         },
         { id: "ml40", day: 40, title: "Distributed Tracing and Observability with Grafana + Prometheus", topics: ["Prometheus", "Grafana", "OpenTelemetry", "Jaeger"],
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "Distributed Tracing Explained: OpenTelemetry & Jaeger Tutorial (~25m)", url: "https://www.youtube.com/watch?v=Oa-zqv-EBpw" },
             { id: "v2", type: "video", label: "Video 2", description: "Grafana Tutorial for Beginners | Prometheus and Grafana Monitoring (~30m)", url: "https://www.youtube.com/watch?v=vf5MJLoXUG0" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Run Prometheus + Grafana locally via Docker Compose\n• Instrument a FastAPI service with prometheus-fastapi-instrumentator for a /metrics endpoint\n• Build 2 Grafana panels (latency over time, request count) + one alert rule (p95 latency > 500ms)\n• Auto-instrument with opentelemetry-instrumentation-fastapi, export spans to local Jaeger, view trace waterfall\n• Write observability_stack.md: the three pillars (metrics/traces/logs)" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Run Prometheus + Grafana locally via Docker Compose\n• Instrument your Project 1 FastAPI service (projects/classification-project/) with prometheus-fastapi-instrumentator for a /metrics endpoint\n• Build 2 Grafana panels (latency over time, request count) + one alert rule (p95 latency > 500ms)\n• Auto-instrument with opentelemetry-instrumentation-fastapi, export spans to local Jaeger, view trace waterfall\n• Write observability_stack.md: the three pillars (metrics/traces/logs)\n• Save as platform_fundamentals/observability/docker-compose.yml" },
           ]
         },
         { id: "ml41", day: 41, title: "Testing Discipline: Unit Tests, Mocking, and TDD", topics: ["pytest Fixtures", "Mocking", "TDD"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "freeCodeCamp — Pytest Tutorial (~1h: tests, fixtures, parametrizing, mocking)", url: "https://www.youtube.com/watch?v=cHYq1MRoyI0" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Write ≥5 unit tests (normal, edge cases, exceptions) for an under-tested module\n• Use pytest fixtures for reusable test data\n• Mock an external dependency (e.g. LLM API call) with unittest.mock/pytest-mock\n• Practice one TDD round: failing test first, minimal code to pass, refactor\n• Run pytest --cov; write testing_practices.md on unit vs integration vs e2e tests, why 100% coverage isn't the goal" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Write ≥5 unit tests (normal, edge cases, exceptions) for Project 1's preprocessing and inference modules (projects/classification-project/)\n• Use pytest fixtures for reusable test data\n• Mock an external dependency (e.g. LLM API call) with unittest.mock/pytest-mock\n• Practice one TDD round: failing test first, minimal code to pass, refactor\n• Run pytest --cov; write testing_practices.md on unit vs integration vs e2e tests, why 100% coverage isn't the goal\n• Save as platform_fundamentals/test_suite_example/ and notes/testing_practices.md" },
           ]
         },
         { id: "ml42", day: 42, title: "System Performance: Caching, Memory Leaks, and Latency", topics: ["Redis Caching", "tracemalloc", "Memory Leaks"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "Redis Crash Course — Web Dev Simplified (~30m)", url: "https://www.youtube.com/watch?v=jgpVdJB2sKQ" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Run Redis via Docker; add TTL response caching to an expensive FastAPI endpoint (LLM call/DB query)\n• Measure and record cache hit vs miss latency\n• Write a script with a deliberate memory leak (growing module-level list); detect and diagnose with tracemalloc snapshots\n• Fix the leak, confirm with a second snapshot comparison\n• Write system_performance.md on common Python memory leak causes" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Run Redis via Docker; add TTL response caching to an expensive FastAPI endpoint (LLM call/DB query)\n• Measure and record cache hit vs miss latency\n• Write a script with a deliberate memory leak (growing module-level list); detect and diagnose with tracemalloc snapshots\n• Fix the leak, confirm with a second snapshot comparison\n• Write system_performance.md on common Python memory leak causes\n• Save as platform_fundamentals/caching_and_memory.py" },
           ]
         },
         { id: "ml43", day: 43, title: "Frontend Basics and Rendering Performance", topics: ["React", "Re-renders", "React.memo()"],
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "freeCodeCamp — React Fundamentals (~1-2h: JSX, components, props, state)", url: "https://www.youtube.com/watch?v=6Ied4aZxUzc" },
             { id: "v2", type: "video", label: "Video 2", description: "freeCodeCamp — React Performance Optimization Patterns (~2h, focus on re-rendering/memoization)", url: "https://www.youtube.com/watch?v=keTcXT145CI" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Build a minimal React app (Vite) fetching from one of your FastAPI backends\n• Deliberately cause unnecessary re-renders, observe with React DevTools' 'Highlight updates'\n• Fix with React.memo(); try useMemo/useCallback on an expensive computation\n• Write rendering_performance.md: Virtual DOM, why excessive re-rendering hurts perceived performance" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Build a minimal React app (Vite) fetching from one of your FastAPI backends\n• Deliberately cause unnecessary re-renders, observe with React DevTools' 'Highlight updates'\n• Fix with React.memo(); try useMemo/useCallback on an expensive computation\n• Write rendering_performance.md: Virtual DOM, why excessive re-rendering hurts perceived performance\n• Save as platform_fundamentals/frontend_demo/" },
           ]
         },
         { id: "ml44", day: 44, title: "Kubernetes and Terraform for ML/Backend Deployment", topics: ["kubectl", "Deployment/Service", "Terraform"],
@@ -364,13 +364,13 @@ const course: Course = {
             { id: "p", type: "paper", label: "Docs", description: "Official Kubernetes Basics walkthrough — Session A (🟡 do this one)", url: "https://kubernetes.io/docs/tutorials/kubernetes-basics/" },
             { id: "v1", type: "video", label: "Video 1", description: "Kubernetes Tutorial: Deploy ML Models with Docker and FastAPI (~35m)", url: "https://www.youtube.com/watch?v=c_CzCsCnWoU" },
             { id: "v2", type: "video", label: "Video 2", description: "Complete Terraform Course — Session B (🟢 optional) — watch first ~1.5h: core resources, state, variables", url: "https://www.youtube.com/watch?v=7xngnjfIlK4" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Split across two sessions — doing both seriously in one day is unrealistic\n• Session A (Kubernetes): install minikube; write a Deployment (3 replicas) + Service YAML for your FastAPI service; kubectl apply, verify pods\n• Kill a pod manually, observe auto-restart\n• Session B (Terraform, optional): provision one resource (local Terraform provider or LocalStack by default; real S3/EC2 only with explicit budget and permission) — init/plan/apply/destroy\n• Write k8s_and_terraform.md: what K8s adds over Docker alone, what Terraform adds over the console" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Split across two sessions — doing both seriously in one day is unrealistic\n• Session A (Kubernetes): install minikube; write a Deployment (3 replicas) + Service YAML for your FastAPI service; kubectl apply, verify pods\n• Kill a pod manually, observe auto-restart\n• Session B (Terraform, optional): provision one resource (local Terraform provider or LocalStack by default; real S3/EC2 only with explicit budget and permission) — init/plan/apply/destroy\n• Write k8s_and_terraform.md: what K8s adds over Docker alone, what Terraform adds over the console\n• Save as platform_fundamentals/k8s/, platform_fundamentals/terraform/, and notes/k8s_and_terraform.md" },
           ]
         },
         { id: "ml45", day: 45, title: "General System Design (Non-ML) and Phase 13 Synthesis", topics: ["URL Shortener", "Rate Limiter", "System Design Doc"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "Gaurav Sen / freeCodeCamp — System Design for Beginners (first half: scalability, load balancing, caching, DBs)", url: "https://www.youtube.com/watch?v=m8Icp_Cid5o" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Write 1-page design docs for 'design a URL shortener' and 'design a rate limiter' (requirements/API/data model/scaling/caching/failure handling)\n• Implement a token-bucket rate limiter in Python, wrap a FastAPI endpoint, confirm 429 on overuse\n• Write phase13_summary.md connecting Days 37/43/45 (product), the testing/debugging discipline (ML eng), and Days 40/44 (platform eng)\n• Update your resume bullets with the Go port, K8s deployment, observability dashboard, React frontend" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Write 1-page design docs for 'design a URL shortener' and 'design a rate limiter' (requirements/API/data model/scaling/caching/failure handling)\n• Implement a token-bucket rate limiter in Python, wrap a FastAPI endpoint, confirm 429 on overuse\n• Write phase13_summary.md connecting Days 37/43/45 (product), the testing/debugging discipline (ML eng), and Days 40/44 (platform eng)\n• Update your resume bullets with the Go port, K8s deployment, observability dashboard, React frontend\n• Save as platform_fundamentals/rate_limiter.py and notes/phase13_summary.md" },
           ]
         },
       ]
@@ -382,20 +382,20 @@ const course: Course = {
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "Master MLOps: Getting Started with DVC (~25m)", url: "https://www.youtube.com/watch?v=D_Ha_bNviHk" },
             { id: "v2", type: "video", label: "Video 2", description: "How to Master Feature Stores with Feast Explained (~30m)", url: "https://www.youtube.com/watch?v=v87FSLiJ1fA" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• dvc init, dvc add data/train.csv, push to remote; modify data, commit, then dvc checkout back — confirm exact restoration\n• Define a 2-stage dvc.yaml pipeline (prepare_data → train_model), run dvc repro, confirm only changed stages rerun\n• Set up a minimal Feast repo: define a feature view from your Day 34 project, materialize it, retrieve both get_historical_features() and get_online_features()\n• Write data_and_feature_versioning.md: what DVC solves that Git can't; what point-in-time correctness means" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• dvc init, dvc add data/train.csv, push to remote; modify data, commit, then dvc checkout back — confirm exact restoration\n• Define a 2-stage dvc.yaml pipeline (prepare_data → train_model) inside Project 1 (projects/classification-project/), run dvc repro, confirm only changed stages rerun\n• Set up a minimal Feast repo: define a feature view from your Day 34 project, materialize it, retrieve both get_historical_features() and get_online_features()\n• Write data_and_feature_versioning.md: what DVC solves that Git can't; what point-in-time correctness means\n• Save as production_tooling/dvc_project/ and production_tooling/feast_repo/" },
           ]
         },
         { id: "ml47", day: 47, title: "Workflow Orchestration with Apache Airflow", topics: ["DAGs", "PythonOperator", "Scheduling"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "Airflow Tutorial For Beginners (DAGs, operators, scheduling)", url: "https://www.youtube.com/watch?v=IiczxlbQb8s" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Install Airflow via Docker Compose; write a 3-task DAG (extract_data → transform_data → train_model) using PythonOperator\n• Add schedule_interval='@daily'; trigger manually, watch queued→running→success in the graph view\n• Introduce a deliberate task failure, observe DAG failure + per-task retry\n• Write workflow_orchestration.md: what a DAG gives you over a single long script" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Install Airflow via Docker Compose; write a 3-task DAG (extract_data → transform_data → train_model) using PythonOperator\n• Add schedule_interval='@daily'; trigger manually, watch queued→running→success in the graph view\n• Introduce a deliberate task failure, observe DAG failure + per-task retry\n• Write workflow_orchestration.md: what a DAG gives you over a single long script\n• Save as production_tooling/airflow_dags/" },
           ]
         },
         { id: "ml48", day: 48, title: "Model Serving Frameworks and Managed Cloud ML Platforms", topics: ["BentoML", "SageMaker/Vertex AI"],
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "BentoML - Serve Any Model Locally, Hands-on Demo (~20m)", url: "https://www.youtube.com/watch?v=XnSsNqeaqxs" },
             { id: "v2", type: "video", label: "Video 2", description: "AWS SageMaker Tutorial 2026 | Setup, Train & Deploy ML Models (~30m)", url: "https://www.youtube.com/watch?v=t2B6hSEF7yQ" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Package your Day 17 XGBoost model as a BentoML Service, build and serve locally with bentoml serve; compare DX to hand-written FastAPI\n• SageMaker or Vertex AI: first verify pricing, quota and budget; only provision if authorized. Otherwise simulate training and endpoint locally with BentoML and document the managed-service steps\n• Send a test request; if cloud resources were created, delete endpoint, instances and related billable resources and check billing\n• Write serving_and_cloud_platforms.md comparing FastAPI/BentoML/managed platform/Kubernetes" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Package your Day 17 XGBoost model as a BentoML Service, build and serve locally with bentoml serve; compare DX to hand-written FastAPI\n• SageMaker or Vertex AI: first verify pricing, quota and budget; only provision if authorized. Otherwise simulate training and endpoint locally with BentoML and document the managed-service steps\n• Send a test request; if cloud resources were created, delete endpoint, instances and related billable resources and check billing\n• Write serving_and_cloud_platforms.md comparing FastAPI/BentoML/managed platform/Kubernetes\n• Save as production_tooling/bentoml_service/" },
           ]
         },
       ]
@@ -407,14 +407,14 @@ const course: Course = {
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "Medallion Architecture Explained: Bronze, Silver, Gold Layers (~20m)", url: "https://www.youtube.com/watch?v=hpDYgnY6VDI" },
             { id: "v2", type: "video", label: "Video 2", description: "PySpark Full Course: Basic to Advanced Optimization with Spark UI (~2h of the fundamentals + optimisation sections)", url: "https://www.youtube.com/watch?v=5RosqOeJrrs" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Design a 3-layer Bronze/Silver/Gold pipeline for your Day 34 project: raw→cleaned/deduped→business-ready aggregates\n• Redesign a Gold table both as a star schema and as One Big Table; compare query simplicity vs join cost\n• Load a large dataset into PySpark, filter/group/join, compare syntax to pandas\n• Open Spark UI on a deliberately skewed join to observe one long-running task; inspect a prepared OOM example or use a resource-bounded local skew demo; diagnose partitioning/memory configuration without exhausting the host\n• Write data_architecture.md: what Medallion solves, OBT vs star schema, what data skew is and why repartitioning fixes it" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Design a 3-layer Bronze/Silver/Gold pipeline for your Day 34 project: raw→cleaned/deduped→business-ready aggregates\n• Redesign a Gold table both as a star schema and as One Big Table; compare query simplicity vs join cost\n• Load a large dataset into PySpark, filter/group/join, compare syntax to pandas\n• Open Spark UI on a deliberately skewed join to observe one long-running task; inspect a prepared OOM example or use a resource-bounded local skew demo; diagnose partitioning/memory configuration without exhausting the host\n• Write data_architecture.md: what Medallion solves, OBT vs star schema, what data skew is and why repartitioning fixes it\n• Save as production_tooling/medallion_pipeline/ and production_tooling/pyspark_demo.py" },
           ]
         },
         { id: "ml50", day: 50, title: "Advanced Query Tuning and Cloud IAM / Zero-Trust Security", topics: ["EXPLAIN", "IAM Roles", "Least Privilege"],
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "HowTo: MySQL Query Optimization using EXPLAIN and Indexing (~20m)", url: "https://www.youtube.com/watch?v=9K26Wb84f50" },
             { id: "v2", type: "video", label: "Video 2", description: "Finally Understand AWS IAM Users, Roles, Policies, and Trust (~25m)", url: "https://www.youtube.com/watch?v=I_Uh1ra3RYU" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Run EXPLAIN/EXPLAIN ANALYZE on a slow unindexed multi-way JOIN, identify the full scan\n• Fix step by step: add the right index, rewrite the WHERE clause to be index-friendly, reorder joins — measure execution plans and elapsed time; a sequential scan may legitimately be faster, so keep only demonstrated improvements\n• Design a least-privilege S3 read role (not a static-key user); test in an authorized sandbox or policy simulator, including denied actions; clean up any real resources\n• Write cloud_security_patterns.md: why role-based access beats long-lived keys, what least privilege means concretely\n• Update phase13_summary.md connecting Medallion/Spark, query tuning, and IAM back to the three JD tracks" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Run EXPLAIN/EXPLAIN ANALYZE on a slow unindexed multi-way JOIN, identify the full scan\n• Fix step by step: add the right index, rewrite the WHERE clause to be index-friendly, reorder joins — measure execution plans and elapsed time; a sequential scan may legitimately be faster, so keep only demonstrated improvements\n• Design a least-privilege S3 read role (not a static-key user); test in an authorized sandbox or policy simulator, including denied actions; clean up any real resources\n• Write cloud_security_patterns.md: why role-based access beats long-lived keys, what least privilege means concretely\n• Update phase13_summary.md connecting Medallion/Spark, query tuning, and IAM back to the three JD tracks\n• Save as production_tooling/query_tuning.sql and production_tooling/iam_policy.json" },
           ]
         },
       ]
@@ -425,7 +425,7 @@ const course: Course = {
         { id: "ml51", day: 51, title: "Event Streaming with Apache Kafka", topics: ["Kafka Producer/Consumer", "Offset Tracking", "Flink"],
           tasks: [
             { id: "v", type: "video", label: "Video", description: "Apache Kafka Crash Course | Kafka Tutorial for Beginners — KodeKloud (~1h)", url: "https://www.youtube.com/watch?v=cNFAP9OnJjo" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• Run Kafka via Docker Compose; create a topic; write a Python producer publishing synthetic click events\n• Write a consumer processing events in real time, maintaining a running per-user count\n• Write processed events into your Feast feature store (Day 46) — the 'online features updated by a stream' pattern\n• Kill and restart the consumer mid-stream, confirm offset-based resumption\n• Write streaming_vs_batch.md: what Flink adds over raw Kafka consumers (stateful processing, windowed aggregates), Kafka+stream-processor vs Airflow, at-least-once vs exactly-once semantics" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• Run Kafka via Docker Compose; create a topic; write a Python producer publishing synthetic click events\n• Write a consumer processing events in real time, maintaining a running per-user count\n• Write processed events into your Feast feature store (Day 46) — the 'online features updated by a stream' pattern\n• Kill and restart the consumer mid-stream, confirm offset-based resumption\n• Write streaming_vs_batch.md: what Flink adds over raw Kafka consumers (stateful processing, windowed aggregates), Kafka+stream-processor vs Airflow, at-least-once vs exactly-once semantics\n• Save as production_tooling/kafka_streaming/" },
           ]
         },
       ]
@@ -444,7 +444,7 @@ const course: Course = {
           tasks: [
             { id: "v1", type: "video", label: "Video 1", description: "MongoDB with Python Crash Course — freeCodeCamp (~1h)", url: "https://www.youtube.com/watch?v=E-1xI85Zog8" },
             { id: "v2", type: "video", label: "Video 2", description: "Parquet File Explained: Row-Based vs Columnar Storage (~20m)", url: "https://www.youtube.com/watch?v=f0frVLA5OBc" },
-            { id: "h", type: "hands_on", label: "Hands-on", description: "• MongoDB: install locally or use Atlas free tier; insert semi-structured documents (some with extra fields) via pymongo; run CRUD + a $match→$group→$sort aggregation pipeline, compare conceptually to SQL GROUP BY\n• Write sql_vs_nosql.md: would any of your Day 34 project's data fit a document store better?\n• Parquet: save a dataset as CSV/JSON/Parquet, compare file sizes; time reading 2 columns from a wide table in each format\n• Confirm your DVC pipeline (Day 46) and PySpark demo (Day 49) both read/write Parquet natively\n• Write parquet_notes.md: why column pruning makes Parquet dramatically faster for analytical queries\n• Save as phase17_ml_paradigms/mongodb_demo.py, parquet_comparison.py" },
+            { id: "h", type: "hands_on", label: "Hands-on", description: "• MongoDB: install locally or use Atlas free tier; insert semi-structured documents (some with extra fields) via pymongo; run CRUD + a $match→$group→$sort aggregation pipeline, compare conceptually to SQL GROUP BY\n• Write sql_vs_nosql.md: would any of your Day 34 project's data fit a document store better?\n• Parquet: save a dataset as CSV/JSON/Parquet, compare file sizes; time reading 2 columns from a wide table in each format\n• Confirm your Project 1 DVC pipeline (Day 46) and PySpark demo (Day 49) both read/write Parquet natively instead of raw CSV\n• Write parquet_notes.md: why column pruning makes Parquet dramatically faster for analytical queries\n• Save as phase17_ml_paradigms/mongodb_demo.py, parquet_comparison.py" },
           ]
         },
       ]
@@ -458,13 +458,13 @@ course.resources = {
     { label: "ANG-1 — Andrew Ng ML Specialization Course 1", url: "https://youtube.com/playlist?list=PLkDaE6sCZn6FNC6YRfRQc_FbeQrF8BwGI", description: "Foundation prerequisite; use ML Core if new to the subject." },
     { label: "CX-NLP — CampusX: Natural Language Processing", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZo7fp5kkIth6nRTeQQsjfX", description: "Text preprocessing, Bag of Words, TF-IDF (Day 25)." },
     { label: "CX-API — CampusX: FastAPI for Machine Learning", url: "https://youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ", description: "FastAPI deployment and Docker containerisation in one course (Days 28–29)." },
-    { label: "StatQuest — Josh Starmer's channel", url: "https://www.youtube.com/@statquest", description: "Statistics and ML concept explainers throughout — the most-watched stats-for-ML channel on YouTube." },
-    { label: "ANG-3 — Andrew Ng ML Specialization Course 3", url: "https://youtube.com/playlist?list=PLkDaE6sCZn6FNC6YRfRQc_FbeQrF8BwGI", description: "Recommender systems + RL intro (Days 11–12) — extends the foundation with recommenders and RL." },
+    { label: "StatQuest — Machine Learning Playlist", url: "https://www.youtube.com/playlist?list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF", description: "Statistics and ML concept explainers throughout — the most-watched stats-for-ML channel on YouTube." },
+    { label: "ANG-3 — Andrew Ng ML Specialization Course 3", url: "https://www.coursera.org/learn/unsupervised-learning-recommenders-reinforcement-learning", description: "Unsupervised learning, recommender systems + RL intro (Days 11–12) — extends the foundation with recommenders and RL." },
     { label: "FCC-PyTorch/Sklearn — freeCodeCamp various", description: "Deployment and MLOps videos (Days 28–32)." },
   ],
   referenceMaterial: [
     { label: "Scikit-learn documentation", url: "https://scikit-learn.org/stable/", description: "Canonical reference for every algorithm and preprocessing tool used." },
-    { label: "StatQuest YouTube channel", url: "https://www.youtube.com/@statquest", description: "Best single source for revisiting any stats or ML concept explanation." },
+    { label: "StatQuest Video Index", url: "https://statquest.org/video-index/", description: "Complete categorized index of every StatQuest stats and ML concept video." },
     { label: "Kaggle Learn", url: "https://www.kaggle.com/learn", description: "Free micro-courses — good for extra practice on feature engineering, intro SQL." },
     { label: "Made With ML", url: "https://madewithml.com/", description: "Free, well-regarded reference for production ML engineering practices." },
     { label: "Google's Rules of ML", url: "https://developers.google.com/machine-learning/guides/rules-of-ml", description: "Short, practical production ML best-practices doc — read before the first ML pipeline and revisit during Phase 11." },

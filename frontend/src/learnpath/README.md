@@ -11,9 +11,7 @@ Changes from the original:
 - Fixed two duplicated renders in the header and the empty-search message.
 - The three Core tracks get a YouTube video on most days (`data/core-videos.ts`, merged in
   `data/index.ts` as a "watch" task), taken from the videos the Full Depth tracks already use.
-- `data/dl.ts`: the CampusX deep learning lessons pointed at the FastAPI playlist; they now point at
-  "100 Days of Deep Learning".
 
-To update the curriculum, replace the files in `data/` with the originals (keeping the playlist fix
-and `core-videos.ts`) and keep `summary.ts`
+To update the curriculum, replace the files in `data/` with the originals (keeping `core-videos.ts`,
+whose test checks each video still names a real Core day) and keep `summary.ts`
 in step (its test checks the day and phase counts).

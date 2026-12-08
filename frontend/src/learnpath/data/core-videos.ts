@@ -28,7 +28,7 @@ export const CORE_VIDEOS: Record<string, CoreVideo> = {
   gc2: { description: "3Blue1Brown — Transformers, the tech behind LLMs (Deep Learning chapter 5, 27m)", url: "https://www.youtube.com/watch?v=wjZofJX0v4M" }, // dl35
   gc5: { description: "Prompt Engineering Full Course — from beginner to pro", url: "https://www.youtube.com/watch?v=YhRfgYH_AoU" }, // g1
   gc6: { description: "pixegami — Pydantic Tutorial: Solving Python's Biggest Problem", url: "https://www.youtube.com/watch?v=XIdQ6gO3Anc" }, // g2
-  gc7: { description: "Krish Naik — Complete Agentic AI: the LLM evaluation section (from 9:22:55)", url: at(KRISH_AGENTIC, 9, 22, 55) }, // g33
+  gc7: { description: "Krish Naik — Complete Agentic AI: the LLM evaluation section (from 9:22:55)", url: at(KRISH_AGENTIC, 9, 22, 55) }, // g33 (before the friend's Dec 2026 update)
   gc8: { description: "Andrew Ng — What's next for AI agentic workflows (Sequoia talk): reflection, tool use, planning, multi-agent", url: "https://www.youtube.com/watch?v=sal78ACtGTc" }, // g24
   gc9: { description: "Krish Naik — Complete Agentic AI: RAG ingestion (from 5:02:29 to ~6:05:00)", url: at(KRISH_AGENTIC, 5, 2, 29) }, // g19
   gc10: { description: "IBM Technology — What is a Vector Database? How indexing and retrieval work", url: "https://www.youtube.com/watch?v=gl1r1XV0SLw" }, // g18
@@ -75,6 +75,7 @@ export const CORE_VIDEOS: Record<string, CoreVideo> = {
   mlc24: { description: "StatQuest — Reinforcement Learning: essential concepts (~18m)", url: "https://www.youtube.com/watch?v=Z-T0iJEXiwM" }, // ml12
   mlc25: { description: "Time series decomposition in Python (~20m)", url: "https://www.youtube.com/watch?v=MDAkgkWwtwM" }, // ml23
   mlc26: { label: "Video (playlist)", description: "CampusX — NLP playlist: text preprocessing, Bag of Words and TF-IDF", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZo7fp5kkIth6nRTeQQsjfX" }, // ml25
+  mlc28: { description: "Pierce Portfolio — MLflow: a quickstart guide (~14m)", url: "https://www.youtube.com/watch?v=cjeCAoW83_U" }, // ml27
   mlc29: { label: "Video (playlist)", description: "CampusX — FastAPI for Machine Learning: fundamentals, routes and Pydantic models", url: "https://www.youtube.com/playlist?list=PLKnIA16_RmvZ41tjbKB2ZnwchfniNsMuQ" }, // ml28
   mlc30: { description: "Docker Tutorial for Beginners — containers, images and Dockerfiles", url: "https://www.youtube.com/watch?v=fqMOX6JJhGo" }, // g41
   mlc31: { description: "Machine learning monitoring: what is data drift? (~15m)", url: "https://www.youtube.com/watch?v=HGIgUH11nVo" }, // ml30
@@ -103,5 +104,7 @@ export const CORE_VIDEOS: Record<string, CoreVideo> = {
   dlc21: { description: "Karpathy — Let's build the GPT Tokenizer", url: "https://www.youtube.com/watch?v=zduSFxRajkE" }, // dl55
   dlc24: { description: "Karpathy — Let's reproduce GPT-2 (124M): mixed precision, batching and speed-ups", url: "https://www.youtube.com/watch?v=l8pRSuU81PU" }, // dl49–dl51
   dlc25: { description: "Umar Jamil — Direct Preference Optimization (DPO) explained", url: "https://www.youtube.com/watch?v=hvGa5Mba4c8" }, // g29
+  dlc26: { description: "DeepBean — Understanding GANs (Generative Adversarial Networks) (~27m)", url: "https://www.youtube.com/watch?v=RAa55G-oEuk" }, // dl59
+  dlc30: { description: "Weights & Biases — Integrate W&B with PyTorch (~24m)", url: "https://www.youtube.com/watch?v=G7GH0SeNBMA" }, // dl62
   dlc32: { description: "Snowflake Developers — How to build a machine learning app using Streamlit, for your demo", url: "https://www.youtube.com/watch?v=eoH2NviL8cs" }, // ml30
 };
