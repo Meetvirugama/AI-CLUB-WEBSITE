@@ -35,10 +35,34 @@ const MEMBER_ROLES = [
 type MemberForm = {
   name: string; role: string; photo: string; github: string;
   linkedin: string; description: string; order_no: number;
+  portfolio: string; year: string; joined_year: string;
+  /** Comma-separated in the form, stored as JSON arrays. */
+  skills: string; interests: string;
+  achievements: string; exploring: string;
 };
 
 const EMPTY_MEMBER: MemberForm = {
   name: '', role: 'Core Member', photo: '', github: '', linkedin: '', description: '', order_no: 99,
+  portfolio: '', year: '', joined_year: '', skills: '', interests: '', achievements: '', exploring: '',
+};
+
+const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Alumni'];
+
+/** "a, b" -> '["a","b"]'; empty -> null. */
+const toJsonList = (text: string) => {
+  const items = text.split(',').map(t => t.trim()).filter(Boolean);
+  return items.length ? JSON.stringify(items) : null;
+};
+
+/** '["a","b"]' -> "a, b". */
+const fromJsonList = (raw?: string | null) => {
+  if (!raw) return '';
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v.join(', ') : '';
+  } catch {
+    return raw;
+  }
 };
 
 function ManageMembers({ showToast, openConfirm }: Props) {
@@ -57,7 +81,10 @@ function ManageMembers({ showToast, openConfirm }: Props) {
   const startAdd = () => { setForm(EMPTY_MEMBER); modal.open(null); };
   const startEdit = (m: MemberRecord) => {
     setForm({ name: m.name, role: m.role, photo: m.photo||'', github: m.github||'',
-      linkedin: m.linkedin||'', description: m.description||'', order_no: m.order_no ?? 99 });
+      linkedin: m.linkedin||'', description: m.description||'', order_no: m.order_no ?? 99,
+      portfolio: m.portfolio||'', year: m.year||'', joined_year: m.joined_year||'',
+      skills: fromJsonList(m.skills), interests: fromJsonList(m.interests),
+      achievements: m.achievements||'', exploring: m.exploring||'' });
     modal.open(m);
   };
 
@@ -65,7 +92,14 @@ function ManageMembers({ showToast, openConfirm }: Props) {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const body = { ...form, order_no: Number(form.order_no) };
+      const orNull = (v: string) => v.trim() || null;
+      const body = {
+        ...form,
+        order_no: Number(form.order_no),
+        portfolio: orNull(form.portfolio), year: orNull(form.year), joined_year: orNull(form.joined_year),
+        achievements: orNull(form.achievements), exploring: orNull(form.exploring),
+        skills: toJsonList(form.skills), interests: toJsonList(form.interests),
+      };
       // Backend routes: POST /api/members/admin  |  PUT /api/members/admin/{id}
       const url = modal.editing
         ? getApiUrl(`/api/members/admin/${modal.editing.id}`)
@@ -118,7 +152,7 @@ function ManageMembers({ showToast, openConfirm }: Props) {
           <table className="w-full text-left border-collapse">
             <thead className="sticky top-0 bg-slate-100 z-10 border-b border-slate-200">
               <tr className="text-slate-700 text-xs uppercase tracking-wider font-semibold">
-                <th className="p-3.5">Avatar</th><th className="p-3.5">Name</th><th className="p-3.5">Role</th>
+                <th className="p-3.5">Avatar</th><th className="p-3.5">Name</th><th className="p-3.5">Role</th><th className="p-3.5">Year</th>
                 <th className="p-3.5">Links</th><th className="p-3.5">Order</th><th className="p-3.5 text-right">Actions</th>
               </tr>
             </thead>
@@ -138,9 +172,11 @@ function ManageMembers({ showToast, openConfirm }: Props) {
                   <td className="p-3.5">
                     <span className="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-0.5 rounded-full text-xs font-semibold">{m.role}</span>
                   </td>
+                  <td className="p-3.5 text-slate-600 text-xs whitespace-nowrap">{m.year || '—'}</td>
                   <td className="p-3.5 whitespace-nowrap text-xs space-x-2">
                     {m.github && <a href={m.github} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline font-semibold">GitHub</a>}
                     {m.linkedin && <a href={m.linkedin} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline font-semibold">LinkedIn</a>}
+                    {m.portfolio && <a href={m.portfolio} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline font-semibold">Portfolio</a>}
                   </td>
                   <td className="p-3.5 text-slate-600 font-mono text-xs">{m.order_no}</td>
                   <td className="p-3.5 text-right space-x-1">
@@ -195,6 +231,39 @@ function ManageMembers({ showToast, openConfirm }: Props) {
                 <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Bio</label>
                 <textarea rows={3} value={form.description} onChange={e => setForm({...form, description: e.target.value})} className={inp + ' resize-none'} placeholder="Brief description…" />
               </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">College Year</label>
+                  <select value={form.year} onChange={e => setForm({...form, year: e.target.value})} className={inp}>
+                    <option value="">Not set</option>
+                    {YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Joined Club In</label>
+                  <input type="text" inputMode="numeric" value={form.joined_year} onChange={e => setForm({...form, joined_year: e.target.value})} className={inp} placeholder="e.g. 2025" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Portfolio / Website</label>
+                <input type="text" value={form.portfolio} onChange={e => setForm({...form, portfolio: e.target.value})} className={inp} placeholder="https://..." />
+              </div>
+              <div>
+                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Skills (comma-separated)</label>
+                <input type="text" value={form.skills} onChange={e => setForm({...form, skills: e.target.value})} className={inp} placeholder="Machine Learning, Web Development" />
+              </div>
+              <div>
+                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Interested Domains (comma-separated)</label>
+                <input type="text" value={form.interests} onChange={e => setForm({...form, interests: e.target.value})} className={inp} placeholder="AI / ML, Hackathons" />
+              </div>
+              <div>
+                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Achievements</label>
+                <textarea rows={4} value={form.achievements} onChange={e => setForm({...form, achievements: e.target.value})} className={inp + ' resize-y'} placeholder="One per line" />
+              </div>
+              <div>
+                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Wants to Explore</label>
+                <textarea rows={2} value={form.exploring} onChange={e => setForm({...form, exploring: e.target.value})} className={inp + ' resize-y'} placeholder="e.g. MLOps, quant" />
+              </div>
               <div className="flex justify-end gap-3 pt-4">
                 <button type="button" onClick={modal.close} className="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">Cancel</button>
                 <button type="submit" disabled={submitting} className="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 flex items-center gap-1.5">
@@ -214,8 +283,8 @@ function ManageMembers({ showToast, openConfirm }: Props) {
 // Projects sub-section
 // ──────────────────────────────────────────────────────────────────────────────
 
-type ProjectForm = { title: string; author: string; author_id: string; description: string; tags: string; github_link: string; contributors: string; };
-const EMPTY_PROJECT: ProjectForm = { title: '', author: '', author_id: '', description: '', tags: 'Machine Learning, Python', github_link: '', contributors: '' };
+type ProjectForm = { title: string; author: string; author_id: string; description: string; tags: string; github_link: string; demo_link: string; contributors: string; };
+const EMPTY_PROJECT: ProjectForm = { title: '', author: '', author_id: '', description: '', tags: 'Machine Learning, Python', github_link: '', demo_link: '', contributors: '' };
 
 function ManageProjects({ showToast, openConfirm }: Props) {
   const qc = useQueryClient();
@@ -229,7 +298,7 @@ function ManageProjects({ showToast, openConfirm }: Props) {
   const startEdit = (p: ProjectRecord) => {
     setForm({ title: p.title||'', author: p.author||'', author_id: String(p.author_id||''),
       description: p.description||'', tags: Array.isArray(p.tags) ? p.tags.join(', ') : '',
-      github_link: p.github_link||'', contributors: p.contributors||'' });
+      github_link: p.github_link||'', demo_link: p.demo_link||'', contributors: p.contributors||'' });
     modal.open(p);
   };
 
@@ -243,6 +312,7 @@ function ManageProjects({ showToast, openConfirm }: Props) {
         ...form,
         tags: JSON.stringify(tagsArr),
         author_id: form.author_id ? Number(form.author_id) : null,
+        demo_link: form.demo_link.trim() || null,
       };
       // Backend routes: POST /api/admin/projects  |  PUT /api/admin/projects/{id}
       const url = modal.editing
@@ -343,6 +413,10 @@ function ManageProjects({ showToast, openConfirm }: Props) {
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">GitHub Repository Link</label>
                 <input type="text" value={form.github_link} onChange={e => setForm({...form, github_link: e.target.value})} className={inp} placeholder="https://github.com/..." />
+              </div>
+              <div>
+                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Live Demo Link (Optional)</label>
+                <input type="text" value={form.demo_link} onChange={e => setForm({...form, demo_link: e.target.value})} className={inp} placeholder="https://..." />
               </div>
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Contributors (Optional)</label>

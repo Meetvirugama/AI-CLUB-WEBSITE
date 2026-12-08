@@ -17,14 +17,22 @@ export interface Member {
   description: string;
   github?: string;
   linkedin?: string;
+  portfolio?: string | null;
+  year?: string | null;
+  joined_year?: string | null;
+  /** JSON arrays of strings. */
+  skills?: string | null;
+  interests?: string | null;
+  achievements?: string | null;
+  exploring?: string | null;
   order_no?: number;
   created_at?: string;
 }
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, type ReactNode } from 'react';
 import { getApiUrl } from '../../lib/api';
 import TeamWorldBox from './TeamWorldBox';
-import { Search, ArrowRight, Sparkles, X, FolderGit2 } from 'lucide-react';
+import { Search, ArrowRight, Sparkles, X, FolderGit2, Globe, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 // Role badge colours — restrained palette with high-contrast dark theme glow
@@ -131,6 +139,17 @@ interface TeamMemberCardProps {
   achievements: any[];
 }
 
+/** A JSON array of strings from the API, or [] when it's missing or malformed. */
+function parseList(raw?: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -151,7 +170,11 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
     });
   }, [achievements, nameLower]);
 
-  const hasStats = matchedProjects.length > 0 || matchedAchievements.length > 0;
+  const skills = useMemo(() => parseList(member.skills), [member.skills]);
+  const interests = useMemo(() => parseList(member.interests), [member.interests]);
+  const yearLine = [member.year, member.joined_year && `in the club since ${member.joined_year}`].filter(Boolean).join(' · ');
+  const hasProfile = !!(member.description || member.achievements || member.exploring || skills.length || interests.length);
+  const hasStats = matchedProjects.length > 0 || matchedAchievements.length > 0 || hasProfile;
   const highlightProject = matchedProjects[0];
 
   return (
@@ -187,6 +210,9 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
             </h4>
             
             <RoleBadge role={member.role} />
+            {yearLine && (
+              <p className="mt-2 text-[10px] text-muted-foreground font-mono">{yearLine}</p>
+            )}
             
             <div className="flex gap-2.5 justify-center mt-4">
               {member.github && (
@@ -209,6 +235,18 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
                   onClick={(e) => e.stopPropagation()}
                 >
                   <LinkedInIcon />
+                </a>
+              )}
+              {member.portfolio && (
+                <a 
+                  href={member.portfolio} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  aria-label="Portfolio"
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Globe className="w-[18px] h-[18px]" />
                 </a>
               )}
             </div>
@@ -238,6 +276,14 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
                 </div>
               </div>
 
+              {skills.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {skills.slice(0, 5).map((s) => (
+                    <span key={s} className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-200 border border-indigo-500/25">{s}</span>
+                  ))}
+                </div>
+              )}
+
               {/* Show highlight project review / description right away */}
               {highlightProject ? (
                 <div className="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/40">
@@ -266,7 +312,7 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
                 </div>
               )}
 
-              {matchedAchievements.length === 0 && matchedProjects.length === 0 && (
+              {matchedAchievements.length === 0 && matchedProjects.length === 0 && !hasProfile && (
                 <p className="text-[10px] text-slate-400 italic leading-relaxed pt-1">
                   Contributing member to the AI Club's workshops, events, and research roadmaps.
                 </p>
@@ -275,7 +321,7 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
 
             {/* Clickable Actions block */}
             <div className="border-t border-slate-800 pt-2.5 flex items-center justify-between bg-slate-950">
-              {matchedProjects.length > 0 ? (
+              {hasStats ? (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -283,7 +329,7 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
                   }}
                   className="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[9px] font-bold uppercase tracking-wider transition-colors"
                 >
-                  All Projects ({matchedProjects.length})
+                  {matchedProjects.length > 0 ? `Profile · ${matchedProjects.length} project${matchedProjects.length === 1 ? '' : 's'}` : 'View profile'}
                 </button>
               ) : (
                 <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider font-mono">Social Links</span>
@@ -337,8 +383,8 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
             >
               <div className="flex items-center justify-between p-6 border-b border-border flex-shrink-0">
                 <div>
-                  <span className="text-[10px] text-primary font-bold uppercase tracking-wider">Member Contributions</span>
-                  <h3 className="text-xl font-bold text-foreground mt-0.5">{member.name}'s Projects</h3>
+                  <span className="text-[10px] text-primary font-bold uppercase tracking-wider">{member.role}{yearLine ? ` · ${yearLine}` : ''}</span>
+                  <h3 className="text-xl font-bold text-foreground mt-0.5">{member.name}</h3>
                 </div>
                 <button
                   onClick={() => setIsModalOpen(false)}
@@ -349,6 +395,24 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
               </div>
 
               <div className="p-6 overflow-y-auto space-y-5 text-left flex-1 scrollbar-thin">
+                {member.description && (
+                  <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{member.description}</p>
+                )}
+                <ProfileChips title="Skills" items={skills} />
+                <ProfileChips title="Interested in" items={interests} />
+                {member.achievements && (
+                  <ProfileSection title="Achievements">
+                    <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-line">{member.achievements}</p>
+                  </ProfileSection>
+                )}
+                {member.exploring && (
+                  <ProfileSection title="Wants to explore">
+                    <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-line">{member.exploring}</p>
+                  </ProfileSection>
+                )}
+                {matchedProjects.length > 0 && (hasProfile) && (
+                  <h4 className="text-[10px] text-primary font-bold uppercase tracking-wider pt-1">Projects</h4>
+                )}
                 {matchedProjects.map((proj) => (
                   <div key={proj.id} className="p-4 bg-secondary/50 border border-border rounded-2xl relative group">
                     <div className="flex items-start justify-between gap-4">
@@ -365,16 +429,32 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
                         )}
                       </div>
                       
-                      {proj.github_link && (
-                        <a 
-                          href={proj.github_link} 
-                          target="_blank" 
-                          rel="noopener noreferrer" 
-                          className="p-2 text-muted-foreground hover:text-primary bg-card border border-border rounded-xl hover:shadow transition-all"
-                        >
-                          <FolderGit2 className="w-4 h-4" />
-                        </a>
-                      )}
+                      <div className="flex gap-2 flex-shrink-0">
+                        {proj.demo_link && (
+                          <a 
+                            href={proj.demo_link} 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            aria-label="Live demo"
+                            title="Live demo"
+                            className="p-2 text-muted-foreground hover:text-primary bg-card border border-border rounded-xl hover:shadow transition-all"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                        )}
+                        {proj.github_link && (
+                          <a 
+                            href={proj.github_link} 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            aria-label="Source code"
+                            title="Source code"
+                            className="p-2 text-muted-foreground hover:text-primary bg-card border border-border rounded-xl hover:shadow transition-all"
+                          >
+                            <FolderGit2 className="w-4 h-4" />
+                          </a>
+                        )}
+                      </div>
                     </div>
 
                     <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
@@ -388,6 +468,28 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+function ProfileSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <h4 className="text-[10px] text-primary font-bold uppercase tracking-wider mb-1.5">{title}</h4>
+      {children}
+    </div>
+  );
+}
+
+function ProfileChips({ title, items }: { title: string; items: string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <ProfileSection title={title}>
+      <div className="flex flex-wrap gap-1.5">
+        {items.map((s) => (
+          <span key={s} className="text-[11px] px-2 py-0.5 rounded-full bg-secondary text-foreground border border-border">{s}</span>
+        ))}
+      </div>
+    </ProfileSection>
   );
 }
 
@@ -468,7 +570,8 @@ export default function Team({ isHomepage = false }: { isHomepage?: boolean }) {
       const q = searchQuery.toLowerCase();
       const matchesSearch = m.name.toLowerCase().includes(q) ||
                             m.role.toLowerCase().includes(q) ||
-                            (m.description && m.description.toLowerCase().includes(q));
+                            (m.description && m.description.toLowerCase().includes(q)) ||
+                            parseList(m.skills).some((s) => s.toLowerCase().includes(q));
       if (!matchesSearch) return false;
     }
 

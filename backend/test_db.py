@@ -1,10 +1,11 @@
 import asyncio
 import asyncpg
+from db_url import asyncpg_url
 
 async def main():
     # Direct connection URL constructed from the pooler URL
-    url = "postgresql://postgres.ynmoyvulnqseioqhjeyi:***REMOVED***@aws-1-ap-southeast-2.pooler.supabase.com:6543/postgres"
-    print(f"Connecting to {url}...")
+    url = asyncpg_url()
+    print("Connecting...")
     try:
         conn = await asyncpg.connect(url)
         print("Success!")

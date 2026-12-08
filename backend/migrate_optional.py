@@ -1,10 +1,11 @@
 import asyncio
 import asyncpg
+from db_url import asyncpg_url
 import os
 
 async def migrate():
     # Use the known working pooler connection
-    url = "postgresql://postgres.jtpkznqerxzxkhufgojs:***REMOVED***@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres"
+    url = asyncpg_url()
     
     print("Connecting to database...")
     try:

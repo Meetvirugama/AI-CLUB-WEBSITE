@@ -130,6 +130,14 @@ export interface MemberRecord {
   description?: string;
   github?: string;
   linkedin?: string;
+  portfolio?: string | null;
+  year?: string | null;
+  joined_year?: string | null;
+  /** JSON arrays of strings. */
+  skills?: string | null;
+  interests?: string | null;
+  achievements?: string | null;
+  exploring?: string | null;
   order_no?: number;
 }
 
@@ -154,6 +162,7 @@ export interface ProjectRecord {
   description?: string;
   tags: string[];
   github_link?: string;
+  demo_link?: string | null;
   contributors?: string;
 }
 

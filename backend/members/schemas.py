@@ -10,6 +10,13 @@ class ClubMemberResponse(BaseModel):
     description: Optional[str] = None
     github: Optional[str] = None
     linkedin: Optional[str] = None
+    year: Optional[str] = None
+    joined_year: Optional[str] = None
+    skills: Optional[str] = None
+    interests: Optional[str] = None
+    achievements: Optional[str] = None
+    exploring: Optional[str] = None
+    portfolio: Optional[str] = None
     order_no: int
     created_at: datetime
 

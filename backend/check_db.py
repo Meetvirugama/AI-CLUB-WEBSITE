@@ -1,9 +1,10 @@
 import asyncio
 import asyncpg
+from db_url import asyncpg_url
 import sys
 
 async def check():
-    url = "postgresql://postgres.jtpkznqerxzxkhufgojs:***REMOVED***@@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres"
+    url = asyncpg_url()
     print("Testing connection...")
     try:
         conn = await asyncpg.connect(url)

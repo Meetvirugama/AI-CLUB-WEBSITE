@@ -15,6 +15,14 @@ class ClubMember(Base):
     description = Column(Text, nullable=True)
     github      = Column(String(255), nullable=True)
     linkedin    = Column(String(255), nullable=True)
+    # Profile details from the member profile form (Dec 2026). Lists are JSON arrays of strings.
+    year         = Column(String(20), nullable=True)   # e.g. "2nd Year"
+    joined_year  = Column(String(10), nullable=True)   # year they joined the club
+    skills       = Column(Text, nullable=True)
+    interests    = Column(Text, nullable=True)
+    achievements = Column(Text, nullable=True)         # free text, one item per line
+    exploring    = Column(Text, nullable=True)         # areas they want to explore
+    portfolio    = Column(String(500), nullable=True)
     order_no    = Column(Integer, default=0, nullable=False, index=True)
     created_at  = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
 

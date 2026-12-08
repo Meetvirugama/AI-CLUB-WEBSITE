@@ -9,6 +9,7 @@ class ClubProjectCreate(BaseModel):
     description: Optional[str] = None
     tags: Optional[str] = None
     github_link: Optional[str] = None
+    demo_link: Optional[str] = None
     contributors: Optional[str] = None
 
 class ClubProjectUpdate(BaseModel):
@@ -18,6 +19,7 @@ class ClubProjectUpdate(BaseModel):
     description: Optional[str] = None
     tags: Optional[str] = None
     github_link: Optional[str] = None
+    demo_link: Optional[str] = None
     contributors: Optional[str] = None
 
 class ClubProjectResponse(BaseModel):
@@ -28,6 +30,7 @@ class ClubProjectResponse(BaseModel):
     description: Optional[str] = None
     tags: Optional[str] = None
     github_link: Optional[str] = None
+    demo_link: Optional[str] = None
     contributors: Optional[str] = None
     created_at: datetime
 

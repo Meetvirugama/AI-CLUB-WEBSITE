@@ -1,12 +1,13 @@
 import asyncio
 import asyncpg
+from db_url import asyncpg_url
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
 
 async def migrate():
-    url = "postgresql://postgres.jtpkznqerxzxkhufgojs:***REMOVED***@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres"
+    url = asyncpg_url()
 
     # Convert to asyncpg
     if url.startswith("postgres://"):
