@@ -35,6 +35,8 @@ PHOTO_FILES = {
     "dhairya shah": "/dhairya-shah.jpg",
     "het gaurav shah": "/het-shah.jpg",
     "akshat makwana": "/akshat-makwana.jpg",
+    "meet virugama": "/meet-virugama.jpg",
+    "bhagyashree khemwani": "/bhagyashree-khemwani.jpg",
 }
 
 # Profiles that are not in the form export. Meet Virugama gave these details in person.
