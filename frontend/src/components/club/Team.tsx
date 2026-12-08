@@ -29,10 +29,10 @@ export interface Member {
   created_at?: string;
 }
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useEffect, useMemo, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { getApiUrl } from '../../lib/api';
 import TeamWorldBox from './TeamWorldBox';
-import { Search, ArrowRight, Sparkles, X, FolderGit2, Globe, ExternalLink } from 'lucide-react';
+import { Search, ArrowRight, X, FolderGit2, Globe, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 // Role badge colours — restrained palette with high-contrast dark theme glow
@@ -151,7 +151,6 @@ function parseList(raw?: string | null): string[] {
 }
 
 function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps) {
-  const [isHovered, setIsHovered] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const nameLower = member.name.toLowerCase();
 
@@ -177,192 +176,91 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
   const hasStats = matchedProjects.length > 0 || matchedAchievements.length > 0 || hasProfile;
   const highlightProject = matchedProjects[0];
 
+  const accent = ROLE_ACCENT[member.role] ?? '#818cf8';
+  const extraSkills = Math.max(0, skills.length - 3);
+  const openProfile = () => setIsModalOpen(true);
+
   return (
     <>
-      <div 
-        className="relative h-[320px] w-full"
-        style={{ perspective: 1000, zIndex: isHovered ? 50 : 1 }}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
+      <article
+        role="button"
+        tabIndex={0}
+        aria-label={`${member.name}, ${member.role}: open profile`}
+        onClick={openProfile}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openProfile(); } }}
+        className="member-badge group relative h-full rounded-[20px] p-px cursor-pointer outline-none transition-transform duration-300 hover:-translate-y-1.5 focus-visible:-translate-y-1.5"
+        style={{ '--accent': accent } as CSSProperties}
       >
-        <motion.div
-          className="w-full h-full relative cursor-pointer"
-          style={{ transformStyle: 'preserve-3d' }}
-          animate={{ 
-            rotateY: isHovered ? 180 : 0,
-            scale: isHovered ? 1.15 : 1,
-            boxShadow: isHovered ? '0 20px 25px -5px rgb(0 0 0 / 0.15), 0 8px 10px -6px rgb(0 0 0 / 0.15)' : 'none'
-          }}
-          transition={{ duration: 0.6, ease: [0.25, 0.8, 0.25, 1] }}
-        >
-          {/* FRONT SIDE */}
-          <div 
-            className="absolute inset-0 w-full h-full flex flex-col items-center justify-center p-4 bg-card/85 dark:bg-slate-900/80 backdrop-blur-sm text-center border-r border-b border-border/80 dark:border-white/10 hover:border-indigo-500/40 transition-colors duration-300"
-            style={{ 
-              backfaceVisibility: 'hidden',
-              WebkitBackfaceVisibility: 'hidden',
-            }}
-          >
-            <MemberAvatar name={member.name} photo={member.photo || ''} />
-            
-            <h4 className="font-sans text-[0.95rem] font-bold text-foreground leading-snug mb-1">
-              {member.name}
-            </h4>
-            
-            <RoleBadge role={member.role} />
+        <div className="relative h-full flex flex-col overflow-hidden rounded-[19px] bg-card dark:bg-[#0b0e1f]">
+          {/* Header band: role colour, dot grid and the club stamp */}
+          <div className="member-badge__band relative h-[84px] flex-shrink-0">
+            <div className="absolute inset-x-3 top-2.5 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.18em] text-foreground/60 dark:text-white/60">
+              <span>AI Club · DAU</span>
+              <span>№ {String(member.id).padStart(3, '0')}</span>
+            </div>
+            <span aria-hidden className="member-badge__slot" />
+          </div>
+
+          <div className="relative -mt-[46px] flex flex-col items-center px-4 pb-4 flex-1 text-center">
+            <div className="member-badge__avatar rounded-full p-[3px] mb-3">
+              <MemberAvatar name={member.name} photo={member.photo || ''} />
+            </div>
+
+            <h4 className="font-sans text-[1.02rem] font-bold text-foreground leading-tight">{member.name}</h4>
+            <div className="mt-2"><RoleBadge role={member.role} /></div>
             {yearLine && (
-              <p className="mt-2 text-[10px] text-muted-foreground font-mono">{yearLine}</p>
+              <p className="mt-2 text-[10.5px] text-muted-foreground font-mono leading-snug">{yearLine}</p>
             )}
-            
-            <div className="flex gap-2.5 justify-center mt-4">
-              {member.github && (
-                <a 
-                  href={member.github} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <GitHubIcon />
-                </a>
-              )}
-              {member.linkedin && (
-                <a 
-                  href={member.linkedin} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="text-muted-foreground hover:text-primary transition-colors"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <LinkedInIcon />
-                </a>
-              )}
-              {member.portfolio && (
-                <a 
-                  href={member.portfolio} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  aria-label="Portfolio"
-                  className="text-muted-foreground hover:text-primary transition-colors"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Globe className="w-[18px] h-[18px]" />
-                </a>
-              )}
-            </div>
-            
-            {hasStats && (
-              <div className="mt-4 flex items-center space-x-1.5 px-3 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-[9px] font-bold text-primary uppercase tracking-widest shadow-sm">
-                <Sparkles className="w-2.5 h-2.5 text-primary animate-pulse" />
-                <span>Details</span>
+
+            {skills.length > 0 && (
+              <div className="mt-3 flex flex-wrap justify-center gap-1">
+                {skills.slice(0, 3).map((s) => (
+                  <span key={s} className="member-badge__chip">{s}</span>
+                ))}
+                {extraSkills > 0 && <span className="member-badge__chip opacity-70">+{extraSkills}</span>}
               </div>
             )}
-          </div>
 
-          {/* BACK SIDE */}
-          <div 
-            className="absolute inset-0 w-full h-full flex flex-col justify-between p-4 bg-slate-900/95 dark:bg-[#111425] text-white border-r border-b border-indigo-500/20 text-left selection:bg-indigo-500/30 selection:text-white backdrop-blur-md"
-            style={{ 
-              backfaceVisibility: 'hidden',
-              WebkitBackfaceVisibility: 'hidden',
-              transform: 'rotateY(180deg)'
-            }}
-          >
-            <div className="flex-1 overflow-y-auto space-y-3.5 scrollbar-none pr-1">
-              <div className="border-b border-slate-800 pb-2 flex items-center justify-between">
-                <div>
-                  <span className="text-[9px] text-indigo-400 uppercase tracking-widest font-bold font-mono">Team Profile</span>
-                  <h5 className="font-bold text-[0.82rem] leading-tight text-white mt-0.5">{member.name}</h5>
+            {highlightProject && (
+              <p className="mt-3 w-full flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+                <FolderGit2 className="w-3.5 h-3.5 flex-shrink-0" style={{ color: accent }} />
+                <span className="truncate"><span className="text-foreground/80 font-semibold">{highlightProject.title}</span></span>
+              </p>
+            )}
+
+            <div className="mt-auto pt-4 w-full">
+              <div className="flex items-center justify-between border-t border-dashed border-border dark:border-white/10 pt-3">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  {matchedProjects.length > 0
+                    ? `${matchedProjects.length} build${matchedProjects.length === 1 ? '' : 's'}`
+                    : hasProfile ? 'Profile' : 'Member'}
+                  {matchedAchievements.length > 0 && ` · ${matchedAchievements.length} win${matchedAchievements.length === 1 ? '' : 's'}`}
+                </span>
+                <div className="flex items-center gap-2.5 text-muted-foreground">
+                  {member.github && (
+                    <a href={member.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="hover:text-foreground transition-colors" onClick={(e) => e.stopPropagation()}>
+                      <GitHubIcon />
+                    </a>
+                  )}
+                  {member.linkedin && (
+                    <a href={member.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="hover:text-primary transition-colors" onClick={(e) => e.stopPropagation()}>
+                      <LinkedInIcon />
+                    </a>
+                  )}
+                  {member.portfolio && (
+                    <a href={member.portfolio} target="_blank" rel="noopener noreferrer" aria-label="Portfolio" className="hover:text-primary transition-colors" onClick={(e) => e.stopPropagation()}>
+                      <Globe className="w-[18px] h-[18px]" />
+                    </a>
+                  )}
                 </div>
-              </div>
-
-              {skills.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {skills.slice(0, 5).map((s) => (
-                    <span key={s} className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-200 border border-indigo-500/25">{s}</span>
-                  ))}
-                </div>
-              )}
-
-              {/* Show highlight project review / description right away */}
-              {highlightProject ? (
-                <div className="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/40">
-                  <span className="text-[9px] text-emerald-400 uppercase tracking-wider font-bold block mb-1">💡 Highlight Project</span>
-                  <h6 className="text-[10px] font-bold text-white truncate">{highlightProject.title}</h6>
-                  <p className="text-[9px] text-slate-400 line-clamp-3 mt-1 leading-relaxed">
-                    {highlightProject.description}
-                  </p>
-                </div>
-              ) : member.description ? (
-                <p className="text-[10px] text-slate-350 leading-relaxed font-medium">
-                  {member.description}
-                </p>
-              ) : null}
-
-              {matchedAchievements.length > 0 && (
-                <div>
-                  <span className="text-[9px] text-amber-400 uppercase tracking-wider font-bold block mb-1">🏆 Achievements</span>
-                  <ul className="space-y-1">
-                    {matchedAchievements.slice(0, 1).map((ach: any) => (
-                      <li key={ach.id} className="text-[10px] text-slate-300 leading-snug line-clamp-2 pl-2 border-l border-amber-500/40" title={ach.title}>
-                        {ach.title}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {matchedAchievements.length === 0 && matchedProjects.length === 0 && !hasProfile && (
-                <p className="text-[10px] text-slate-400 italic leading-relaxed pt-1">
-                  Contributing member to the AI Club's workshops, events, and research roadmaps.
-                </p>
-              )}
-            </div>
-
-            {/* Clickable Actions block */}
-            <div className="border-t border-slate-800 pt-2.5 flex items-center justify-between bg-slate-950">
-              {hasStats ? (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsModalOpen(true);
-                  }}
-                  className="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[9px] font-bold uppercase tracking-wider transition-colors"
-                >
-                  {matchedProjects.length > 0 ? `Profile · ${matchedProjects.length} project${matchedProjects.length === 1 ? '' : 's'}` : 'View profile'}
-                </button>
-              ) : (
-                <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider font-mono">Social Links</span>
-              )}
-              
-              <div className="flex gap-2">
-                {member.github && (
-                  <a 
-                    href={member.github} 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    className="p-1 text-slate-400 hover:text-white bg-slate-900 border border-slate-800 rounded hover:bg-slate-800 transition-colors"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <GitHubIcon />
-                  </a>
-                )}
-                {member.linkedin && (
-                  <a 
-                    href={member.linkedin} 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    className="p-1 text-slate-400 hover:text-indigo-400 bg-slate-900 border border-slate-800 rounded hover:bg-slate-800 transition-colors"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <LinkedInIcon />
-                  </a>
-                )}
               </div>
             </div>
           </div>
-        </motion.div>
-      </div>
+
+          {/* Holographic sheen on hover */}
+          <span aria-hidden className="member-badge__sheen" />
+        </div>
+      </article>
 
       {/* Projects list overlay Modal */}
       <AnimatePresence>
@@ -493,6 +391,19 @@ function ProfileChips({ title, items }: { title: string; items: string[] }) {
   );
 }
 
+// Accent colour of each role's ID-badge card (header band, ring, glow).
+const ROLE_ACCENT: Record<string, string> = {
+  'Convenor': '#f59e0b',
+  'Deputy Convenor': '#38bdf8',
+  'Core Member': '#8b5cf6',
+  'Extended Core Member': '#a855f7',
+  'Member': '#6366f1',
+  'Ex Convenor': '#d97706',
+  'Ex Deputy Convenor': '#0ea5e9',
+  'Ex Core Member': '#7c3aed',
+  'Alumni': '#10b981',
+};
+
 // Role display order — Convenor first, Alumni last
 const ROLE_ORDER: Record<string, number> = {
   'Convenor':             1,
@@ -578,9 +489,7 @@ export default function Team({ isHomepage = false }: { isHomepage?: boolean }) {
     if (roleFilter === 'convenor') {
       return m.role === 'Convenor' || m.role === 'Deputy Convenor';
     } else if (roleFilter === 'core') {
-      return m.role === 'Core Member';
-    } else if (roleFilter === 'extended') {
-      return m.role === 'Extended Core Member';
+      return m.role === 'Core Member' || m.role === 'Extended Core Member';
     } else if (roleFilter === 'member') {
       return m.role === 'Member';
     } else if (roleFilter === 'alumni') {
@@ -631,7 +540,6 @@ export default function Team({ isHomepage = false }: { isHomepage?: boolean }) {
                   { id: 'all', label: 'All' },
                   { id: 'convenor', label: 'Leadership' },
                   { id: 'core', label: 'Core' },
-                  { id: 'extended', label: 'Extended Core' },
                   { id: 'member', label: 'Members' },
                   { id: 'alumni', label: 'Alumni' },
                 ].map((pill) => (
@@ -688,8 +596,8 @@ export default function Team({ isHomepage = false }: { isHomepage?: boolean }) {
             </p>
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-y-auto w-full mt-2 rounded-2xl border border-border/80 dark:border-white/10 overflow-hidden shadow-xl bg-card dark:bg-slate-950/70">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <div className="flex-1 min-h-0 overflow-y-auto w-full mt-2 rounded-2xl border border-border/80 dark:border-white/10 bg-secondary/30 dark:bg-slate-950/50">
+            <div className="grid gap-4 sm:gap-5 p-3 sm:p-5 grid-cols-1 min-[440px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
               {displayMembers.map((m) => (
                 <TeamMemberCard 
                   key={m.id} 

@@ -609,3 +609,98 @@
   letter-spacing: 0.12em;
 }
 
+
+/* ── Team grid: member ID-badge cards ─────────────────────────────────────────
+   --accent is the member's role colour, set inline on .member-badge. */
+.member-badge {
+  /* 1px gradient border: role colour fading into the card edge */
+  background: linear-gradient(155deg,
+    color-mix(in srgb, var(--accent) 75%, transparent),
+    color-mix(in srgb, var(--accent) 10%, transparent) 45%,
+    hsl(var(--border)) 100%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.member-badge:hover,
+.member-badge:focus-visible {
+  box-shadow:
+    0 22px 45px -22px color-mix(in srgb, var(--accent) 70%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.member-badge__band {
+  background:
+    radial-gradient(120% 140% at 15% 0%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 60%),
+    radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 65%),
+    color-mix(in srgb, var(--accent) 8%, hsl(var(--card)));
+}
+.member-badge__band::after {
+  /* dot grid, fading toward the photo */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(color-mix(in srgb, currentColor 22%, transparent) 1px, transparent 1.2px);
+  background-size: 12px 12px;
+  color: hsl(var(--foreground));
+  mask-image: linear-gradient(to bottom, black, transparent 90%);
+  -webkit-mask-image: linear-gradient(to bottom, black, transparent 90%);
+  pointer-events: none;
+}
+
+/* lanyard slot */
+.member-badge__slot {
+  position: absolute;
+  left: 50%;
+  top: 30px;
+  width: 34px;
+  height: 6px;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: hsl(var(--background) / 0.7);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+.member-badge__avatar {
+  position: relative;
+  z-index: 1;
+  background: conic-gradient(from 140deg, var(--accent), color-mix(in srgb, var(--accent) 20%, transparent), var(--accent));
+}
+.member-badge__avatar > div {
+  margin: 0;
+}
+
+.member-badge__chip {
+  font-size: 10px;
+  line-height: 1;
+  padding: 4px 7px;
+  border-radius: 6px;
+  color: hsl(var(--foreground) / 0.85);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  white-space: nowrap;
+}
+
+/* holographic sheen sweeping across on hover */
+.member-badge__sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg,
+    transparent 35%,
+    color-mix(in srgb, var(--accent) 18%, transparent) 45%,
+    rgb(255 255 255 / 0.12) 50%,
+    color-mix(in srgb, var(--accent) 14%, transparent) 55%,
+    transparent 65%);
+  translate: -110% 0;
+  transition: translate 0.9s ease;
+}
+.member-badge:hover .member-badge__sheen,
+.member-badge:focus-visible .member-badge__sheen {
+  translate: 110% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .member-badge,
+  .member-badge__sheen { transition: none; }
+  .member-badge:hover { transform: none; }
+}
