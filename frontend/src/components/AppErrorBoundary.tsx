@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { isStaleChunkError, reloadForStaleChunk } from '../lib/staleChunk';
 
 interface Props {
   children?: ReactNode;
@@ -21,6 +22,8 @@ export default class AppErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    // Open since before the last deploy: reload once to load the current build.
+    if (isStaleChunkError(error) && reloadForStaleChunk()) return;
     console.error('Uncaught error caught by AppErrorBoundary:', error, errorInfo);
   }
 
