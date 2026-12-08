@@ -288,3 +288,24 @@ export function Drawer({ open, onClose, title, description, children, footer, wi
 export function Spinner({ className }: { className?: string }) {
   return <Loader2 size={18} className={cx('animate-spin text-muted-foreground', className)} />;
 }
+
+// ─── Panel ────────────────────────────────────────────────────────────────────
+
+/** A titled card for one block of a page (a chart, a short list). */
+export function Panel({ title, description, action, children, className, bodyClassName }: {
+  title: ReactNode; description?: ReactNode; action?: ReactNode; children: ReactNode;
+  className?: string; bodyClassName?: string;
+}) {
+  return (
+    <section className={cx('rounded-lg border border-border bg-card min-w-0 flex flex-col', className)}>
+      <header className="flex items-center justify-between gap-3 px-4 h-11 border-b border-border shrink-0">
+        <div className="min-w-0 flex items-baseline gap-2">
+          <h2 className="text-[13px] font-semibold text-foreground truncate">{title}</h2>
+          {description && <span className="text-xs text-muted-foreground truncate">{description}</span>}
+        </div>
+        {action}
+      </header>
+      <div className={cx('min-h-0 flex-1', bodyClassName)}>{children}</div>
+    </section>
+  );
+}

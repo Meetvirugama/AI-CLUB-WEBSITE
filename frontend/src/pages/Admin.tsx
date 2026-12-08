@@ -40,13 +40,11 @@ import ChatbotAnalytics from '../chatbot/ChatbotAnalytics';
 import AnalyticsTab from './admin/AnalyticsTab';
 import RoadmapProgressTab from './admin/RoadmapProgressTab';
 import { useAdminEvents } from './admin/queries';
+import type { AdminTab } from './admin/tabs';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type ActiveTab =
-  | 'dashboard' | 'registrations' | 'createEvent' | 'formBuilder'
-  | 'manageEvents' | 'manageMembers' | 'pastEvents'
-  | 'manageNews' | 'manageWeeklyVeneza' | 'manageHomepage' | 'chatbotAnalytics' | 'analytics' | 'roadmapProgress';
+type ActiveTab = AdminTab;
 
 interface NavItem {
   id: ActiveTab;
@@ -378,11 +376,7 @@ const Admin = () => {
             <ComponentErrorBoundary fallbackTitle="This tab encountered an error while rendering">
             <AnimatePresence mode="wait">
               {activeTab === 'dashboard' && (
-                <DashboardTab
-                  setActiveTab={setActiveTab}
-                  setSelectedEventId={setSelectedEventId}
-                  setBuilderEventId={setBuilderEventId}
-                />
+                <DashboardTab setActiveTab={setActiveTab} setSelectedEventId={setSelectedEventId} />
               )}
 
               {activeTab === 'registrations' && (
