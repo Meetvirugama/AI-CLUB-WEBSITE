@@ -72,9 +72,6 @@ const roleMeta: Record<string, { label: string; classes: string }> = {
 const MEMBER_PHOTO_OVERRIDES: Record<string, string> = {
   'Anmol Ghogare':
     'https://lh3.googleusercontent.com/d/1ff8W6U26StDc86Im77NNMcUd6jCLxCgx',
-
-  'Bhagyashree Khemwani':
-    '/bhagyashree-khemwani.png?v=latest',
 };
 
 /* ============================================================

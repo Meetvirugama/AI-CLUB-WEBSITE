@@ -46,7 +46,7 @@ export const teamMembers: TeamMember[] = [
   },
   {
     name: 'Meet Virugama',
-    image: '/meet-virugama.png',
+    image: '/meet-virugama.jpg',
     linkedin: 'https://www.linkedin.com/in/meet-virugama-76a107320/',
     github: 'https://github.com/Meetvirugama',
     bio: 'I architect and build end-to-end ML systems — from data engineering to scalable production deployment. I am currently focused on Generative AI, RAG architectures, and Autonomous Agents.',
@@ -60,7 +60,7 @@ export const teamMembers: TeamMember[] = [
   },
   {
     name: 'Bhagyashree Khemwani',
-    image: '/bhagyashree-khemwani.png?v=latest',
+    image: '/bhagyashree-khemwani.jpg',
     linkedin: 'https://www.linkedin.com/in/bhagyashree-khemwani/',
     github: 'https://github.com/bhagy-shr',
     bio: 'I am a B.Tech ICT student at DAU, passionate about AI/ML and everything in between. Core Member of AI Club DAU and a Google Gemini Student Ambassador, exploring how AI can solve real, everyday problems.',
