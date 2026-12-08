@@ -5,6 +5,7 @@ import { Progress, Notes } from "../lib/types";
 import { taskKey, loadProgress, saveProgress, loadNotes, saveNotes } from "../lib/storage";
 import { getCourseStats, getGlobalStats } from "../lib/stats";
 import { useTheme } from "../hooks/useTheme";
+import { useProgressSync } from "../hooks/useProgressSync";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { loadActivity, recordActivityToday, ActivityLog } from "../lib/activity";
 import { loadLastActive, saveLastActive, LastActive } from "../lib/lastActive";
@@ -66,6 +67,7 @@ export default function TrackerPage({
   const searchRef = useRef<HTMLInputElement>(null);
 
   const { theme, toggle: toggleTheme } = useTheme();
+  const { synced } = useProgressSync(progress, setProgress, hydrated);
 
   useEffect(() => {
     setProgress(loadProgress());
@@ -406,7 +408,7 @@ export default function TrackerPage({
         {!fl && course.resources && <CourseResources resources={course.resources} color={course.color} colorLight={course.colorLight} />}
 
         <div style={{ marginTop: 44, paddingTop: 18, borderTop: "1px solid var(--rule)", textAlign: "center", fontSize: 11.5, color: "var(--ink-faint)" }}>
-          Progress saved in your browser · {globalStats.totalDays} sessions across {COURSE_ORDER.length} tracks (overlapping
+          {synced ? "Progress saved to your account" : "Progress saved in your browser · sign in to save it to your account"} · {globalStats.totalDays} sessions across {COURSE_ORDER.length} tracks (overlapping
           core/full depth) · Curriculum by{" "}
           <a href="https://roadmap-one-gules.vercel.app/" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>
             LearnPath A2Z

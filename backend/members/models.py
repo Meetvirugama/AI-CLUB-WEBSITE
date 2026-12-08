@@ -23,6 +23,9 @@ class ClubMember(Base):
     achievements = Column(Text, nullable=True)         # free text, one item per line
     exploring    = Column(Text, nullable=True)         # areas they want to explore
     portfolio    = Column(String(500), nullable=True)
+    # The member's sign-in account (users.id), linked by an admin so their roadmap progress shows
+    # under their club role. Admin-only: never returned by the public members API.
+    user_id      = Column(Integer, nullable=True, index=True)
     order_no    = Column(Integer, default=0, nullable=False, index=True)
     created_at  = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
 

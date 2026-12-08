@@ -1,0 +1,52 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { COURSES } from '../../learnpath/data';
+import RoadmapProgressTab from './RoadmapProgressTab';
+import type { RoadmapProgressRow } from './queries';
+
+const firstDay = COURSES['genai-core'].phases[0].days[0];
+const row = (over: Partial<RoadmapProgressRow>): RoadmapProgressRow => ({
+  user_id: 1, name: '202301001 202301001', email: '202301001@dau.ac.in', picture: null, last_login: null,
+  member_id: null, member_linked: false, member_name: null, member_role: null, member_photo: null,
+  done: [], updated_at: null, ...over,
+});
+
+vi.mock('./queries', () => ({
+  useAdminMembers: () => ({ data: [{ id: 10, name: 'Akshat Makwana', role: 'Member' }] }),
+  useAdminRoadmapProgress: () => ({
+    isLoading: false, isFetching: false, error: null, refetch: vi.fn(),
+    data: [
+      row({ user_id: 1, member_id: 10, member_linked: true, member_name: 'Akshat Makwana', member_role: 'Member',
+            done: firstDay.tasks.map((t) => `${firstDay.id}__${t.id}`), updated_at: new Date().toISOString() }),
+      row({ user_id: 2, member_id: 11, member_name: 'Parth Agrawal', member_role: 'Convenor' }),
+      row({ user_id: 3 }),
+    ],
+  }),
+}));
+
+const renderTab = () =>
+  render(<QueryClientProvider client={new QueryClient()}><RoadmapProgressTab showToast={vi.fn()} /></QueryClientProvider>);
+
+describe('RoadmapProgressTab', () => {
+  it('shows core and members by default, with progress per track', () => {
+    renderTab();
+    expect(screen.getByText('Akshat Makwana')).toBeTruthy();
+    expect(screen.getByText('Parth Agrawal')).toBeTruthy();
+    expect(screen.queryByText('202301001 202301001')).toBeNull(); // not in club: hidden by default
+    expect(screen.getByText('1 / 2')).toBeTruthy(); // started a roadmap
+
+    fireEvent.click(screen.getByText('Akshat Makwana'));
+    expect(screen.getByText(/1 \/ \d+ days complete/)).toBeTruthy();
+    expect(screen.getByText('linked by an admin', { exact: false })).toBeTruthy();
+  });
+
+  it('filters to core, and to everyone', () => {
+    renderTab();
+    fireEvent.click(screen.getByText('Core', { exact: true }));
+    expect(screen.queryByText('Akshat Makwana')).toBeNull();
+    expect(screen.getByText('Parth Agrawal')).toBeTruthy();
+    fireEvent.click(screen.getByText('All signed-in users'));
+    expect(screen.getByText('202301001 202301001')).toBeTruthy();
+  });
+});

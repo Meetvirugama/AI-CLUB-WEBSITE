@@ -17,7 +17,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Loader2, Calendar, Users, Newspaper, Clipboard, Edit, FileText,
   Archive, Plus, ArrowUp, ArrowDown, LayoutDashboard, LogOut,
-  Bot, BarChart2, Clock, Trash2, Sparkles,
+  Bot, BarChart2, Clock, Trash2, Sparkles, Route,
 } from 'lucide-react';
 
 
@@ -38,6 +38,7 @@ import ManageWeeklyVenezaTab from './admin/ManageWeeklyVenezaTab';
 import ManageHomepageTab from './admin/ManageHomepageTab';
 import ChatbotAnalytics from '../chatbot/ChatbotAnalytics';
 import AnalyticsTab from './admin/AnalyticsTab';
+import RoadmapProgressTab from './admin/RoadmapProgressTab';
 import { useAdminEvents } from './admin/queries';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -45,7 +46,7 @@ import { useAdminEvents } from './admin/queries';
 type ActiveTab =
   | 'dashboard' | 'registrations' | 'createEvent' | 'formBuilder'
   | 'manageEvents' | 'manageMembers' | 'pastEvents'
-  | 'manageNews' | 'manageWeeklyVeneza' | 'manageHomepage' | 'chatbotAnalytics' | 'analytics';
+  | 'manageNews' | 'manageWeeklyVeneza' | 'manageHomepage' | 'chatbotAnalytics' | 'analytics' | 'roadmapProgress';
 
 interface NavItem {
   id: ActiveTab;
@@ -69,6 +70,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'manageHomepage',    label: 'Homepage Strip',      icon: <Sparkles size={16} />,         section: 'Content' },
   { id: 'chatbotAnalytics',  label: 'Chatbot Analytics',   icon: <Bot size={16} />,             section: 'Analytics' },
   { id: 'analytics',         label: 'Site Analytics',      icon: <BarChart2 size={16} />,        section: 'Analytics' },
+  { id: 'roadmapProgress',   label: 'Roadmap Progress',    icon: <Route size={16} />,            section: 'Analytics' },
 ];
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -610,6 +612,12 @@ const Admin = () => {
               {activeTab === 'analytics' && (
                 <motion.div key="analytics" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                   <AnalyticsTab />
+                </motion.div>
+              )}
+
+              {activeTab === 'roadmapProgress' && (
+                <motion.div key="roadmapProgress" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  <RoadmapProgressTab showToast={showToast} />
                 </motion.div>
               )}
             </AnimatePresence>

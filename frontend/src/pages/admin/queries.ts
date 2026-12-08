@@ -590,3 +590,27 @@ export const useAnalyticsSessionTimeline = (sessionId: string | null) =>
     queryFn:  () => api.get(`/api/analytics/sessions/${sessionId}`) as Promise<SessionTimeline>,
     enabled:  !!sessionId,
   });
+
+// ─── Roadmap progress (LearnPath) ─────────────────────────────────────────────
+
+export interface RoadmapProgressRow {
+  user_id: number;
+  name: string;
+  email: string;
+  picture: string | null;
+  last_login: string | null;
+  member_id: number | null;
+  member_linked: boolean;
+  member_name: string | null;
+  member_role: string | null;
+  member_photo: string | null;
+  done: string[];
+  updated_at: string | null;
+}
+
+export const useAdminRoadmapProgress = () =>
+  useQuery<RoadmapProgressRow[]>({
+    queryKey: ['admin', 'roadmapProgress'],
+    queryFn: () => api.get<RoadmapProgressRow[]>('/api/admin/roadmap-progress', { cache: 'no-store' }),
+    staleTime: 30_000,
+  });

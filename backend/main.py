@@ -92,6 +92,10 @@ from home_topics.routes import router as home_topics_router
 from weekly_veneza.models import WeeklyVenezaWeek, WeeklyVenezaResource, UserWeeklyVenezaProgress
 from weekly_veneza.routes import router as weekly_veneza_router
 
+# Roadmap (LearnPath) progress of signed-in users
+from roadmap_progress.models import UserRoadmapProgress  # noqa: registers table
+from roadmap_progress.routes import router as roadmap_progress_router
+
 # ── Chatbot Analytics module ───────────────────────────────────────────────
 from chatbot.analytics.models import ChatUsageEvent, ChatDailyMetric, ProviderKeyStats
 from chatbot.analytics.routes import router as chatbot_analytics_router
@@ -203,6 +207,7 @@ app.include_router(past_events_router)
 app.include_router(news_router)
 app.include_router(home_topics_router)
 app.include_router(weekly_veneza_router)
+app.include_router(roadmap_progress_router)
 app.include_router(chatbot_analytics_router)
 app.include_router(chatbot_rag_router)
 app.include_router(chatbot_router)

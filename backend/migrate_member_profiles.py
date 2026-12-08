@@ -44,6 +44,9 @@ STATEMENTS = [
     "ALTER TABLE club_members ADD COLUMN IF NOT EXISTS exploring TEXT",
     "ALTER TABLE club_members ADD COLUMN IF NOT EXISTS portfolio VARCHAR(500)",
     "ALTER TABLE club_projects ADD COLUMN IF NOT EXISTS demo_link VARCHAR(500)",
+    # Sign-in account linked to a member, for the admin Roadmap Progress view.
+    "ALTER TABLE club_members ADD COLUMN IF NOT EXISTS user_id INTEGER",
+    "CREATE INDEX IF NOT EXISTS ix_club_members_user_id ON club_members (user_id)",
 ]
 
 
