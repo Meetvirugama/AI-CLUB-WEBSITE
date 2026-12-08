@@ -47,6 +47,9 @@ STATEMENTS = [
     # Sign-in account linked to a member, for the admin Roadmap Progress view.
     "ALTER TABLE club_members ADD COLUMN IF NOT EXISTS user_id INTEGER",
     "CREATE INDEX IF NOT EXISTS ix_club_members_user_id ON club_members (user_id)",
+    # Student email, to match a member to their sign-in account.
+    "ALTER TABLE club_members ADD COLUMN IF NOT EXISTS student_email VARCHAR(255)",
+    "CREATE INDEX IF NOT EXISTS ix_club_members_student_email ON club_members (student_email)",
 ]
 
 

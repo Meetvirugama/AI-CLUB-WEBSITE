@@ -139,16 +139,15 @@ export interface MemberRecord {
   achievements?: string | null;
   exploring?: string | null;
   order_no?: number;
+  /** Private: the member's DAU student email, to find their sign-in account. Admin API only. */
+  student_email?: string | null;
 }
 
 export const useAdminMembers = () =>
   useQuery<MemberRecord[]>({
     queryKey: ['admin', 'members'],
-    queryFn: async () => {
-      const res = await fetch(getApiUrl('/api/members'));
-      if (!res.ok) throw new Error('Failed to fetch members');
-      return res.json();
-    },
+    // The admin list also carries each member's private student email.
+    queryFn: () => api.get<MemberRecord[]>('/api/members/admin', { cache: 'no-store' }),
     staleTime: 30_000,
   });
 
@@ -601,6 +600,8 @@ export interface RoadmapProgressRow {
   last_login: string | null;
   member_id: number | null;
   member_linked: boolean;
+  /** How the account was matched to the member: linked by an admin, student email, or name. */
+  member_match: 'linked' | 'email' | 'name' | null;
   member_name: string | null;
   member_role: string | null;
   member_photo: string | null;

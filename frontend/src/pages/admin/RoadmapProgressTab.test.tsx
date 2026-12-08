@@ -8,7 +8,7 @@ import type { RoadmapProgressRow } from './queries';
 const firstDay = COURSES['genai-core'].phases[0].days[0];
 const row = (over: Partial<RoadmapProgressRow>): RoadmapProgressRow => ({
   user_id: 1, name: '202301001 202301001', email: '202301001@dau.ac.in', picture: null, last_login: null,
-  member_id: null, member_linked: false, member_name: null, member_role: null, member_photo: null,
+  member_id: null, member_linked: false, member_match: null, member_name: null, member_role: null, member_photo: null,
   done: [], updated_at: null, ...over,
 });
 
@@ -17,9 +17,9 @@ vi.mock('./queries', () => ({
   useAdminRoadmapProgress: () => ({
     isLoading: false, isFetching: false, error: null, refetch: vi.fn(),
     data: [
-      row({ user_id: 1, member_id: 10, member_linked: true, member_name: 'Akshat Makwana', member_role: 'Member',
+      row({ user_id: 1, member_id: 10, member_linked: true, member_match: 'linked', member_name: 'Akshat Makwana', member_role: 'Member',
             done: firstDay.tasks.map((t) => `${firstDay.id}__${t.id}`), updated_at: new Date().toISOString() }),
-      row({ user_id: 2, member_id: 11, member_name: 'Parth Agrawal', member_role: 'Convenor' }),
+      row({ user_id: 2, member_id: 11, member_match: 'email', member_name: 'Parth Agrawal', member_role: 'Convenor' }),
       row({ user_id: 3 }),
     ],
   }),

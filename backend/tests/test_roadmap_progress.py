@@ -81,9 +81,33 @@ async def test_admin_links_account_to_member(ctx):
 
 
 @pytest.mark.asyncio
+async def test_matches_by_student_email(ctx):
+    client, _ = ctx
+    # Account 3 is named by student ID; Parth's student email is that account's email.
+    res = await client.put("/api/members/admin/11", json={"student_email": " S@DAU.AC.IN "})
+    assert res.status_code == 200 and res.json()["student_email"] == "s@dau.ac.in"
+    rows = {r["user_id"]: r for r in (await client.get("/api/admin/roadmap-progress")).json()}
+    assert rows[3]["member_role"] == "Convenor" and rows[3]["member_match"] == "email"
+    assert rows[2]["member_role"] is None  # no longer matched by name
+    assert rows[1]["member_match"] == "name"
+
+    # A bare student ID becomes the DAU email; nonsense is refused.
+    res = await client.put("/api/members/admin/10", json={"student_email": "202301001"})
+    assert res.json()["student_email"] == "202301001@dau.ac.in"
+    assert (await client.put("/api/members/admin/10", json={"student_email": "not an email"})).status_code == 422
+
+    # Admins see it; the public list never does.
+    admin_list = (await client.get("/api/members/admin")).json()
+    assert {m["id"]: m["student_email"] for m in admin_list}[11] == "s@dau.ac.in"
+    public = (await client.get("/api/members")).json()
+    assert all("student_email" not in m for m in public)
+
+
+@pytest.mark.asyncio
 async def test_admin_overview_requires_admin(ctx):
     client, _ = ctx
     app.dependency_overrides.pop(require_admin)
     app.dependency_overrides.pop(get_current_user)
     assert (await client.get("/api/admin/roadmap-progress")).status_code in (401, 403)
     assert (await client.put("/api/admin/roadmap-progress/link", json={"user_id": 1})).status_code in (401, 403)
+    assert (await client.get("/api/members/admin")).status_code in (401, 403)

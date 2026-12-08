@@ -1,12 +1,13 @@
+import re
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from typing import List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from db import get_db
 from .models import ClubMember
-from .schemas import ClubMemberResponse
+from .schemas import ClubMemberResponse, ClubMemberAdminResponse
 from events.admin import require_admin
 
 router = APIRouter(prefix="/api/members", tags=["Members"])
@@ -24,7 +25,26 @@ async def list_members(db: AsyncSession = Depends(get_db)):
 
 # ── Admin CRUD ────────────────────────────────────────────────────────────────
 
+def normalize_student_email(v: Optional[str]) -> Optional[str]:
+    """A DAU student email, lower case. A bare student ID becomes <id>@dau.ac.in; blank clears it."""
+    v = (v or "").strip().lower()
+    if not v:
+        return None
+    if re.fullmatch(r"\d{6,12}", v):
+        return f"{v}@dau.ac.in"
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", v):
+        raise ValueError("Enter a student email such as 202301234@dau.ac.in, or the student ID.")
+    return v
+
+
+@router.get("/admin", response_model=List[ClubMemberAdminResponse])
+async def list_members_admin(admin=Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(ClubMember).order_by(ClubMember.order_no.asc()))
+    return result.scalars().all()
+
+
 class MemberCreate(BaseModel):
+    student_email: Optional[str] = None
     name: str
     role: str = "Member"
     photo: Optional[str] = None
@@ -40,8 +60,14 @@ class MemberCreate(BaseModel):
     portfolio: Optional[str] = None
     order_no: int = 0
 
+    @field_validator("student_email")
+    @classmethod
+    def _student_email(cls, v: Optional[str]) -> Optional[str]:
+        return normalize_student_email(v)
+
 
 class MemberUpdate(BaseModel):
+    student_email: Optional[str] = None
     name: Optional[str] = None
     role: Optional[str] = None
     photo: Optional[str] = None
@@ -57,8 +83,13 @@ class MemberUpdate(BaseModel):
     portfolio: Optional[str] = None
     order_no: Optional[int] = None
 
+    @field_validator("student_email")
+    @classmethod
+    def _student_email(cls, v: Optional[str]) -> Optional[str]:
+        return normalize_student_email(v)
 
-@router.post("/admin", response_model=ClubMemberResponse, status_code=status.HTTP_201_CREATED)
+
+@router.post("/admin", response_model=ClubMemberAdminResponse, status_code=status.HTTP_201_CREATED)
 async def create_member(
     body: MemberCreate,
     admin=Depends(require_admin),
@@ -71,7 +102,7 @@ async def create_member(
     return member
 
 
-@router.put("/admin/{member_id}", response_model=ClubMemberResponse)
+@router.put("/admin/{member_id}", response_model=ClubMemberAdminResponse)
 async def update_member(
     member_id: int,
     body: MemberUpdate,

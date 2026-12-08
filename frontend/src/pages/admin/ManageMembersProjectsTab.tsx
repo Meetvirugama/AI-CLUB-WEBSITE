@@ -39,11 +39,13 @@ type MemberForm = {
   /** Comma-separated in the form, stored as JSON arrays. */
   skills: string; interests: string;
   achievements: string; exploring: string;
+  /** Private: DAU student email or student ID. */
+  student_email: string;
 };
 
 const EMPTY_MEMBER: MemberForm = {
   name: '', role: 'Core Member', photo: '', github: '', linkedin: '', description: '', order_no: 99,
-  portfolio: '', year: '', joined_year: '', skills: '', interests: '', achievements: '', exploring: '',
+  portfolio: '', year: '', joined_year: '', skills: '', interests: '', achievements: '', exploring: '', student_email: '',
 };
 
 const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Alumni'];
@@ -84,7 +86,7 @@ function ManageMembers({ showToast, openConfirm }: Props) {
       linkedin: m.linkedin||'', description: m.description||'', order_no: m.order_no ?? 99,
       portfolio: m.portfolio||'', year: m.year||'', joined_year: m.joined_year||'',
       skills: fromJsonList(m.skills), interests: fromJsonList(m.interests),
-      achievements: m.achievements||'', exploring: m.exploring||'' });
+      achievements: m.achievements||'', exploring: m.exploring||'', student_email: m.student_email||'' });
     modal.open(m);
   };
 
@@ -212,6 +214,11 @@ function ManageMembers({ showToast, openConfirm }: Props) {
                   <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Order No</label>
                   <input type="number" value={form.order_no} onChange={e => setForm({...form, order_no: Number(e.target.value)})} className={inp} />
                 </div>
+              </div>
+              <div>
+                <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Student Email</label>
+                <input type="text" value={form.student_email} onChange={e => setForm({...form, student_email: e.target.value})} className={inp} placeholder="202301234@dau.ac.in or 202301234" />
+                <p className="mt-1 text-[11px] text-slate-500">Private. Links their sign-in account for Roadmap Progress; never shown on the site.</p>
               </div>
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">Photo URL</label>

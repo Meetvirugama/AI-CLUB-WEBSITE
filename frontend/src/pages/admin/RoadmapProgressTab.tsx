@@ -396,7 +396,7 @@ export default function RoadmapProgressTab({ showToast }: Props) {
                                 {sortedMembers.map((m) => <option key={m.id} value={m.id}>{m.name} — {m.role}</option>)}
                               </select>
                               {linking === r.user_id && <Loader2 size={13} className="animate-spin text-slate-400" />}
-                              {r.member_id && <span>{r.member_linked ? 'Linked by an admin' : 'Matched by name'}</span>}
+                              {r.member_match && <span>{{ linked: 'Linked by an admin', email: 'Matched by student email', name: 'Matched by name' }[r.member_match]}</span>}
                               <span className="text-slate-300">|</span>
                               <span className="truncate">Account {r.name}</span>
                               <span>Last login {ago(r.last_login) ?? '—'}</span>
@@ -414,7 +414,7 @@ export default function RoadmapProgressTab({ showToast }: Props) {
         {!isLoading && !error && (
           <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-500 flex justify-between gap-3">
             <span>{shown.length} of {groupRows.length} shown</span>
-            <span className="hidden sm:inline">DAU accounts are named by student ID — open a row to link one to a club member.</span>
+            <span className="hidden sm:inline">Members are matched by the student email in Members &amp; Projects, or by opening a row and linking them.</span>
           </div>
         )}
       </div>

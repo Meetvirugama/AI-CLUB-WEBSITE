@@ -22,3 +22,8 @@ class ClubMemberResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class ClubMemberAdminResponse(ClubMemberResponse):
+    """What admins see: the public profile plus the private student email."""
+    student_email: Optional[str] = None

@@ -6,10 +6,12 @@ club_projects.
 
     python import_member_profiles.py "<path to responses.csv>"           # preview, writes nothing
     python import_member_profiles.py "<path to responses.csv>" --apply   # write to the database
+    ... --student-emails-only     # only fill each member's private student email, nothing else
 
 Run migrate_member_profiles.py first. Matching is by name, then by GitHub handle; a member who
-is not in the table yet is added. Phone numbers, email addresses, student IDs and resume links
-are never read into the website.
+is not in the table yet is added. The student ID is kept privately as the member's DAU email
+(<id>@dau.ac.in), so admins can find their sign-in account for roadmap progress; it is never
+shown on the site. Phone numbers, personal emails and resume links are never read.
 """
 
 import asyncio
@@ -146,6 +148,15 @@ def display_name(val):
     return n.title() if n.isupper() else n
 
 
+def student_email(row):
+    """<student id>@dau.ac.in from the form's student ID, else the form email if it is a DAU one."""
+    sid = re.sub(r"\s+", "", row.get("Student ID / Enrollment Number") or "")
+    if re.fullmatch(r"\d{6,12}", sid):
+        return f"{sid}@dau.ac.in"
+    email = (row.get("Email Address") or "").strip().lower()
+    return email if email.endswith("@dau.ac.in") else None
+
+
 def form_projects(row):
     out = list(row.get("projects", []))
     for i in range(1, 6):
@@ -180,11 +191,12 @@ def profile(row):
         "achievements": clean(row.get("Achievements & Contributions")),
         "exploring": clean(row.get("Areas You Want to Explore")),
         "description": clean(row.get("Anything Else You Want to Showcase?")),
+        "student_email": student_email(row),
         "projects": form_projects(row),
     }
 
 
-async def run(csv_path: str, apply: bool):
+async def run(csv_path: str, apply: bool, emails_only: bool = False):
     with open(csv_path, encoding="utf-8") as f:
         rows = [r for r in csv.DictReader(f) if clean(r.get("Full Name"))]
     profiles = [profile(r) for r in rows] + [profile(r) for r in EXTRA_PROFILES]
@@ -199,6 +211,16 @@ async def run(csv_path: str, apply: bool):
             handle = github_handle(p["github"])
             same = [m for m in members if (m.name or "").strip().lower() == key]
             same += [m for m in members if handle and github_handle(m.github) == handle and m not in same]
+
+            if emails_only:
+                if same and p["student_email"]:
+                    print(f"= {same[0].name}: student email {'unchanged' if same[0].student_email == p['student_email'] else 'set'}")
+                    same[0].student_email = p["student_email"]
+                elif not same:
+                    print(f"! {p['name']}: not a club member on the site")
+                else:
+                    print(f"! {p['name']}: no student ID in the form")
+                continue
 
             if not same:
                 m = ClubMember(name=p["name"], role=p["role"], order_no=0)
@@ -220,7 +242,7 @@ async def run(csv_path: str, apply: bool):
                 print(f"= update: {m.name}")
 
             m.role = p["role"]
-            for field in ("github", "linkedin", "portfolio", "year", "joined_year", "achievements", "exploring", "description"):
+            for field in ("student_email", "github", "linkedin", "portfolio", "year", "joined_year", "achievements", "exploring", "description"):
                 if p[field]:
                     setattr(m, field, p[field])
             if p["photo"]:
@@ -252,7 +274,7 @@ async def run(csv_path: str, apply: bool):
                 proj.demo_link = fp["demo"] or proj.demo_link
                 proj.description = fp["description"] or proj.description
 
-        for key, names in shared_contributors.items():
+        for key, names in ({} if emails_only else shared_contributors).items():
             spec = SHARED_PROJECTS[key]
             proj = next((x for x in projects if (x.title or "").lower() == spec["title"].lower()), None)
             if proj is None:
@@ -274,4 +296,4 @@ async def run(csv_path: str, apply: bool):
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    asyncio.run(run(sys.argv[1], "--apply" in sys.argv[2:]))
+    asyncio.run(run(sys.argv[1], "--apply" in sys.argv[2:], "--student-emails-only" in sys.argv[2:]))

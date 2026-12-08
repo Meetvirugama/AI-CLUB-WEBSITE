@@ -7,7 +7,7 @@ roadmap_progress/routes.py
   PUT  /api/admin/roadmap-progress/link   link a sign-in account to a club member, or unlink (admin)
 
 DAU Google accounts are named by student ID, so a member is found by the account an admin linked
-to them, and failing that by name.
+to them, then by their student email (from the profile form), and failing that by name.
 """
 
 import json
@@ -60,7 +60,8 @@ class AdminProgressRow(BaseModel):
     picture: Optional[str] = None
     last_login: Optional[datetime] = None
     member_id: Optional[int] = None
-    member_linked: bool = False  # True when an admin linked the account, False when matched by name
+    member_linked: bool = False  # True when an admin linked the account
+    member_match: Optional[str] = None  # how the member was found: "linked", "email" or "name"
     member_name: Optional[str] = None
     member_role: Optional[str] = None
     member_photo: Optional[str] = None
@@ -110,16 +111,25 @@ async def all_progress(admin=Depends(require_admin), db: AsyncSession = Depends(
     members = (await db.execute(select(ClubMember))).scalars().all()
 
     by_user = {m.user_id: m for m in members if m.user_id}
+    by_email = {m.student_email.lower(): m for m in members if m.student_email and not m.user_id}
     by_name: dict = {}
     for m in members:
-        if m.user_id:  # linked members match their account only
+        if m.user_id or m.student_email:  # these match their own account only
             continue
         for k in _name_keys(m.name):
             by_name.setdefault(k, m)
 
     rows = []
     for u in users:
-        m = by_user.get(u.id) or next((by_name[k] for k in _name_keys(u.name) if k in by_name), None)
+        match = None
+        m = by_user.get(u.id)
+        if m:
+            match = "linked"
+        elif (u.email or "").lower() in by_email:
+            m, match = by_email[(u.email or "").lower()], "email"
+        else:
+            m = next((by_name[k] for k in _name_keys(u.name) if k in by_name), None)
+            match = "name" if m else None
         p = progress.get(u.id)
         rows.append(AdminProgressRow(
             user_id=u.id,
@@ -128,7 +138,8 @@ async def all_progress(admin=Depends(require_admin), db: AsyncSession = Depends(
             picture=u.profile_image,
             last_login=u.last_login,
             member_id=m.id if m else None,
-            member_linked=bool(m and m.user_id == u.id),
+            member_linked=match == "linked",
+            member_match=match,
             member_name=m.name if m else None,
             member_role=m.role if m else None,
             member_photo=m.photo if m else None,
