@@ -1,292 +1,384 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Loader2, Edit, Trash2, Plus, Calendar, Link2, X } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useAdminWeeklyVeneza, WeekRecord, WeeklyResource } from './queries';
-import { getApiUrl, getAuthHeaders } from '../../lib/api';
+/**
+ * Weekly Veneza: weeks of learning resources, one of them live at a time.
+ * Weeks on the left; the chosen week, its resources and who finished them on the right.
+ * Backed by /api/admin/weekly-veneza (backend/admin_api/veneza.py).
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowDown, ArrowUp, CalendarClock, Clock, Pencil, Plus, Radio, Trash2, Users } from 'lucide-react';
+import { api } from '../../lib/apiClient';
+import { AdminPage, StatStrip, DataTable, Drawer, Column } from './ui/layout';
+import { Badge, Button, Field, FormSection, IconButton, Input, LinkOut, RowActions, Textarea, cx } from './ui/primitives';
+import { useEditForm } from './ui/useEditForm';
+import { AdminTabProps, errorMessage, host } from './adminApi';
 
-interface Props {
-  showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
-  openConfirm: (title: string, msg: string, onConfirm: () => Promise<void> | void, isDestructive?: boolean) => void;
+const BASE = '/api/admin/weekly-veneza';
+
+// ─── Types (backend/admin_api/veneza.py) ──────────────────────────────────────
+
+interface AdminWeek {
+  id: number; week_number: number; title: string; description: string | null; target_date: string | null;
+  is_current: boolean; status: string; resource_count: number; total_minutes: number; learners: number; finished: number;
+}
+interface VenezaResource {
+  id: number; week_id: number; title: string; description: string; resource_type: string; url: string;
+  est_minutes: number; order_no: number; completions: number;
+}
+interface VenezaSummary {
+  weeks: number; current: { id: number; week_number: number; title: string; target_date: string | null } | null;
+  resources: number; learners: number; completions_7d: number;
 }
 
-type WeekForm = { week_number: number; title: string; description: string; target_date: string; is_current: boolean; status: string; order_no: number; };
-type WeekResourceForm = { week_id: number; title: string; description: string; resource_type: string; url: string; est_minutes: number; order_no: number; };
+const KEY = ['admin', 'weekly-veneza'];
+const SUGGESTED_TYPES = ['VIDEO', 'COURSE', 'ARTICLE', 'PAPER', 'BOOK', 'CODE'];
 
-const EMPTY_WEEK: WeekForm = { week_number: 1, title: '', description: '', target_date: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0], is_current: false, status: 'active', order_no: 1 };
-const EMPTY_RES: WeekResourceForm = { week_id: 0, title: '', description: '', resource_type: 'VIDEO', url: '', est_minutes: 45, order_no: 1 };
+const minutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`);
+const fmtDay = (d: string | null) => d
+  ? new Date(d.length === 10 ? `${d}T00:00:00+05:30` : d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+  : null;
+function daysLeft(d: string | null) {
+  if (!d) return null;
+  const ms = new Date(d.length === 10 ? `${d}T23:59:59+05:30` : d).getTime() - Date.now();
+  const n = Math.ceil(ms / 86400000);
+  return n < 0 ? 'Deadline passed' : n === 0 ? 'Due today' : `${n} day${n > 1 ? 's' : ''} left`;
+}
+const STATUS_TONE: Record<string, 'success' | 'neutral' | 'info'> = { current: 'success', past: 'neutral', upcoming: 'info' };
 
-export default function ManageWeeklyVenezaTab({ showToast, openConfirm }: Props) {
+// ─── Data ─────────────────────────────────────────────────────────────────────
+
+/** A write that refreshes Weekly Veneza and the dashboard afterwards. */
+function useVenezaWrite<A>(fn: (a: A) => Promise<unknown>) {
   const qc = useQueryClient();
-  const { data: weeks = [], isLoading } = useAdminWeeklyVeneza();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: KEY });
+      qc.invalidateQueries({ queryKey: ['admin', 'overview'] });
+    },
+  });
+}
 
-  // Week modal
-  const [weekModal, setWeekModal] = useState(false);
-  const [editingWeek, setEditingWeek] = useState<WeekRecord | null>(null);
-  const [weekForm, setWeekForm] = useState<WeekForm>(EMPTY_WEEK);
+function useVeneza(weekId: number | null) {
+  const weeks = useQuery<AdminWeek[]>({ queryKey: [...KEY, 'weeks'], queryFn: () => api.get(`${BASE}/weeks`, { cache: 'no-store' }) });
+  const summary = useQuery<VenezaSummary>({ queryKey: [...KEY, 'summary'], queryFn: () => api.get(`${BASE}/summary`, { cache: 'no-store' }) });
+  const resources = useQuery<VenezaResource[]>({
+    queryKey: [...KEY, 'resources', weekId], enabled: weekId !== null,
+    queryFn: () => api.get(`${BASE}/weeks/${weekId}/resources`, { cache: 'no-store' }),
+  });
+  const saveWeek = useVenezaWrite(({ id, body }: { id: number | null; body: unknown }) => (id ? api.patch(`${BASE}/weeks/${id}`, body) : api.post(`${BASE}/weeks`, body)));
+  const deleteWeek = useVenezaWrite((id: number) => api.delete(`${BASE}/weeks/${id}`));
+  const makeCurrent = useVenezaWrite((id: number) => api.post(`${BASE}/weeks/${id}/make-current`, {}));
+  const saveResource = useVenezaWrite(({ id, body }: { id: number | null; body: unknown }) => (id ? api.patch(`${BASE}/resources/${id}`, body) : api.post(`${BASE}/resources`, body)));
+  const deleteResource = useVenezaWrite((id: number) => api.delete(`${BASE}/resources/${id}`));
+  const reorder = useVenezaWrite((ids: number[]) => api.post(`${BASE}/resources/reorder`, { ids }));
+  return { weeks, summary, resources, saveWeek, deleteWeek, makeCurrent, saveResource, deleteResource, reorder };
+}
 
-  // Resource modal
-  const [resModal, setResModal] = useState(false);
-  const [editingRes, setEditingRes] = useState<WeeklyResource | null>(null);
-  const [resForm, setResForm] = useState<WeekResourceForm>(EMPTY_RES);
-  const [weekSubmitting, setWeekSubmitting] = useState(false);
-  const [resSubmitting, setResSubmitting] = useState(false);
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
-  const openAddWeek = () => {
-    setEditingWeek(null);
-    setWeekForm({ ...EMPTY_WEEK, week_number: weeks.length + 1, order_no: weeks.length + 1, is_current: weeks.length === 0 });
-    setWeekModal(true);
-  };
+export default function ManageWeeklyVenezaTab({ showToast, openConfirm }: AdminTabProps) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const v = useVeneza(selected);
+  const weeks = useMemo(() => v.weeks.data ?? [], [v.weeks.data]);
+  const s = v.summary.data;
+  const [editingWeek, setEditingWeek] = useState<AdminWeek | 'new' | null>(null);
+  const [editingRes, setEditingRes] = useState<VenezaResource | 'new' | null>(null);
 
-  const openEditWeek = (w: WeekRecord) => {
-    setEditingWeek(w);
-    setWeekForm({ week_number: w.week_number, title: w.title, description: w.description||'',
-      target_date: w.target_date ? w.target_date.slice(0,10) : '', is_current: w.is_current,
-      status: w.status||'active', order_no: w.order_no ?? w.week_number });
-    setWeekModal(true);
-  };
+  // Open on the live week, or the newest one.
+  useEffect(() => {
+    if (!weeks.length) { setSelected(null); return; }
+    if (selected === null || !weeks.some((w) => w.id === selected)) setSelected((weeks.find((w) => w.is_current) ?? weeks[0]).id);
+  }, [weeks, selected]);
+  const week = weeks.find((w) => w.id === selected) ?? null;
+  const resources = v.resources.data ?? [];
 
-  const openAddRes = (weekId: number, resCount: number) => {
-    setEditingRes(null);
-    setResForm({ ...EMPTY_RES, week_id: weekId, order_no: resCount + 1 });
-    setResModal(true);
-  };
+  const fail = (fallback: string) => (e: unknown) => showToast(errorMessage(e, fallback), 'error');
 
-  const openEditRes = (res: WeeklyResource, weekId: number) => {
-    setEditingRes(res);
-    setResForm({ week_id: weekId, title: res.title, description: res.description||'',
-      resource_type: res.resource_type, url: res.url, est_minutes: res.est_minutes ?? 45, order_no: res.order_no ?? 1 });
-    setResModal(true);
-  };
+  const removeWeek = (w: AdminWeek) => openConfirm(`Delete week ${w.week_number}?`,
+    `"${w.title}", its ${w.resource_count} resource${w.resource_count === 1 ? '' : 's'} and everyone's progress on them will be deleted. This can't be undone.`,
+    async () => {
+      try { await v.deleteWeek.mutateAsync(w.id); showToast(`Week ${w.week_number} deleted.`, 'success'); setEditingWeek(null); setSelected(null); }
+      catch (e) { fail('Delete failed.')(e); }
+    }, true);
 
-  const handleSaveWeek = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setWeekSubmitting(true);
-    try {
-      // Backend: POST /api/admin/weekly-veneza/weeks  |  PUT /api/admin/weekly-veneza/weeks/{id}
-      const url = editingWeek
-        ? getApiUrl(`/api/admin/weekly-veneza/weeks/${editingWeek.id}`)
-        : getApiUrl('/api/admin/weekly-veneza/weeks');
-      const method = editingWeek ? 'PUT' : 'POST';
-      const body = { ...weekForm, target_date: weekForm.target_date || null };
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }, body: JSON.stringify(body), credentials: 'include' });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.detail || 'Request failed'); }
-      showToast(editingWeek ? 'Week updated!' : 'Week created!', 'success');
-      setWeekModal(false);
-      qc.invalidateQueries({ queryKey: ['admin', 'weeklyVeneza'] });
-    } catch (err: any) { showToast(err.message || 'Error', 'error'); }
-    finally { setWeekSubmitting(false); }
-  };
-
-  const handleDeleteWeek = (id: number) => openConfirm('Delete Week', 'This will permanently delete the week and all its resources.', async () => {
-    // Backend: DELETE /api/admin/weekly-veneza/weeks/{id}
-    const res = await fetch(getApiUrl(`/api/admin/weekly-veneza/weeks/${id}`), { method: 'DELETE', headers: getAuthHeaders(), credentials: 'include' });
-    if (res.ok) { showToast('Week deleted.', 'success'); qc.invalidateQueries({ queryKey: ['admin', 'weeklyVeneza'] }); }
-    else showToast('Delete failed.', 'error');
-  }, true);
-
-  const handleSetCurrentWeek = async (week: WeekRecord) => {
-    // Backend: PUT /api/admin/weekly-veneza/weeks/{id}
-    const res = await fetch(getApiUrl(`/api/admin/weekly-veneza/weeks/${week.id}`), {
-      method: 'PUT', headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({ ...week, is_current: true }), credentials: 'include',
+  const goLive = (w: AdminWeek) => openConfirm(`Make week ${w.week_number} live?`,
+    `"${w.title}" becomes the week shown on the site${s?.current ? `, replacing week ${s.current.week_number}` : ''}.`,
+    async () => {
+      try { await v.makeCurrent.mutateAsync(w.id); showToast(`Week ${w.week_number} is now live.`, 'success'); }
+      catch (e) { fail("Couldn't change the live week.")(e); }
     });
-    if (res.ok) { showToast(`Week ${week.week_number} set as current.`, 'success'); qc.invalidateQueries({ queryKey: ['admin', 'weeklyVeneza'] }); }
-    else showToast('Failed to set current week.', 'error');
+
+  const removeResource = (r: VenezaResource) => openConfirm(`Delete ${r.title}?`,
+    `It will be removed from this week${r.completions ? `, with ${r.completions} people's progress on it` : ''}. This can't be undone.`,
+    async () => {
+      try { await v.deleteResource.mutateAsync(r.id); showToast(`${r.title} deleted.`, 'success'); setEditingRes(null); }
+      catch (e) { fail('Delete failed.')(e); }
+    }, true);
+
+  const move = async (r: VenezaResource, dir: -1 | 1) => {
+    const ids = resources.map((x) => x.id);
+    const i = ids.indexOf(r.id), j = i + dir;
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    try { await v.reorder.mutateAsync(ids); } catch (e) { fail('Reordering failed.')(e); }
   };
 
-  const handleSaveRes = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!resForm.week_id) { showToast('Please select a week.', 'error'); return; }
-    setResSubmitting(true);
-    try {
-      // Backend: POST /api/admin/weekly-veneza/resources  |  PUT /api/admin/weekly-veneza/resources/{id}
-      const url = editingRes
-        ? getApiUrl(`/api/admin/weekly-veneza/resources/${editingRes.id}`)
-        : getApiUrl('/api/admin/weekly-veneza/resources');
-      const method = editingRes ? 'PUT' : 'POST';
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }, body: JSON.stringify({ ...resForm, est_minutes: Number(resForm.est_minutes), order_no: Number(resForm.order_no) }), credentials: 'include' });
-      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.detail || 'Request failed'); }
-      showToast(editingRes ? 'Resource updated!' : 'Resource added!', 'success');
-      setResModal(false);
-      qc.invalidateQueries({ queryKey: ['admin', 'weeklyVeneza'] });
-    } catch (err: any) { showToast(err.message || 'Error', 'error'); }
-    finally { setResSubmitting(false); }
-  };
-
-  const handleDeleteRes = (resId: number) => openConfirm('Delete Resource', 'This will permanently delete this resource from the week.', async () => {
-    // Backend: DELETE /api/admin/weekly-veneza/resources/{id}
-    const res = await fetch(getApiUrl(`/api/admin/weekly-veneza/resources/${resId}`), { method: 'DELETE', headers: getAuthHeaders(), credentials: 'include' });
-    if (res.ok) { showToast('Resource deleted.', 'success'); qc.invalidateQueries({ queryKey: ['admin', 'weeklyVeneza'] }); }
-    else showToast('Delete failed.', 'error');
-  }, true);
-
-  const inp = 'w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-400';
+  const columns: Column<VenezaResource>[] = [
+    {
+      key: 'move', header: <span className="sr-only">Order</span>, width: 'w-[64px]',
+      render: (r) => {
+        const i = resources.findIndex((x) => x.id === r.id);
+        return (
+          <div className="flex gap-0.5" onClick={(e) => e.stopPropagation()}>
+            <IconButton label={`Move ${r.title} up`} disabled={i === 0 || v.reorder.isPending} onClick={() => move(r, -1)} className="w-6 h-6 disabled:opacity-30"><ArrowUp size={13} /></IconButton>
+            <IconButton label={`Move ${r.title} down`} disabled={i === resources.length - 1 || v.reorder.isPending} onClick={() => move(r, 1)} className="w-6 h-6 disabled:opacity-30"><ArrowDown size={13} /></IconButton>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'title', header: 'Resource',
+      render: (r) => (
+        <div className="min-w-0">
+          <div className="font-medium text-foreground truncate">{r.title}</div>
+          <div className="text-xs text-muted-foreground truncate">{r.description || host(r.url)}</div>
+        </div>
+      ),
+    },
+    { key: 'type', header: 'Type', width: 'w-[12%]', hideBelow: 'sm', render: (r) => <Badge>{r.resource_type.charAt(0) + r.resource_type.slice(1).toLowerCase()}</Badge> },
+    { key: 'time', header: 'Time', width: 'w-[10%]', hideBelow: 'md', render: (r) => <span className="text-xs text-muted-foreground tabular-nums">{minutes(r.est_minutes)}</span> },
+    { key: 'done', header: 'Finished', width: 'w-[11%]', hideBelow: 'md', align: 'right', render: (r) => <span className="text-xs tabular-nums">{r.completions}</span> },
+    { key: 'link', header: 'Link', width: 'w-[16%]', hideBelow: 'lg', render: (r) => <LinkOut href={r.url} /> },
+    { key: 'actions', header: <span className="sr-only">Actions</span>, width: 'w-[84px]', align: 'right',
+      render: (r) => <RowActions label={r.title} onEdit={() => setEditingRes(r)} onDelete={() => removeResource(r)} /> },
+  ];
 
   return (
-    <motion.div key="manageWeeklyVeneza" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-800">Weekly Veneza Curriculum</h2>
-          <p className="text-slate-500">Create, edit, and organize weekly learning resources &amp; set active ticking week</p>
+    <AdminPage title="Weekly Veneza" description="A week of curated learning at a time. One week is live on the site."
+      actions={<Button variant="primary" icon={<Plus size={14} />} onClick={() => setEditingWeek('new')}>Add week</Button>}>
+
+      <StatStrip loading={!s} stats={[
+        { label: 'Live week', value: s?.current ? `Week ${s.current.week_number}` : 'None', hint: s?.current ? `${s.current.title}${s.current.target_date ? ` · ${daysLeft(s.current.target_date)}` : ''}` : 'Pick a week and make it live' },
+        { label: 'Weeks', value: s?.weeks ?? 0, hint: `${s?.resources ?? 0} resources in all` },
+        { label: 'Learners', value: s?.learners ?? 0, hint: 'Finished at least one resource' },
+        { label: 'Finished this week', value: s?.completions_7d ?? 0, hint: 'Resources ticked off in 7 days' },
+      ]} />
+
+      {v.weeks.error && (
+        <div className="rounded-lg border border-danger/30 bg-danger/5 px-4 py-3 text-[13px] text-danger">{errorMessage(v.weeks.error, "Couldn't load weeks.")}</div>
+      )}
+
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-4">
+        {/* Weeks */}
+        <nav aria-label="Weeks" className="rounded-lg border border-border bg-card overflow-hidden flex flex-col max-h-[320px] lg:max-h-none">
+          <div className="h-10 px-3 flex items-center justify-between border-b border-border text-xs text-muted-foreground shrink-0">
+            <span>Weeks</span><span className="tabular-nums">{weeks.length}</span>
+          </div>
+          <ul className="overflow-y-auto divide-y divide-border">
+            {v.weeks.isLoading && Array.from({ length: 4 }, (_, i) => <li key={i} className="h-14 m-2 rounded bg-muted animate-pulse" />)}
+            {!v.weeks.isLoading && !weeks.length && (
+              <li className="px-4 py-8 text-center text-[13px] text-muted-foreground">No weeks yet.</li>
+            )}
+            {weeks.map((w) => (
+              <li key={w.id}>
+                <button onClick={() => setSelected(w.id)} aria-current={w.id === selected}
+                  className={cx('w-full text-left px-3 py-2.5 flex items-start gap-3 transition-colors',
+                    w.id === selected ? 'bg-muted' : 'hover:bg-muted/50')}>
+                  <span className={cx('mt-0.5 w-8 h-8 rounded-md flex items-center justify-center text-xs font-semibold tabular-nums shrink-0',
+                    w.is_current ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground border border-border')}>{w.week_number}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-medium text-foreground truncate">{w.title.replace(/^week\s*\d+\s*[:\-–]\s*/i, '')}</span>
+                    <span className="block text-[11px] text-muted-foreground truncate">
+                      {w.is_current ? 'Live now · ' : ''}{w.resource_count} resources · {w.learners} learners
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        {/* Selected week */}
+        <div className="min-h-0 flex flex-col gap-3 min-w-0">
+          {week ? (
+            <>
+              <section className="rounded-lg border border-border bg-card px-4 py-3.5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <span className="text-xs text-muted-foreground">Week {week.week_number}</span>
+                      <Badge tone={STATUS_TONE[week.status] ?? 'neutral'}>{week.is_current ? 'Live' : week.status.charAt(0).toUpperCase() + week.status.slice(1)}</Badge>
+                    </div>
+                    <h2 className="text-[15px] font-semibold text-foreground">{week.title}</h2>
+                    {week.description && <p className="text-[13px] text-muted-foreground mt-1 max-w-2xl line-clamp-2">{week.description}</p>}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {!week.is_current && <Button icon={<Radio size={13} />} onClick={() => goLive(week)} loading={v.makeCurrent.isPending}>Make live</Button>}
+                    <Button icon={<Pencil size={13} />} onClick={() => setEditingWeek(week)}>Edit week</Button>
+                  </div>
+                </div>
+                <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
+                  <div className="inline-flex items-center gap-1.5"><CalendarClock size={13} /><dt className="sr-only">Deadline</dt>
+                    <dd>{week.target_date ? `${fmtDay(week.target_date)} · ${daysLeft(week.target_date)}` : 'No deadline'}</dd></div>
+                  <div className="inline-flex items-center gap-1.5"><Clock size={13} /><dt className="sr-only">Time</dt><dd>{minutes(week.total_minutes)} of learning</dd></div>
+                  <div className="inline-flex items-center gap-1.5"><Users size={13} /><dt className="sr-only">Learners</dt>
+                    <dd>{week.learners} started · {week.finished} finished everything</dd></div>
+                </dl>
+              </section>
+
+              <div className="flex items-center justify-between">
+                <h3 className="text-[13px] font-semibold text-foreground">Resources <span className="text-muted-foreground font-normal tabular-nums">{resources.length}</span></h3>
+                <Button icon={<Plus size={13} />} onClick={() => setEditingRes('new')}>Add resource</Button>
+              </div>
+
+              <DataTable<VenezaResource>
+                columns={columns}
+                rows={resources}
+                rowKey={(r) => r.id}
+                loading={v.resources.isLoading}
+                refreshing={(v.resources.isFetching && !v.resources.isLoading) || v.reorder.isPending}
+                error={v.resources.error ? errorMessage(v.resources.error, "Couldn't load this week's resources.") : null}
+                empty="No resources in this week yet."
+                onRowClick={setEditingRes}
+              />
+            </>
+          ) : !v.weeks.isLoading && (
+            <div className="flex-1 rounded-lg border border-dashed border-border flex flex-col items-center justify-center gap-3 py-16 text-[13px] text-muted-foreground">
+              Add the first week to start Weekly Veneza.
+              <Button variant="primary" icon={<Plus size={14} />} onClick={() => setEditingWeek('new')}>Add week</Button>
+            </div>
+          )}
         </div>
-        <button onClick={openAddWeek} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl flex items-center gap-2 transition-colors shadow-sm text-sm font-semibold">
-          <Plus size={18} /> Add New Week
-        </button>
       </div>
 
-      {isLoading ? (
-        <div className="p-12 text-center text-slate-500 flex flex-col items-center bg-white rounded-2xl border border-slate-200">
-          <Loader2 className="w-8 h-8 animate-spin mb-4 text-indigo-500" />
-          <p className="font-medium">Loading Weekly Veneza…</p>
-        </div>
-      ) : weeks.length === 0 ? (
-        <div className="p-12 text-center text-slate-500 bg-white rounded-2xl border border-slate-200">
-          <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-          <p className="text-lg font-bold text-slate-700 mb-1">No weeks configured yet</p>
-          <p className="text-sm text-slate-400">Click 'Add New Week' to set up your first Weekly Veneza curriculum.</p>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {weeks.map((week) => (
-            <div key={week.id} className={`bg-white rounded-2xl shadow-sm border overflow-hidden transition-all ${week.is_current ? 'border-indigo-500 ring-2 ring-indigo-500/20' : 'border-slate-200'}`}>
-              {/* Week Header */}
-              <div className="p-5 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="flex items-center space-x-3">
-                  <span className={`px-3 py-1 rounded-xl text-xs font-black uppercase tracking-wider ${week.is_current ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-200 text-slate-700'}`}>
-                    Week {week.week_number}
-                  </span>
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <h3 className="text-base font-bold text-slate-900">{week.title}</h3>
-                      {week.is_current && <span className="bg-emerald-100 text-emerald-700 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded">Active Clock Ticking</span>}
-                    </div>
-                    {week.description && <p className="text-xs text-slate-500 mt-0.5">{week.description}</p>}
-                  </div>
-                </div>
-                <div className="flex items-center space-x-2">
-                  {!week.is_current && (
-                    <button onClick={() => handleSetCurrentWeek(week)} className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-lg transition-colors border border-indigo-200">
-                      Set Current Week
-                    </button>
-                  )}
-                  <button onClick={() => openAddRes(week.id, week.resources?.length || 0)} className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1">
-                    <Plus size={14} /> Add Resource
-                  </button>
-                  <button onClick={() => openEditWeek(week)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"><Edit size={16} /></button>
-                  <button onClick={() => handleDeleteWeek(week.id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"><Trash2 size={16} /></button>
-                </div>
-              </div>
+      <WeekDrawer editing={editingWeek} nextNumber={(weeks[0]?.week_number ?? 0) + 1} onClose={() => setEditingWeek(null)} onDelete={removeWeek}
+        save={async (id, body) => {
+          const saved = await v.saveWeek.mutateAsync({ id, body }) as AdminWeek;
+          showToast(id ? 'Week saved.' : `Week ${saved.week_number} added.`, 'success');
+          setEditingWeek(null);
+          setSelected(saved.id);
+        }} />
+      <ResourceDrawer editing={editingRes} week={week} onClose={() => setEditingRes(null)} onDelete={removeResource}
+        save={async (id, body) => {
+          await v.saveResource.mutateAsync({ id, body });
+          showToast(id ? 'Resource saved.' : 'Resource added.', 'success');
+          setEditingRes(null);
+        }} />
+    </AdminPage>
+  );
+}
 
-              {/* Resources */}
-              <div className="p-4 bg-white">
-                {(!week.resources || week.resources.length === 0) ? (
-                  <p className="text-xs text-slate-400 italic text-center py-4">No resources added to Week {week.week_number} yet.</p>
-                ) : (
-                  <div className="space-y-2">
-                    {week.resources.map((res) => (
-                      <div key={res.id} className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-xl flex items-center justify-between gap-4">
-                        <div className="flex items-center space-x-3 min-w-0">
-                          <span className="px-2 py-0.5 bg-indigo-100 text-indigo-700 text-[10px] font-bold uppercase rounded border border-indigo-200">{res.resource_type}</span>
-                          <div className="min-w-0">
-                            <h4 className="text-sm font-bold text-slate-900 truncate">{res.title}</h4>
-                            <p className="text-xs text-slate-500 truncate max-w-lg">{res.description}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center space-x-2 flex-shrink-0">
-                          <span className="text-xs text-slate-400 font-mono hidden sm:inline">{res.est_minutes} mins</span>
-                          <a href={res.url} target="_blank" rel="noreferrer" className="p-1.5 text-slate-400 hover:text-indigo-600"><Link2 size={14} /></a>
-                          <button onClick={() => openEditRes(res, week.id)} className="p-1.5 text-slate-400 hover:text-indigo-600"><Edit size={14} /></button>
-                          <button onClick={() => handleDeleteRes(res.id)} className="p-1.5 text-slate-400 hover:text-rose-600"><Trash2 size={14} /></button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+// ─── Drawers ──────────────────────────────────────────────────────────────────
 
-      {/* Week Modal */}
-      {weekModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => setWeekModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto z-10">
-            <div className="flex items-center justify-between p-6 border-b border-slate-100">
-              <h3 className="text-xl font-bold text-slate-800">{editingWeek ? `Edit Week ${editingWeek.week_number}` : 'Add New Week'}</h3>
-              <button onClick={() => setWeekModal(false)} className="text-slate-400 hover:text-slate-600 p-1"><X size={20} /></button>
-            </div>
-            <form onSubmit={handleSaveWeek} className="p-6 space-y-4 text-left">
-              <div className="grid grid-cols-2 gap-4">
-                <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Week Number</label>
-                  <input type="number" value={weekForm.week_number} onChange={e => setWeekForm({...weekForm, week_number: parseInt(e.target.value)||1})} className={inp} required /></div>
-                <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Order No</label>
-                  <input type="number" value={weekForm.order_no} onChange={e => setWeekForm({...weekForm, order_no: parseInt(e.target.value)||1})} className={inp} /></div>
-              </div>
-              <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Week Title</label>
-                <input type="text" value={weekForm.title} onChange={e => setWeekForm({...weekForm, title: e.target.value})} className={inp} placeholder="e.g. Week 1: Foundations of Neural Networks" required /></div>
-              <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Description</label>
-                <textarea value={weekForm.description} onChange={e => setWeekForm({...weekForm, description: e.target.value})} rows={3} className={inp + ' resize-none'} placeholder="Short summary of this week's goals" /></div>
-              <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Target Date / Deadline (For Ticking Clock)</label>
-                <input type="datetime-local" value={weekForm.target_date ? weekForm.target_date.slice(0,16) : ''} onChange={e => setWeekForm({...weekForm, target_date: e.target.value})} className={inp} /></div>
-              <div className="flex items-center space-x-2 pt-2">
-                <input type="checkbox" id="is_current_chk" checked={weekForm.is_current} onChange={e => setWeekForm({...weekForm, is_current: e.target.checked})} className="w-4 h-4 text-indigo-600 rounded" />
-                <label htmlFor="is_current_chk" className="text-sm font-bold text-slate-800">Set as Current Active Week (Ticking Clock Highlight)</label>
-              </div>
-              <div className="flex gap-3 pt-4 border-t border-slate-100">
-                <button type="button" onClick={() => setWeekModal(false)} className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-xs font-bold">Cancel</button>
-                <button type="submit" disabled={weekSubmitting} className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-md hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2">
-                  {weekSubmitting && <Loader2 size={14} className="animate-spin" />}
-                  {editingWeek ? 'Update Week' : 'Create Week'}
-                </button>
-              </div>
-            </form>
+type WeekForm = { week_number: string; title: string; description: string; target_date: string; is_current: boolean };
+
+function WeekDrawer({ editing, nextNumber, onClose, onDelete, save }: {
+  editing: AdminWeek | 'new' | null; nextNumber: number; onClose: () => void; onDelete: (w: AdminWeek) => void;
+  save: (id: number | null, body: Record<string, unknown>) => Promise<void>;
+}) {
+  const empty = useMemo<WeekForm>(() => ({
+    week_number: String(nextNumber), title: '', description: '', is_current: false,
+    target_date: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+  }), [nextNumber]);
+  const f = useEditForm<AdminWeek, WeekForm>(editing, empty, (w) => ({
+    week_number: String(w.week_number), title: w.title, description: w.description ?? '',
+    target_date: w.target_date ? w.target_date.slice(0, 10) : '', is_current: w.is_current,
+  }));
+  const check = () => {
+    const e: Record<string, string> = {};
+    if (!/^\d+$/.test(f.form.week_number.trim())) e.week_number = 'A number, like 12.';
+    if (!f.form.title.trim()) e.title = 'Title is required.';
+    return e;
+  };
+  const submit = f.submit(() => save(f.row?.id ?? null, {
+    ...f.form, week_number: Number(f.form.week_number), target_date: f.form.target_date || null,
+    // Going live happens with "Make live"; a new week can go live straight away.
+    is_current: f.row ? undefined : f.form.is_current,
+  }), check);
+
+  return (
+    <Drawer open={editing !== null} onClose={onClose}
+      title={f.row ? `Week ${f.row.week_number}` : 'Add week'}
+      description={f.row ? f.row.title : 'Add its resources after saving.'}
+      footer={<>
+        {f.row && <Button variant="danger" className="mr-auto" icon={<Trash2 size={13} />} onClick={() => onDelete(f.row!)}>Delete</Button>}
+        {f.formError && <span className="text-xs text-danger mr-2 truncate">{f.formError}</span>}
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="primary" type="submit" form="week-form" loading={f.saving}>{f.row ? 'Save changes' : 'Add week'}</Button>
+      </>}>
+      <form id="week-form" onSubmit={submit}>
+        <FormSection title="Week">
+          <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3">
+            <Field label="Number" required error={f.errors.week_number}><Input {...f.text('week_number')} inputMode="numeric" /></Field>
+            <Field label="Title" required error={f.errors.title}><Input {...f.text('title')} placeholder="e.g. Transformers from scratch" /></Field>
           </div>
-        </div>
-      )}
+          <Field label="Description" error={f.errors.description} hint="Shown above the week's resources."><Textarea {...f.text('description')} rows={4} /></Field>
+          <Field label="Deadline" error={f.errors.target_date} hint="The countdown on the site runs to the end of this day.">
+            <Input {...f.text('target_date')} type="date" />
+          </Field>
+          {!f.row && (
+            <label className="flex items-center gap-2 text-[13px] text-foreground">
+              <input type="checkbox" checked={f.form.is_current} onChange={(e) => f.set('is_current')(e.target.checked)} className="accent-foreground" />
+              Make this the live week now
+            </label>
+          )}
+        </FormSection>
+      </form>
+    </Drawer>
+  );
+}
 
-      {/* Resource Modal */}
-      {resModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => setResModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto z-10">
-            <div className="flex items-center justify-between p-6 border-b border-slate-100">
-              <h3 className="text-xl font-bold text-slate-800">{editingRes ? 'Edit Weekly Resource' : 'Add Resource to Week'}</h3>
-              <button onClick={() => setResModal(false)} className="text-slate-400 hover:text-slate-600 p-1"><X size={20} /></button>
-            </div>
-            <form onSubmit={handleSaveRes} className="p-6 space-y-4 text-left">
-              <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Target Week</label>
-                <select value={resForm.week_id} onChange={e => setResForm({...resForm, week_id: parseInt(e.target.value)})} className={inp} required>
-                  <option value={0}>Select a Week…</option>
-                  {weeks.map(w => <option key={w.id} value={w.id}>Week {w.week_number}: {w.title}</option>)}
-                </select></div>
-              <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Resource Title</label>
-                <input type="text" value={resForm.title} onChange={e => setResForm({...resForm, title: e.target.value})} className={inp} placeholder="e.g. 3Blue1Brown — Neural Networks" required /></div>
-              <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Description</label>
-                <textarea value={resForm.description} onChange={e => setResForm({...resForm, description: e.target.value})} rows={3} className={inp + ' resize-none'} placeholder="Why this resource is valuable and key takeaways" required /></div>
-              <div className="grid grid-cols-2 gap-4">
-                <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Resource Type</label>
-                  <select value={resForm.resource_type} onChange={e => setResForm({...resForm, resource_type: e.target.value})} className={inp}>
-                    {['VIDEO','COURSE','BOOK','PAPER','ARTICLE','CODE'].map(t => <option key={t} value={t}>{t}</option>)}
-                  </select></div>
-                <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Est. Minutes</label>
-                  <input type="number" value={resForm.est_minutes} onChange={e => setResForm({...resForm, est_minutes: parseInt(e.target.value)||45})} className={inp} /></div>
-              </div>
-              <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Resource URL</label>
-                <input type="url" value={resForm.url} onChange={e => setResForm({...resForm, url: e.target.value})} className={inp} placeholder="https://…" required /></div>
-              <div className="flex gap-3 pt-4 border-t border-slate-100">
-                <button type="button" onClick={() => setResModal(false)} className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-xs font-bold">Cancel</button>
-                <button type="submit" disabled={resSubmitting} className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-md hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2">
-                  {resSubmitting && <Loader2 size={14} className="animate-spin" />}
-                  {editingRes ? 'Update Resource' : 'Add Resource'}
-                </button>
-              </div>
-            </form>
+type ResForm = { title: string; description: string; resource_type: string; url: string; est_minutes: string };
+const EMPTY_RES: ResForm = { title: '', description: '', resource_type: 'VIDEO', url: '', est_minutes: '45' };
+
+function ResourceDrawer({ editing, week, onClose, onDelete, save }: {
+  editing: VenezaResource | 'new' | null; week: AdminWeek | null; onClose: () => void; onDelete: (r: VenezaResource) => void;
+  save: (id: number | null, body: Record<string, unknown>) => Promise<void>;
+}) {
+  const f = useEditForm<VenezaResource, ResForm>(editing, EMPTY_RES, (r) => ({
+    title: r.title, description: r.description, resource_type: r.resource_type, url: r.url, est_minutes: String(r.est_minutes),
+  }));
+  const check = () => {
+    const e: Record<string, string> = {};
+    if (!f.form.title.trim()) e.title = 'Title is required.';
+    if (!f.form.url.trim()) e.url = 'Link is required.';
+    if (!f.form.resource_type.trim()) e.resource_type = 'Type is required.';
+    if (!/^\d+$/.test(f.form.est_minutes.trim()) || Number(f.form.est_minutes) < 1) e.est_minutes = 'Minutes, like 45.';
+    return e;
+  };
+  const submit = f.submit(() => save(f.row?.id ?? null, {
+    ...f.form, est_minutes: Number(f.form.est_minutes), ...(f.row ? {} : { week_id: week?.id }),
+  }), check);
+
+  return (
+    <Drawer open={editing !== null} onClose={onClose}
+      title={f.row ? f.row.title : 'Add resource'}
+      description={week ? `Week ${week.week_number} · ${week.title}` : undefined}
+      footer={<>
+        {f.row && <Button variant="danger" className="mr-auto" icon={<Trash2 size={13} />} onClick={() => onDelete(f.row!)}>Delete</Button>}
+        {f.formError && <span className="text-xs text-danger mr-2 truncate">{f.formError}</span>}
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="primary" type="submit" form="veneza-resource-form" loading={f.saving}>{f.row ? 'Save changes' : 'Add resource'}</Button>
+      </>}>
+      <form id="veneza-resource-form" onSubmit={submit}>
+        <FormSection title="Resource">
+          <Field label="Title" required error={f.errors.title}><Input {...f.text('title')} placeholder="e.g. Let's build GPT from scratch" /></Field>
+          <Field label="Description" error={f.errors.description}><Textarea {...f.text('description')} rows={3} placeholder="What to focus on" /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Type" required error={f.errors.resource_type}>
+              <Input {...f.text('resource_type')} list="veneza-types" className="uppercase" />
+              <datalist id="veneza-types">{SUGGESTED_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
+            </Field>
+            <Field label="Time (minutes)" required error={f.errors.est_minutes}><Input {...f.text('est_minutes')} inputMode="numeric" /></Field>
           </div>
-        </div>
-      )}
-    </motion.div>
+        </FormSection>
+        <FormSection title="Link">
+          <Field label="URL" required error={f.errors.url}
+            hint={f.form.url && !f.errors.url ? <a href={f.form.url} target="_blank" rel="noreferrer" className="underline">{host(f.form.url)}</a> : undefined}>
+            <Input {...f.text('url')} placeholder="https://…" />
+          </Field>
+        </FormSection>
+      </form>
+    </Drawer>
   );
 }
