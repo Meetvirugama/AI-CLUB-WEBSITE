@@ -80,11 +80,7 @@ const Admin = () => {
   const [builderEventId, setBuilderEventId] = useState<number | null>(null);
 
 
-  // ── Toast ───────────────────────────────────────────────────────────────────
-  const [toast, setToast] = useState<{ isOpen: boolean; message: string; type: 'success' | 'error' | 'info' }>({
-    isOpen: false, message: '', type: 'info',
-  });
-
+  // ── Notifications (the app-wide toaster) ───────────────────────────────────
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
     if (type === 'success') {
       notify.success(message);
@@ -293,34 +289,6 @@ const Admin = () => {
           </main>
         </div>
       </div>
-
-      {/* ── Toast ────────────────────────────────────────────────────────────── */}
-      <AnimatePresence>
-        {toast.isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 60, scale: 0.92 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.92 }}
-            className={`fixed bottom-6 right-6 z-[100] flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xl max-w-sm ${
-              toast.type === 'success'
-                ? 'bg-emerald-950/90 border-emerald-500/30 text-emerald-300'
-                : toast.type === 'error'
-                ? 'bg-rose-950/90 border-rose-500/30 text-rose-300'
-                : 'bg-indigo-950/90 border-indigo-500/30 text-indigo-300'
-            }`}
-            style={{ backdropFilter: 'blur(16px)' }}
-          >
-            <span className={`w-2 h-2 rounded-full shrink-0 ${
-              toast.type === 'success' ? 'bg-emerald-400' : toast.type === 'error' ? 'bg-rose-400' : 'bg-indigo-400'
-            }`} />
-            <span className="text-[12px] font-medium flex-1">{toast.message}</span>
-            <button
-              onClick={() => setToast(prev => ({ ...prev, isOpen: false }))}
-              className="text-current/40 hover:text-current/80 transition-colors text-sm ml-1"
-            >✕</button>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* ── Confirm Modal ─────────────────────────────────────────────────────── */}
       <AnimatePresence>
