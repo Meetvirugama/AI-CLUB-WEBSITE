@@ -7,12 +7,18 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Monitor, RefreshCw, Smartphone, Tablet } from 'lucide-react';
 import { api } from '../../lib/apiClient';
-import { AdminPage, DataTable, Drawer, FilterSelect, Pagination, Panel, Segmented, Spinner, StatStrip, Column, SortState } from './ui/layout';
+import { AdminPage, DataTable, Drawer, FilterSelect, PageTabs, Pagination, Panel, Segmented, Spinner, StatStrip, Toolbar, Column, SortState } from './ui/layout';
 import { Badge, Button, cx } from './ui/primitives';
 import { DayBars, HourStrip, RankBars, change } from './ui/charts';
 import { errorMessage, Page } from './adminApi';
 
 type Range = '7' | '30' | '90';
+type View = 'overview' | 'visits';
+
+/** On large screens the panels share the screen in two rows and scroll inside. */
+const GRID = 'grid grid-cols-1 gap-4 lg:grid-cols-12 lg:grid-rows-2 lg:flex-1 lg:min-h-0';
+const cell = (span: string) => `${span} lg:min-h-0`;
+const Loading = () => <div className="h-full min-h-32 flex items-center justify-center"><Spinner /></div>;
 
 interface Totals { unique_visitors: number; sessions: number; page_views: number; avg_session_duration: number | null; bounce_rate: number | null }
 interface SiteReport {
@@ -54,6 +60,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default function AnalyticsTab() {
   const [range, setRange] = useState<Range>('30');
+  const [view, setView] = useState<View>('overview');
   const days = Number(range);
   const report = useQuery({
     queryKey: ['admin', 'analytics', 'site', days],
@@ -64,12 +71,15 @@ export default function AnalyticsTab() {
   const t = r?.totals, p = r?.previous;
 
   return (
-    <AdminPage fill={false} title="Site analytics" description="Anonymous visits to the AI Club site. No names, emails or IP addresses are stored."
+    <AdminPage title="Site analytics" description="Anonymous visits to the AI Club site. No names, emails or IP addresses are stored."
       actions={<>
         <Segmented<Range> value={range} onChange={setRange} options={[{ id: '7', label: '7 days' }, { id: '30', label: '30 days' }, { id: '90', label: '90 days' }]} />
         <Button icon={<RefreshCw size={13} className={cx(report.isFetching && 'animate-spin')} />} onClick={() => report.refetch()}>Refresh</Button>
       </>}>
 
+      <PageTabs<View> value={view} onChange={setView} tabs={[{ id: 'overview', label: 'Overview' }, { id: 'visits', label: 'Visits', count: t?.sessions }]} />
+
+      {view === 'visits' ? <Visits days={days} /> : <>
       {report.error && <p className="rounded-lg border border-danger/30 bg-danger/5 px-4 py-3 text-[13px] text-danger">{errorMessage(report.error, "Couldn't load analytics.")}</p>}
 
       <StatStrip loading={!r} stats={[
@@ -79,12 +89,12 @@ export default function AnalyticsTab() {
         { label: 'Left after one page', value: t?.bounce_rate == null ? '—' : `${Math.round(t.bounce_rate)}%`, hint: change(t?.bounce_rate, p?.bounce_rate, days, 'pts') },
       ]} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="Visitors per day" description={`Last ${days} days`} className="lg:col-span-2">
-          {r ? <DayBars noun="Visitors" points={r.by_day.map((d) => ({ date: d.date, value: d.visitors, detail: `${d.page_views.toLocaleString('en-IN')} page views` }))} />
-            : <div className="h-52 flex items-center justify-center"><Spinner /></div>}
+      <div className={GRID}>
+        <Panel title="Visitors per day" description={`Last ${days} days`} className={cell('lg:col-span-8')}>
+          {r ? <DayBars noun="Visitors" height="flex-1" points={r.by_day.map((d) => ({ date: d.date, value: d.visitors, detail: `${d.page_views.toLocaleString('en-IN')} page views` }))} />
+            : <Loading />}
         </Panel>
-        <Panel title="Devices" description="Share of visits">
+        <Panel title="Devices" description="Share of visits" className={cell('lg:col-span-4')} bodyClassName="overflow-y-auto">
           {r ? (
             <div className="px-4 py-3 space-y-4">
               <ul className="space-y-2.5">
@@ -108,28 +118,24 @@ export default function AnalyticsTab() {
                 </div>
               )}
             </div>
-          ) : <div className="h-40 flex items-center justify-center"><Spinner /></div>}
+          ) : <Loading />}
         </Panel>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="Top pages" description="By views">
+        <Panel title="Top pages" description="By views" className={cell('lg:col-span-4')} bodyClassName="overflow-y-auto">
           {r ? <RankBars empty="No page views yet." rows={r.pages.slice(0, 8).map((pg) => ({
             key: pg.page, title: pg.page, label: pageName(pg.page), value: pg.views,
             hint: pg.avg_time_sec != null ? `· ${fmtDuration(pg.avg_time_sec)}` : undefined,
-          }))} /> : <div className="h-40 flex items-center justify-center"><Spinner /></div>}
+          }))} /> : <Loading />}
         </Panel>
-        <Panel title="What people did" description="Tracked actions">
+        <Panel title="What people did" description="Tracked actions" className={cell('lg:col-span-4')} bodyClassName="overflow-y-auto">
           {r ? <RankBars empty="Nothing tracked yet." rows={r.actions.slice(0, 8).map((a) => ({ key: a.event_type, label: actionLabel(a.event_type), value: a.count, title: a.event_type }))} />
-            : <div className="h-40 flex items-center justify-center"><Spinner /></div>}
+            : <Loading />}
         </Panel>
-        <Panel title="When people visit" description="Visitors by hour">
+        <Panel title="When people visit" description="Visitors by hour" className={cell('lg:col-span-4')} bodyClassName="overflow-y-auto">
           {r ? <HourStrip noun="Visitors" hours={r.hourly.map((h) => ({ hour: h.hour, value: h.visitors }))} />
-            : <div className="h-40 flex items-center justify-center"><Spinner /></div>}
+            : <Loading />}
         </Panel>
       </div>
-
-      <Visits days={days} />
+      </>}
     </AdminPage>
   );
 }
@@ -145,7 +151,7 @@ function Visits({ days }: { days: number }) {
 
   const list = useQuery({
     queryKey: ['admin', 'analytics', 'sessions', { days, device, sort, page }],
-    queryFn: () => api.get<Page<Visit>>(`/api/admin/analytics/sessions?days=${days}&sort=${sort.key}&order=${sort.order}&page=${page}&page_size=25${device === 'all' ? '' : `&device=${device}`}`, { cache: 'no-store' }),
+    queryFn: () => api.get<Page<Visit>>(`/api/admin/analytics/sessions?days=${days}&sort=${sort.key}&order=${sort.order}&page=${page}&page_size=50${device === 'all' ? '' : `&device=${device}`}`, { cache: 'no-store' }),
     placeholderData: (prev) => prev,
     staleTime: 30_000,
   });
@@ -168,13 +174,14 @@ function Visits({ days }: { days: number }) {
 
   const data = list.data;
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[13px] font-semibold text-foreground">Visits</h2>
+    <>
+      <Toolbar>
+        <span className="text-xs text-muted-foreground">Every visit in the last {days} days. Open one to see its steps.</span>
+        <div className="sm:ml-auto" />
         <FilterSelect label="Device" value={device} onChange={setDevice} options={[
           { id: 'all', label: 'Any device' }, { id: 'desktop', label: 'Desktop' }, { id: 'mobile', label: 'Mobile' }, { id: 'tablet', label: 'Tablet' },
         ]} />
-      </div>
+      </Toolbar>
       <DataTable<Visit>
         columns={columns}
         rows={data?.items ?? []}
@@ -189,7 +196,7 @@ function Visits({ days }: { days: number }) {
         footer={data && <Pagination page={data.page} pages={data.pages} total={data.total} pageSize={data.page_size} onPage={setPage} />}
       />
       <VisitDrawer id={open} onClose={() => setOpen(null)} />
-    </section>
+    </>
   );
 }
 

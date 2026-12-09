@@ -10,6 +10,7 @@ import type { AdminTab } from './tabs';
 import { errorMessage } from './adminApi';
 import { Avatar, Badge, Button, cx } from './ui/primitives';
 import { AdminPage, Panel, StatStrip } from './ui/layout';
+import { DayBars } from './ui/charts';
 
 // ─── API ──────────────────────────────────────────────────────────────────────
 
@@ -75,39 +76,9 @@ function LinkButton({ onClick, children }: { onClick: () => void; children: Reac
   );
 }
 
-// ─── Registrations chart ──────────────────────────────────────────────────────
-
-function RegistrationsChart({ days }: { days: { date: string; count: number }[] }) {
-  const max = Math.max(1, ...days.map((d) => d.count));
-  const total = days.reduce((n, d) => n + d.count, 0);
-  return (
-    <div className="px-4 pt-4 pb-3">
-      <div className="relative h-36 flex items-end gap-[2px]" role="img"
-        aria-label={`Registrations per day over the last 14 days, ${total} in total`}>
-        {/* Recessive guide at the top value */}
-        <div className="absolute inset-x-0 top-0 border-t border-dashed border-border" aria-hidden />
-        <span className="absolute -top-2 right-0 bg-card pl-1 text-[10px] text-muted-foreground tabular-nums">{max}</span>
-        {days.map((d) => (
-          <div key={d.date} className="group relative flex-1 h-full flex items-end">
-            <div className={cx('w-full rounded-t-[4px] transition-colors',
-              d.count ? 'bg-foreground/80 group-hover:bg-foreground' : 'bg-muted')}
-              style={{ height: d.count ? `${Math.max(4, (d.count / max) * 100)}%` : 2 }} />
-            <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block z-10
-              whitespace-nowrap rounded-md border border-border bg-card px-2 py-1 text-[11px] shadow-sm">
-              <span className="text-muted-foreground">{fmtDay(d.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-              <span className="ml-2 font-semibold text-foreground tabular-nums">{d.count}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-1.5 border-t border-border pt-1.5 flex justify-between text-[10px] text-muted-foreground tabular-nums">
-        <span>{days[0] && fmtDay(days[0].date)}</span>
-        <span>{days[6] && fmtDay(days[6].date)}</span>
-        <span>Today</span>
-      </div>
-    </div>
-  );
-}
+/** On large screens the panels share the screen in two rows and scroll inside. */
+const WIDE = 'lg:col-span-6 lg:min-h-0';
+const NARROW = 'lg:col-span-3 lg:min-h-0';
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -123,7 +94,7 @@ export default function DashboardTab({ setActiveTab, setSelectedEventId }: Dashb
   const first = user?.name?.split(' ')[0];
 
   return (
-    <AdminPage fill={false}
+    <AdminPage
       title={first ? `Welcome back, ${first}` : 'Overview'}
       description="What is happening across the AI Club site."
       actions={<>
@@ -146,13 +117,14 @@ export default function DashboardTab({ setActiveTab, setSelectedEventId }: Dashb
         { label: 'Site visitors, 7 days', value: o?.traffic.visitors_7d ?? 0, hint: o && `${o.traffic.page_views_7d} page views` },
       ]} />
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <Panel title="Registrations" description="last 14 days" className="xl:col-span-2"
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:grid-rows-2 lg:flex-1 lg:min-h-0">
+        <Panel title="Registrations" description="last 14 days" className={WIDE}
           action={<LinkButton onClick={() => setActiveTab('registrations')}>All registrations</LinkButton>}>
-          {isLoading ? <div className="h-[188px] m-4 rounded bg-muted animate-pulse" /> : <RegistrationsChart days={o?.events.registrations_by_day ?? []} />}
+          {isLoading ? <div className="h-[calc(100%-2rem)] min-h-32 m-4 rounded bg-muted animate-pulse" />
+            : <DayBars noun="Registrations" height="flex-1" points={(o?.events.registrations_by_day ?? []).map((d) => ({ date: d.date, value: d.count }))} />}
         </Panel>
 
-        <Panel title="Latest registrations" action={<LinkButton onClick={() => setActiveTab('registrations')}>View</LinkButton>}>
+        <Panel title="Latest registrations" className={NARROW} bodyClassName="overflow-y-auto" action={<LinkButton onClick={() => setActiveTab('registrations')}>View</LinkButton>}>
           {isLoading ? <ListSkeleton rows={5} /> : !o?.events.recent_registrations.length ? (
             <Empty>No registrations yet.</Empty>
           ) : (
@@ -174,35 +146,35 @@ export default function DashboardTab({ setActiveTab, setSelectedEventId }: Dashb
           )}
         </Panel>
 
-        <Panel title="Next events" className="xl:col-span-2"
+        <Panel title="Next events" className={NARROW} bodyClassName="overflow-y-auto"
           action={<LinkButton onClick={() => setActiveTab('manageEvents')}>Manage events</LinkButton>}>
           {isLoading ? <ListSkeleton rows={3} /> : !o?.events.next_events.length ? (
             <Empty>No events coming up. <button className="underline underline-offset-2 hover:text-foreground" onClick={() => setActiveTab('createEvent')}>Create one</button></Empty>
           ) : (
-            <table className="w-full text-[13px]">
-              <thead>
-                <tr className="text-xs text-muted-foreground border-b border-border">
-                  <th className="text-left font-medium px-4 h-9">Event</th>
-                  <th className="text-left font-medium px-4 h-9 hidden sm:table-cell">Status</th>
-                  <th className="text-left font-medium px-4 h-9 hidden md:table-cell">Date</th>
-                  <th className="text-right font-medium px-4 h-9">Registrations</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {o.events.next_events.map((e) => (
-                  <tr key={e.id} onClick={() => openRegistrations(e.id)} className="cursor-pointer hover:bg-muted/60 transition-colors">
-                    <td className="px-4 py-2.5 font-medium text-foreground"><div className="truncate max-w-[18rem]">{e.title}</div></td>
-                    <td className="px-4 py-2.5 hidden sm:table-cell"><Badge tone={EVENT_STATUS[e.status]?.tone ?? 'neutral'}>{EVENT_STATUS[e.status]?.label ?? e.status}</Badge></td>
-                    <td className="px-4 py-2.5 text-muted-foreground tabular-nums hidden md:table-cell">{e.date ? fmtDay(e.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-foreground">{e.registrations}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="divide-y divide-border">
+              {o.events.next_events.map((e) => (
+                <li key={e.id}>
+                  <button onClick={() => openRegistrations(e.id)}
+                    className="w-full flex items-start gap-3 px-4 py-2.5 text-left hover:bg-muted/60 transition-colors">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-medium text-foreground truncate">{e.title}</div>
+                      <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                        <Badge tone={EVENT_STATUS[e.status]?.tone ?? 'neutral'}>{EVENT_STATUS[e.status]?.label ?? e.status}</Badge>
+                        <span className="tabular-nums truncate">{e.date ? fmtDay(e.date, { day: 'numeric', month: 'short' }) : 'No date'}</span>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-[13px] font-semibold text-foreground tabular-nums">{e.registrations}</div>
+                      <div className="text-[11px] text-muted-foreground">registered</div>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </Panel>
 
-        <Panel title="Club" action={<LinkButton onClick={() => setActiveTab('manageMembers')}>Members</LinkButton>}>
+        <Panel title="Club" className={NARROW} bodyClassName="overflow-y-auto" action={<LinkButton onClick={() => setActiveTab('manageMembers')}>Members</LinkButton>}>
           {isLoading ? <ListSkeleton rows={3} /> : o && (
             <div className="p-4 space-y-3">
               <MemberBar members={o.people.members} />
@@ -218,7 +190,7 @@ export default function DashboardTab({ setActiveTab, setSelectedEventId }: Dashb
           )}
         </Panel>
 
-        <Panel title="Content" description="what each page holds" className="xl:col-span-2">
+        <Panel title="Content" description="what each page holds" className={WIDE} bodyClassName="overflow-y-auto">
           {isLoading ? <ListSkeleton rows={3} /> : (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-border">
               {o && [{ key: 'events', label: 'Events', count: o.events.total, note: `${o.events.by_status.completed} completed` }, ...o.content].map((c) => (
@@ -235,7 +207,7 @@ export default function DashboardTab({ setActiveTab, setSelectedEventId }: Dashb
           )}
         </Panel>
 
-        <Panel title="Learning">
+        <Panel title="Learning" className={NARROW} bodyClassName="overflow-y-auto">
           {isLoading ? <ListSkeleton rows={3} /> : o && (
             <dl className="divide-y divide-border text-[13px]">
               <Row label="Roadmap learners" value={o.learning.roadmap_users} hint={`${o.learning.roadmap_active_7d} active this week`}

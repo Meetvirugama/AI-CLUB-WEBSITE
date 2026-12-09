@@ -11,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 import admin_api.analytics as mod
 from analytics.models import AnalyticsEvent, AnalyticsSession
-from chatbot.analytics.models import ChatDailyMetric
+from chatbot.analytics.models import ChatDailyMetric, ChatUsageEvent, ProviderKeyStats
 from db import get_db
 from events.admin import require_admin
 from main import app
@@ -21,7 +21,7 @@ from main import app
 async def client():
     engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
-        for t in (AnalyticsSession, AnalyticsEvent, ChatDailyMetric):
+        for t in (AnalyticsSession, AnalyticsEvent, ChatDailyMetric, ChatUsageEvent, ProviderKeyStats):
             await conn.run_sync(lambda c, t=t: t.__table__.create(c))
     Session = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     now = datetime.now(timezone.utc)
@@ -40,6 +40,14 @@ async def client():
             ChatDailyMetric(date=today - timedelta(days=3), total_requests=4, successful=4, latency_sum_ms=1200),
             ChatDailyMetric(date=today - timedelta(days=10), total_requests=20, successful=10, failed=10),  # previous 7-day period
             ChatDailyMetric(date=today - timedelta(days=40), total_requests=99, successful=99),  # outside both
+            ChatUsageEvent(id=1, created_at=now - timedelta(minutes=5), date=today, request_type="knowledge", provider="groq", provider_key_idx=1,
+                           model="llama", input_tokens=100, output_tokens=20, latency_ms=900, status="success", fallback_used=False),
+            ChatUsageEvent(id=2, created_at=now - timedelta(minutes=2), date=today, request_type="knowledge", provider="groq", provider_key_idx=2,
+                           model="llama", input_tokens=0, output_tokens=0, latency_ms=300, status="rate_limited", fallback_used=True),
+            ChatUsageEvent(id=3, created_at=now - timedelta(minutes=1), date=today, request_type="greeting", provider=None, provider_key_idx=None,
+                           model=None, input_tokens=0, output_tokens=0, latency_ms=0, status="success", fallback_used=False),
+            ChatUsageEvent(id=4, created_at=now - timedelta(days=20), date=today - timedelta(days=20), request_type="knowledge", provider="gemini",
+                           provider_key_idx=1, model="flash", input_tokens=1, output_tokens=1, latency_ms=1, status="success", fallback_used=False),
         ])
         await s.commit()
 
@@ -81,6 +89,18 @@ async def test_chatbot_report(client):
     assert r["previous"]["requests"] == 20 and r["previous"]["success_rate"] == 50.0
     assert len(r["by_day"]) == 7 and r["by_day"][-1]["requests"] == 10 and r["by_day"][-1]["tokens"] == 150
     assert sum(d["requests"] for d in r["by_day"]) == 14
+    assert r["status"]["today_requests"] == 10 and isinstance(r["status"]["ready"], bool)
+    assert [(m["model"], m["requests"], m["failures"]) for m in r["models"]] == [("llama", 2, 1)]  # flash is outside 7 days
+    assert isinstance(r["keys"], list)
+
+
+@pytest.mark.asyncio
+async def test_chatbot_requests_page(client):
+    page = (await client.get("/api/admin/analytics/chatbot/requests?days=7")).json()
+    assert page["total"] == 3 and [x["id"] for x in page["items"]] == [3, 2, 1]
+    assert page["items"][1]["key_label"] == "Groq Key 02" and page["items"][0]["key_label"] is None
+    assert [x["id"] for x in (await client.get("/api/admin/analytics/chatbot/requests?days=7&status=failed")).json()["items"]] == [2]
+    assert [x["id"] for x in (await client.get("/api/admin/analytics/chatbot/requests?days=30&kind=knowledge")).json()["items"]] == [2, 1, 4]
 
 
 @pytest.mark.asyncio

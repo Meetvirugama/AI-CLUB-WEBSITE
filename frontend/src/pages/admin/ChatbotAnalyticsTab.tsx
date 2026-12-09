@@ -1,18 +1,19 @@
 /**
  * Chatbot analytics: how much the club chatbot is used, how well it answers, and the health of its API keys.
- * Period report from /api/admin/analytics/chatbot; models, keys and recent requests from /api/admin/chatbot/*.
+ * Report from /api/admin/analytics/chatbot, single requests from /api/admin/analytics/chatbot/requests.
  * Nothing here shows what people typed: only counts, timings and token use.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { api } from '../../lib/apiClient';
-import { AdminPage, DataTable, Panel, Segmented, Spinner, StatStrip, Column } from './ui/layout';
+import { AdminPage, DataTable, FilterSelect, PageTabs, Pagination, Panel, Segmented, Spinner, StatStrip, Toolbar, Column } from './ui/layout';
 import { Badge, Button, Dot, cx } from './ui/primitives';
 import { DayBars, RankBars, change } from './ui/charts';
-import { errorMessage } from './adminApi';
+import { errorMessage, Page } from './adminApi';
 
 type Range = '7' | '30' | '90';
+type View = 'overview' | 'requests';
 
 interface Period {
   requests: number; successful: number; failed: number; rate_limited: number; fallbacks: number;
@@ -20,11 +21,11 @@ interface Period {
   groq_requests: number; gemini_requests: number;
   topics: { knowledge: number; navigation: number; greetings: number; out_of_scope: number; restricted: number; no_answer: number };
 }
-interface ChatReport { days: number; totals: Period; previous: Period; by_day: { date: string; requests: number; failed: number; tokens: number }[] }
-interface Overview { groq_keys_total: number; gemini_keys_total: number; provider_pool_ready: boolean; today_requests: number }
-interface Providers {
-  providers: { provider: string; requests: number; failures: number; success_rate: number | null; avg_latency_ms: number | null; total_tokens: number }[];
-  models: { provider: string; model: string; requests: number; total_tokens: number; failures: number; avg_latency_ms: number | null }[];
+interface ModelRow { provider: string; model: string; requests: number; total_tokens: number; failures: number; avg_latency_ms: number | null }
+interface ChatReport {
+  days: number; totals: Period; previous: Period; by_day: { date: string; requests: number; failed: number; tokens: number }[];
+  status: { ready: boolean; groq_keys: number; gemini_keys: number; today_requests: number };
+  models: ModelRow[]; keys: KeyRow[];
 }
 interface KeyRow {
   label: string; provider: string; key_idx: number; status: string; requests_today: number; successes_today: number;
@@ -61,34 +62,37 @@ const ago = (iso: string | null) => {
   return s < 60 ? 'Just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : fmtTime(iso);
 };
 
-const get = <T,>(path: string) => () => api.get<T>(path, { cache: 'no-store' });
+/** On large screens the panels share the screen in two rows and scroll inside. */
+const GRID = 'grid grid-cols-1 gap-4 lg:grid-cols-12 lg:grid-rows-2 lg:flex-1 lg:min-h-0';
+const Loading = () => <div className="h-full min-h-32 flex items-center justify-center"><Spinner /></div>;
 
 export default function ChatbotAnalyticsTab() {
   const [range, setRange] = useState<Range>('30');
+  const [view, setView] = useState<View>('overview');
   const days = Number(range);
-  const report = useQuery({ queryKey: ['admin', 'analytics', 'chatbot', days], queryFn: get<ChatReport>(`/api/admin/analytics/chatbot?days=${days}`), staleTime: 60_000 });
-  const overview = useQuery({ queryKey: ['admin', 'chatbot', 'overview'], queryFn: get<Overview>('/api/admin/chatbot/overview'), staleTime: 30_000 });
-  const providers = useQuery({ queryKey: ['admin', 'chatbot', 'providers', days], queryFn: get<Providers>(`/api/admin/chatbot/providers?days=${days}`), staleTime: 60_000 });
-  const keys = useQuery({ queryKey: ['admin', 'chatbot', 'keys'], queryFn: get<{ keys: KeyRow[] }>('/api/admin/chatbot/keys'), staleTime: 30_000 });
-  const activity = useQuery({ queryKey: ['admin', 'chatbot', 'activity'], queryFn: get<{ events: Activity[] }>('/api/admin/chatbot/activity?limit=50'), staleTime: 30_000 });
-  const refreshing = report.isFetching || overview.isFetching || providers.isFetching || keys.isFetching || activity.isFetching;
-  const refresh = () => { report.refetch(); overview.refetch(); providers.refetch(); keys.refetch(); activity.refetch(); };
-
+  const report = useQuery({
+    queryKey: ['admin', 'analytics', 'chatbot', days],
+    queryFn: () => api.get<ChatReport>(`/api/admin/analytics/chatbot?days=${days}`, { cache: 'no-store' }),
+    staleTime: 60_000,
+  });
   const r = report.data;
   const t = r?.totals, p = r?.previous;
-  const o = overview.data;
+  const o = r?.status;
 
   return (
-    <AdminPage fill={false} title="Chatbot analytics" description="Usage and health of the club chatbot. What people type is never stored here."
+    <AdminPage title="Chatbot analytics" description="Usage and health of the club chatbot. What people type is never stored here."
       actions={<>
         <Segmented<Range> value={range} onChange={setRange} options={[{ id: '7', label: '7 days' }, { id: '30', label: '30 days' }, { id: '90', label: '90 days' }]} />
-        <Button icon={<RefreshCw size={13} className={cx(refreshing && 'animate-spin')} />} onClick={refresh}>Refresh</Button>
+        <Button icon={<RefreshCw size={13} className={cx(report.isFetching && 'animate-spin')} />} onClick={() => report.refetch()}>Refresh</Button>
       </>}>
 
+      <PageTabs<View> value={view} onChange={setView} tabs={[{ id: 'overview', label: 'Overview' }, { id: 'requests', label: 'Requests', count: t?.requests }]} />
+
+      {view === 'requests' ? <Requests days={days} /> : <>
       {o && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <Dot color={o.provider_pool_ready ? 'hsl(var(--success))' : 'hsl(var(--danger))'} label={o.provider_pool_ready ? 'Answering normally' : 'No AI provider is ready'} />
-          <span>{o.groq_keys_total} Groq key{o.groq_keys_total === 1 ? '' : 's'} · {o.gemini_keys_total} Gemini key{o.gemini_keys_total === 1 ? '' : 's'}</span>
+          <Dot color={o.ready ? 'hsl(var(--success))' : 'hsl(var(--danger))'} label={o.ready ? 'Answering normally' : 'No AI provider is ready'} />
+          <span>{o.groq_keys} Groq key{o.groq_keys === 1 ? '' : 's'} · {o.gemini_keys} Gemini key{o.gemini_keys === 1 ? '' : 's'}</span>
           <span>{n(o.today_requests)} questions today</span>
         </div>
       )}
@@ -101,28 +105,25 @@ export default function ChatbotAnalyticsTab() {
         { label: 'Tokens used', value: t ? tokens(t.input_tokens + t.output_tokens) : 0, hint: t ? `${tokens(t.input_tokens)} in · ${tokens(t.output_tokens)} out` : '' },
       ]} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="Questions per day" description={`Last ${days} days`} className="lg:col-span-2">
-          {r ? <DayBars noun="Questions" points={r.by_day.map((d) => ({ date: d.date, value: d.requests, detail: d.failed ? `${n(d.failed)} failed` : undefined }))} />
-            : <div className="h-52 flex items-center justify-center"><Spinner /></div>}
+      <div className={GRID}>
+        <Panel title="Questions per day" description={`Last ${days} days`} className="lg:col-span-8 lg:min-h-0">
+          {r ? <DayBars noun="Questions" height="flex-1" points={r.by_day.map((d) => ({ date: d.date, value: d.requests, detail: d.failed ? `${n(d.failed)} failed` : undefined }))} />
+            : <Loading />}
         </Panel>
-        <Panel title="What people asked about">
+        <Panel title="What people asked about" className="lg:col-span-4 lg:min-h-0" bodyClassName="overflow-y-auto">
           {t ? <RankBars empty="No questions yet." rows={TOPICS.map((tp) => ({ key: tp.key, label: tp.label, value: t.topics[tp.key] })).filter((x) => x.value > 0).sort((a, b) => b.value - a.value)} />
-            : <div className="h-40 flex items-center justify-center"><Spinner /></div>}
+            : <Loading />}
         </Panel>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Models" description={t ? `Groq ${n(t.groq_requests)} · Gemini ${n(t.gemini_requests)}${t.fallbacks ? ` · ${n(t.fallbacks)} fell back to another key` : ''}` : undefined}>
-          {providers.data ? (
-            providers.data.models.length === 0 ? <p className="px-4 py-8 text-center text-xs text-muted-foreground">No AI answers in this period.</p> : (
+        <Panel className="lg:col-span-6 lg:min-h-0" bodyClassName="overflow-y-auto" title="Models" description={t ? `Groq ${n(t.groq_requests)} · Gemini ${n(t.gemini_requests)}${t.fallbacks ? ` · ${n(t.fallbacks)} fell back to another key` : ''}` : undefined}>
+          {r ? (
+            r.models.length === 0 ? <p className="px-4 py-8 text-center text-xs text-muted-foreground">No AI answers in this period.</p> : (
               <table className="w-full text-xs">
-                <thead><tr className="text-muted-foreground text-left">
+                <thead className="sticky top-0 bg-card"><tr className="text-muted-foreground text-left">
                   <th className="px-4 py-2 font-medium">Model</th><th className="px-2 py-2 font-medium text-right">Requests</th>
                   <th className="px-2 py-2 font-medium text-right">Failed</th><th className="px-2 py-2 font-medium text-right">Avg time</th><th className="px-4 py-2 font-medium text-right">Tokens</th>
                 </tr></thead>
                 <tbody>
-                  {providers.data.models.map((m) => (
+                  {r.models.map((m) => (
                     <tr key={`${m.provider}-${m.model}`} className="border-t border-border">
                       <td className="px-4 py-2 min-w-0"><div className="text-foreground truncate">{m.model}</div><div className="text-[11px] text-muted-foreground capitalize">{m.provider}</div></td>
                       <td className="px-2 py-2 text-right tabular-nums">{n(m.requests)}</td>
@@ -134,14 +135,14 @@ export default function ChatbotAnalyticsTab() {
                 </tbody>
               </table>
             )
-          ) : <div className="h-32 flex items-center justify-center">{providers.error ? <span className="text-xs text-danger">{errorMessage(providers.error)}</span> : <Spinner />}</div>}
+          ) : <Loading />}
         </Panel>
 
-        <Panel title="API keys" description="Today">
-          {keys.data ? (
-            keys.data.keys.length === 0 ? <p className="px-4 py-8 text-center text-xs text-muted-foreground">No keys configured.</p> : (
+        <Panel title="API keys" description="Today" className="lg:col-span-6 lg:min-h-0" bodyClassName="overflow-y-auto">
+          {r ? (
+            r.keys.length === 0 ? <p className="px-4 py-8 text-center text-xs text-muted-foreground">No keys configured.</p> : (
               <ul className="divide-y divide-border">
-                {keys.data.keys.map((k) => (
+                {r.keys.map((k) => (
                   <li key={`${k.provider}-${k.key_idx}`} className="px-4 py-2.5 flex items-center gap-3 text-xs">
                     <span className="text-foreground font-medium w-28 shrink-0 truncate">{k.label}</span>
                     <Badge tone={KEY_TONE[k.status] ?? 'neutral'}>{k.status.replace(/_/g, ' ')}</Badge>
@@ -153,16 +154,25 @@ export default function ChatbotAnalyticsTab() {
                 ))}
               </ul>
             )
-          ) : <div className="h-32 flex items-center justify-center">{keys.error ? <span className="text-xs text-danger">{errorMessage(keys.error)}</span> : <Spinner />}</div>}
+          ) : <Loading />}
         </Panel>
       </div>
-
-      <RecentRequests q={activity} />
+      </>}
     </AdminPage>
   );
 }
 
-function RecentRequests({ q }: { q: { data?: { events: Activity[] }; isLoading: boolean; isFetching: boolean; error: unknown } }) {
+function Requests({ days }: { days: number }) {
+  const [kind, setKind] = useState('all');
+  const [result, setResult] = useState('all');
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [days, kind, result]);
+  const q = useQuery({
+    queryKey: ['admin', 'analytics', 'chatbot', 'requests', { days, kind, result, page }],
+    queryFn: () => api.get<Page<Activity>>(`/api/admin/analytics/chatbot/requests?days=${days}&page=${page}&page_size=50${kind === 'all' ? '' : `&kind=${kind}`}${result === 'all' ? '' : `&status=${result}`}`, { cache: 'no-store' }),
+    placeholderData: (prev) => prev,
+    staleTime: 30_000,
+  });
   const columns: Column<Activity>[] = [
     { key: 'time', header: 'Time', width: 'w-[17%]', render: (a) => <span className="text-xs text-foreground">{fmtTime(a.created_at)}</span> },
     { key: 'type', header: 'Kind', width: 'w-[16%]', render: (a) => <span className="text-xs text-foreground">{TYPE_LABEL[a.request_type] ?? a.request_type}</span> },
@@ -179,18 +189,30 @@ function RecentRequests({ q }: { q: { data?: { events: Activity[] }; isLoading: 
       render: (a) => <Badge tone={a.status === 'success' ? 'success' : a.status === 'rate_limited' ? 'warning' : 'danger'}>{a.status === 'success' ? 'Answered' : a.status.replace(/_/g, ' ')}</Badge>,
     },
   ];
+  const data = q.data;
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-[13px] font-semibold text-foreground">Latest 50 questions <span className="font-normal text-muted-foreground">· timing and tokens only</span></h2>
+    <>
+      <Toolbar>
+        <span className="text-xs text-muted-foreground">Each question in the last {days} days: timing and tokens only, never the text.</span>
+        <div className="sm:ml-auto" />
+        <FilterSelect label="Kind" value={kind} onChange={setKind} options={[
+          { id: 'all', label: 'Any kind' },
+          ...['knowledge', 'navigation', 'greeting', 'out_of_scope', 'no_answer', 'restricted'].map((k) => ({ id: k, label: TYPE_LABEL[k] })),
+        ]} />
+        <FilterSelect label="Result" value={result} onChange={setResult} options={[
+          { id: 'all', label: 'Any result' }, { id: 'success', label: 'Answered' }, { id: 'failed', label: 'Failed' },
+        ]} />
+      </Toolbar>
       <DataTable<Activity>
         columns={columns}
-        rows={q.data?.events ?? []}
+        rows={data?.items ?? []}
         rowKey={(a) => a.id}
         loading={q.isLoading}
         refreshing={q.isFetching && !q.isLoading}
-        error={q.error ? errorMessage(q.error, "Couldn't load recent questions.") : null}
-        empty="No questions yet."
+        error={q.error ? errorMessage(q.error, "Couldn't load questions.") : null}
+        empty="No questions match."
+        footer={data && <Pagination page={data.page} pages={data.pages} total={data.total} pageSize={data.page_size} onPage={setPage} />}
       />
-    </section>
+    </>
   );
 }

@@ -13,7 +13,10 @@ The admin console's analytics pages: site traffic and the club chatbot.
       one visit, step by step
   GET /api/admin/analytics/chatbot?days=30 (1-90)
       requests, success rate, latency and tokens for the period and the period before,
-      requests per day, what people asked about, Groq/Gemini split
+      requests per day, what people asked about, Groq/Gemini split, each model's use,
+      each API key's health today (labels only, never the key), whether the chatbot can answer
+  GET /api/admin/analytics/chatbot/requests?days=&kind=&status=&page=&page_size=
+      single chatbot requests, newest first, as a page: kind, model, key label, tokens, time, result
 
 Visits store no personal data: a random visitor id per browser, the device type and the browser.
 The chatbot figures are daily roll-ups and never include what people typed.
@@ -30,7 +33,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from analytics import queries as site_queries
 from analytics.models import AnalyticsEvent, AnalyticsSession
-from chatbot.analytics.models import ChatDailyMetric
+from chatbot.analytics import queries as chat_queries
+from chatbot.analytics.models import ChatDailyMetric, ChatUsageEvent
 from db import get_db
 from events.admin import require_admin
 
@@ -193,8 +197,14 @@ async def chatbot_report(days: int = Query(30, ge=1, le=90), db: AsyncSession = 
     rows = (await db.execute(select(ChatDailyMetric).where(ChatDailyMetric.date >= prev_start))).scalars().all()
     current = [r for r in rows if r.date >= start]
     by_date = {r.date: r for r in current}
+    today = by_date.get(span[-1])
+    models = (await chat_queries.get_providers(db, days=days)).models
+    keys = (await chat_queries.get_key_health(db)).keys
     return {
         "days": days,
+        "status": _chat_status(today),
+        "models": [m.model_dump() for m in models],
+        "keys": [k.model_dump() for k in keys],
         "totals": _period(current),
         "previous": _period([r for r in rows if r.date < start]),
         "by_day": [
@@ -207,3 +217,66 @@ async def chatbot_report(days: int = Query(30, ge=1, le=90), db: AsyncSession = 
             for d in span
         ],
     }
+
+
+def _chat_status(today: Optional[ChatDailyMetric]) -> Dict[str, Any]:
+    """Whether the chatbot can answer right now, and how many keys it has."""
+    from chatbot.provider import provider_manager
+
+    return {
+        "ready": bool(provider_manager.is_ready),
+        "groq_keys": len(provider_manager._groq_pool),
+        "gemini_keys": len(provider_manager._gemini_pool),
+        "today_requests": today.total_requests if today else 0,
+    }
+
+
+class ChatRequestRow(BaseModel):
+    id: int
+    created_at: datetime
+    request_type: str
+    provider: Optional[str]
+    model: Optional[str]
+    key_label: Optional[str]
+    input_tokens: int
+    output_tokens: int
+    latency_ms: Optional[int]
+    status: str
+    fallback_used: bool
+
+
+def _key_label(provider: Optional[str], idx: Optional[int]) -> Optional[str]:
+    if not provider or idx is None:
+        return None
+    return f"{'Groq' if provider == 'groq' else 'Gemini'} Key {idx:02d}"
+
+
+@router.get("/chatbot/requests", response_model=Page[ChatRequestRow])
+async def chatbot_requests(
+    days: int = Query(30, ge=1, le=90),
+    kind: Optional[str] = Query(None, max_length=32),
+    status: Optional[Literal["success", "failed"]] = Query(None),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=MAX_PAGE_SIZE),
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = select(ChatUsageEvent).where(ChatUsageEvent.date >= _range(days)[0])
+    if kind:
+        stmt = stmt.where(ChatUsageEvent.request_type == kind)
+    if status == "success":
+        stmt = stmt.where(ChatUsageEvent.status.in_(["success", "fallback"]))
+    elif status == "failed":
+        stmt = stmt.where(ChatUsageEvent.status.not_in(["success", "fallback"]))
+    total = int(await db.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
+    rows = (await db.execute(
+        stmt.order_by(ChatUsageEvent.created_at.desc(), ChatUsageEvent.id.desc()).limit(page_size).offset((page - 1) * page_size)
+    )).scalars().all()
+    items = [
+        ChatRequestRow(
+            id=r.id, created_at=r.created_at, request_type=r.request_type, provider=r.provider, model=r.model,
+            key_label=_key_label(r.provider, r.provider_key_idx), input_tokens=r.input_tokens or 0, output_tokens=r.output_tokens or 0,
+            latency_ms=r.latency_ms, status=r.status, fallback_used=bool(r.fallback_used),
+        )
+        for r in rows
+    ]
+    return Page(items=items, total=total, page=page, page_size=page_size, pages=max(1, math.ceil(total / page_size)))

@@ -24,7 +24,7 @@ export function change(cur: number | null | undefined, prev: number | null | und
   return p === 0 ? `Same as the previous ${days} days` : `${p > 0 ? '+' : ''}${p}% vs the previous ${days} days`;
 }
 
-/** One bar per day. `points` are oldest first. */
+/** One bar per day. `points` are oldest first. Pass height="flex-1" to fill the panel. */
 export function DayBars({ points, noun, height = 'h-40', format = compact }: {
   points: { date: string; value: number; detail?: ReactNode }[];
   noun: string; height?: string; format?: (n: number) => string;
@@ -33,8 +33,8 @@ export function DayBars({ points, noun, height = 'h-40', format = compact }: {
   const total = points.reduce((n, p) => n + p.value, 0);
   const mid = points[Math.floor(points.length / 2)];
   return (
-    <div className="px-4 pt-5 pb-3">
-      <div className={cx('relative flex items-end', points.length > 45 ? 'gap-px' : 'gap-[2px]', height)} role="img"
+    <div className="px-4 pt-5 pb-3 h-full flex flex-col">
+      <div className={cx('relative flex items-end min-h-[96px]', points.length > 45 ? 'gap-px' : 'gap-[2px]', height)} role="img"
         aria-label={`${noun} per day, ${points.length} days, ${total.toLocaleString('en-IN')} in total, highest ${max.toLocaleString('en-IN')}`}>
         <div className="absolute inset-x-0 top-0 border-t border-dashed border-border" aria-hidden />
         <span className="absolute -top-2.5 right-0 bg-card pl-1 text-[10px] text-muted-foreground tabular-nums" aria-hidden>{format(max)}</span>
@@ -53,7 +53,7 @@ export function DayBars({ points, noun, height = 'h-40', format = compact }: {
           </div>
         ))}
       </div>
-      <div className="mt-1.5 border-t border-border pt-1.5 flex justify-between text-[10px] text-muted-foreground tabular-nums">
+      <div className="mt-1.5 shrink-0 border-t border-border pt-1.5 flex justify-between text-[10px] text-muted-foreground tabular-nums">
         <span>{points[0] && fmtDay(points[0].date)}</span>
         <span>{mid && fmtDay(mid.date)}</span>
         <span>Today</span>
