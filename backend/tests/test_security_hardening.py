@@ -221,12 +221,18 @@ class TestEndpointAuthorization:
     """Protected resources must be refused server-side, not just hidden in UI."""
 
     @pytest.mark.parametrize("path", [
-        "/api/admin/dashboard",
-        "/api/admin/events/1/registrations",
+        "/api/admin/overview",
+        "/api/admin/events",
+        "/api/admin/events/1",
+        "/api/admin/events/1/form-fields",
+        "/api/admin/registrations",
         "/api/admin/registrations/1",
-        "/api/admin/events/1/export",
+        "/api/admin/registrations/export?event_id=1",
         "/api/admin/files/anything.pdf",
-        "/api/admin/chatbot/overview",
+        "/api/admin/members",
+        "/api/admin/roadmap-progress",
+        "/api/admin/analytics/site",
+        "/api/admin/analytics/chatbot",
         "/api/admin/chatbot/rag/stats",
     ])
     @pytest.mark.asyncio
@@ -273,7 +279,7 @@ class TestEndpointAuthorization:
         with patch("auth.middleware.get_user_by_id", return_value=None):
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
                 resp = await c.get(
-                    "/api/admin/dashboard",
+                    "/api/admin/overview",
                     headers={"Authorization": f"Bearer {forged}"},
                 )
 

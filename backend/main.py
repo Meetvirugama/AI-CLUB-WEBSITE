@@ -55,7 +55,6 @@ from registrations.routes import router as registrations_router
 
 # ── Admin Dashboard module ─────────────────────────────────────────────────
 from admin.models import AuditLog
-from admin.routes import router as admin_router
 
 # ── Members, Projects, Resources ─────────────────────────────────────────
 from members.models import ClubMember
@@ -105,11 +104,13 @@ from admin_api.showcase import past_events_router as admin_past_events_router, a
 from admin_api.veneza import router as admin_veneza_router
 from admin_api.home_topics import router as admin_home_topics_router
 from admin_api.events import router as admin_events_router
+from admin_api.registrations import router as admin_registrations_router
+from admin_api.forms import router as admin_forms_router
+from admin_api.roadmap import router as admin_roadmap_router
 from admin_api.analytics import router as admin_analytics_router
 
 # ── Chatbot Analytics module ───────────────────────────────────────────────
 from chatbot.analytics.models import ChatUsageEvent, ChatDailyMetric, ProviderKeyStats
-from chatbot.analytics.routes import router as chatbot_analytics_router
 from chatbot.analytics.queries import log_chat_event
 
 # ── Chatbot RAG module ─────────────────────────────────────────────────────
@@ -208,9 +209,11 @@ app.include_router(auth_router)
 app.include_router(events_router)
 app.include_router(forms_router)
 app.include_router(registrations_router)
-app.include_router(admin_events_router)  # before admin_router: see admin_api/events.py
+app.include_router(admin_events_router)
+app.include_router(admin_registrations_router)
+app.include_router(admin_forms_router)
+app.include_router(admin_roadmap_router)
 app.include_router(admin_analytics_router)
-app.include_router(admin_router)
 app.include_router(achievements_router)
 app.include_router(members_router)
 app.include_router(projects_router)
@@ -230,7 +233,6 @@ app.include_router(admin_past_events_router)
 app.include_router(admin_achievements_router)
 app.include_router(admin_veneza_router)
 app.include_router(admin_home_topics_router)
-app.include_router(chatbot_analytics_router)
 app.include_router(chatbot_rag_router)
 app.include_router(chatbot_router)
 app.include_router(analytics_router)

@@ -177,12 +177,12 @@ class TestAnalyticsProtection:
 
     @pytest.mark.asyncio
     async def test_analytics_overview_requires_admin(self, client):
-        resp = await client.get("/api/admin/chatbot/overview")
+        resp = await client.get("/api/admin/analytics/chatbot")
         assert resp.status_code in (401, 403)
 
     @pytest.mark.asyncio
     async def test_analytics_usage_requires_admin(self, client):
-        resp = await client.get("/api/admin/chatbot/usage")
+        resp = await client.get("/api/admin/analytics/chatbot/requests")
         assert resp.status_code in (401, 403)
 
     @pytest.mark.asyncio

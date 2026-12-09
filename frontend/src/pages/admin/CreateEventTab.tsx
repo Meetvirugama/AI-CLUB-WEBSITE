@@ -23,9 +23,9 @@ export default function CreateEventTab({ showToast, onCreated }: Props) {
 
   const submit = f.handleSubmit(async (payload) => {
     const res = await create.mutateAsync(payload);
-    showToast(`${res.event.title || 'Event'} created.`, 'success');
+    showToast(`${res.title || 'Event'} created.`, 'success');
     f.reset();
-    onCreated(res.event.id, nextRef.current);
+    onCreated(res.id, nextRef.current);
   });
 
   return (

@@ -1,39 +1,29 @@
 /**
- * Queries used by Roadmap Progress. The other admin pages use adminApi.ts (paged /api/admin/* lists).
+ * Queries used by Roadmap Progress (/api/admin/roadmap-progress and the member list).
  */
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/apiClient';
 
+/** A club member, as Roadmap Progress needs it to link accounts. */
 export interface MemberRecord {
   id: number;
   name: string;
   role: string;
-  photo?: string;
-  description?: string;
-  github?: string;
-  linkedin?: string;
-  portfolio?: string | null;
-  year?: string | null;
-  joined_year?: string | null;
-  /** JSON arrays of strings. */
-  skills?: string | null;
-  interests?: string | null;
-  achievements?: string | null;
-  exploring?: string | null;
-  order_no?: number;
-  /** Private: the member's DAU student email, to find their sign-in account. Admin API only. */
+  photo?: string | null;
+  /** Private: the member's DAU student email, to find their sign-in account. */
   student_email?: string | null;
 }
 
+/** Every club member (the admin list, which carries the private student email). */
 export const useAdminMembers = () =>
-  useQuery<MemberRecord[]>({
-    queryKey: ['admin', 'members'],
-    // The admin list also carries each member's private student email.
-    queryFn: () => api.get<MemberRecord[]>('/api/members/admin', { cache: 'no-store' }),
+  useQuery({
+    queryKey: ['admin', 'members', 'all'],
+    queryFn: () => api.get<{ items: MemberRecord[] }>('/api/admin/members?page_size=200', { cache: 'no-store' }),
     staleTime: 30_000,
+    select: (d) => d.items,
   });
 
-// ─── Projects ─────────────────────────────────────────────────────────────────
+// ─── Roadmap progress ─────────────────────────────────────────────────────────
 
 export interface RoadmapProgressRow {
   user_id: number;

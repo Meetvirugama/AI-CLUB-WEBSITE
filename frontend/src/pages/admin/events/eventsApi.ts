@@ -140,11 +140,11 @@ export function useEventRefresh() {
 export function useEventWrites() {
   const refresh = useEventRefresh();
   const create = useMutation({
-    mutationFn: (body: Record<string, unknown>) => api.post<{ event: AdminEvent }>('/api/admin/events', body),
+    mutationFn: (body: Record<string, unknown>) => api.post<AdminEvent>('/api/admin/events', body),
     onSuccess: refresh,
   });
   const update = useMutation({
-    mutationFn: ({ id, body }: { id: number; body: Record<string, unknown> }) => api.put<{ event: AdminEvent }>(`/api/admin/events/${id}`, body),
+    mutationFn: ({ id, body }: { id: number; body: Record<string, unknown> }) => api.patch<AdminEvent>(`/api/admin/events/${id}`, body),
     onSuccess: refresh,
   });
   const remove = useMutation({ mutationFn: (id: number) => api.delete(`/api/admin/events/${id}`), onSuccess: refresh });
@@ -155,17 +155,17 @@ export const useFormFields = (eventId: number | null) =>
   useQuery({
     queryKey: ['admin', 'form-fields', eventId],
     enabled: eventId !== null,
-    queryFn: () => api.get<{ fields: FormField[] }>(`/api/admin/events/${eventId}/form-fields`, { cache: 'no-store' }),
-    select: (d) => d.fields ?? [],
+    queryFn: () => api.get<{ event_id: number; fields: FormField[] }>(`/api/admin/events/${eventId}/form-fields`, { cache: 'no-store' }),
+    select: (d) => d.fields,
   });
 
 export function useFieldWrites(eventId: number | null) {
   const refresh = useEventRefresh();
   const create = useMutation({ mutationFn: (body: Record<string, unknown>) => api.post(`/api/admin/events/${eventId}/form-fields`, body), onSuccess: refresh });
   const bulk = useMutation({ mutationFn: (fields: unknown[]) => api.post(`/api/admin/events/${eventId}/form-fields/bulk`, { fields }), onSuccess: refresh });
-  const update = useMutation({ mutationFn: ({ id, body }: { id: number; body: Record<string, unknown> }) => api.put(`/api/admin/form-fields/${id}`, body), onSuccess: refresh });
+  const update = useMutation({ mutationFn: ({ id, body }: { id: number; body: Record<string, unknown> }) => api.patch(`/api/admin/form-fields/${id}`, body), onSuccess: refresh });
   const remove = useMutation({ mutationFn: (id: number) => api.delete(`/api/admin/form-fields/${id}`), onSuccess: refresh });
-  const reorder = useMutation({ mutationFn: (ids: number[]) => api.put(`/api/admin/events/${eventId}/form-fields/reorder`, ids), onSuccess: refresh });
+  const reorder = useMutation({ mutationFn: (ids: number[]) => api.post(`/api/admin/events/${eventId}/form-fields/reorder`, { ids }), onSuccess: refresh });
   return { create, bulk, update, remove, reorder };
 }
 
@@ -188,7 +188,7 @@ export function useRegistrationWrites() {
 
 /** Downloads one event's registrations as CSV. */
 export async function exportRegistrationsCsv(eventId: number, title: string) {
-  const res = await fetch(getApiUrl(`/api/admin/events/${eventId}/export`), { headers: getAuthHeaders(), credentials: 'include' });
+  const res = await fetch(getApiUrl(`/api/admin/registrations/export?event_id=${eventId}`), { headers: getAuthHeaders(), credentials: 'include' });
   if (!res.ok) throw new Error('Export failed.');
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement('a');

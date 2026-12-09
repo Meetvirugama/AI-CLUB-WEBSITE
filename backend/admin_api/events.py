@@ -1,35 +1,34 @@
 """
 admin_api/events.py
 -------------------
-Event and registration lists for the admin console.
+Events in the admin console (Create Event and Manage Events).
 
-  GET /api/admin/events                 list: ?q= &status= &category= &sort=date|title|registrations|created
-  GET /api/admin/events/summary         counts by status, registrations, the next event
-  GET /api/admin/registrations          every event's registrations: ?event_id= &q= &kind=team|individual
-                                        &sort=registered|name|event
-  GET /api/admin/registrations/summary  ?event_id= : totals, teams, and registrations per day for 14 days
+  GET    /api/admin/events          list: ?q= &status= &category= &sort=date|title|registrations|created
+  GET    /api/admin/events/summary  counts by status, registrations, the next event
+  GET    /api/admin/events/{id}     one event
+  POST   /api/admin/events          create
+  PATCH  /api/admin/events/{id}     change the fields sent
+  DELETE /api/admin/events/{id}     delete, with its form and registrations
 
-Creating, editing and deleting events stays in events/routes.py, which validates dates and
-team sizes and works out the status. A registration's detail, edit, delete and CSV export
-stay in admin/routes.py. This router must be included before admin/routes.py, whose
-/api/admin/registrations/{id} would otherwise catch /summary.
+Writes go through events.service, which checks dates and team sizes and works out the status.
 """
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time
 from typing import Dict, List, Literal, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status as http
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from auth.models import User
 from db import get_db
 from events.admin import require_admin
 from events.models import ClubEvent
+from events.schemas import EventCreateRequest, EventUpdateRequest
+from events.service import create_event, delete_event, update_event
 from events.status import IST, compute_status
 from forms.models import FormField, FormTemplate
-from registrations.models import EventRegistration, Team, TeamMember
+from registrations.models import EventRegistration
 
 from .common import ListParams, Page, page_of, paginate
 
@@ -75,30 +74,7 @@ class EventsSummary(BaseModel):
     next_event: Optional[dict]
 
 
-class AdminRegistrationRow(BaseModel):
-    id: int
-    event_id: int
-    event_title: str
-    event_type: Optional[str]
-    user_id: int
-    user_name: str
-    user_email: str
-    team_name: Optional[str]
-    team_size: int                  # people in the team, the leader included; 1 for individuals
-    registered_at: datetime
 
-
-class DayCount(BaseModel):
-    date: str
-    count: int
-
-
-class RegistrationsSummary(BaseModel):
-    total: int
-    last_7d: int
-    teams: int
-    people: int                     # registrants plus their team members
-    by_day: List[DayCount]
 
 
 # ─── Events ───────────────────────────────────────────────────────────────────
@@ -115,6 +91,32 @@ def _live_status(e: ClubEvent) -> str:
         return e.status or "upcoming"
 
 
+async def _rows(db: AsyncSession, events: List[ClubEvent]) -> List[AdminEvent]:
+    """Events as admin rows, with their registration and form-field counts."""
+    ids = [e.id for e in events] or [0]
+    reg_n = dict((await db.execute(
+        select(EventRegistration.event_id, func.count()).where(EventRegistration.event_id.in_(ids)).group_by(EventRegistration.event_id)
+    )).all())
+    field_n = dict((await db.execute(
+        select(FormTemplate.event_id, func.count(FormField.id)).join(FormField, FormField.template_id == FormTemplate.id)
+        .where(FormTemplate.event_id.in_(ids)).group_by(FormTemplate.event_id)
+    )).all())
+    return [
+        AdminEvent(
+            **{k: getattr(e, k) for k in AdminEvent.model_fields if k not in ("status", "registration_count", "field_count")},
+            status=_live_status(e), registration_count=int(reg_n.get(e.id, 0)), field_count=int(field_n.get(e.id, 0)),
+        )
+        for e in events
+    ]
+
+
+async def _one(db: AsyncSession, event_id: int) -> AdminEvent:
+    e = await db.get(ClubEvent, event_id, populate_existing=True)
+    if e is None:
+        raise HTTPException(status_code=404, detail="Event not found.")
+    return (await _rows(db, [e]))[0]
+
+
 @router.get("/api/admin/events", response_model=Page[AdminEvent])
 async def list_events(
     params: ListParams = Depends(),
@@ -123,10 +125,6 @@ async def list_events(
     db: AsyncSession = Depends(get_db),
 ):
     regs = select(EventRegistration.event_id, func.count().label("n")).group_by(EventRegistration.event_id).subquery()
-    fields = (
-        select(FormTemplate.event_id, func.count(FormField.id).label("n"))
-        .join(FormField, FormField.template_id == FormTemplate.id).group_by(FormTemplate.event_id).subquery()
-    )
     day = func.coalesce(ClubEvent.event_start_date, ClubEvent.event_date)
     stmt = select(ClubEvent).outerjoin(regs, regs.c.event_id == ClubEvent.id)
     if status:
@@ -143,17 +141,7 @@ async def list_events(
         stmt = stmt.order_by(day.desc().nulls_last(), ClubEvent.id.desc())  # newest event first
     rows, total = await paginate(db, stmt, params)
 
-    ids = [e.id for e in rows]
-    reg_n = dict((await db.execute(select(regs.c.event_id, regs.c.n).where(regs.c.event_id.in_(ids or [0])))).all())
-    field_n = dict((await db.execute(select(fields.c.event_id, fields.c.n).where(fields.c.event_id.in_(ids or [0])))).all())
-    items = [
-        AdminEvent(
-            **{k: getattr(e, k) for k in AdminEvent.model_fields if k not in ("status", "registration_count", "field_count")},
-            status=_live_status(e), registration_count=int(reg_n.get(e.id, 0)), field_count=int(field_n.get(e.id, 0)),
-        )
-        for e in rows
-    ]
-    return page_of(items, total, params)
+    return page_of(await _rows(db, rows), total, params)
 
 
 @router.get("/api/admin/events/summary", response_model=EventsSummary)
@@ -175,74 +163,28 @@ async def events_summary(db: AsyncSession = Depends(get_db)):
     )
 
 
-# ─── Registrations ────────────────────────────────────────────────────────────
+@router.get("/api/admin/events/{event_id}", response_model=AdminEvent)
+async def get_event(event_id: int, db: AsyncSession = Depends(get_db)):
+    return await _one(db, event_id)
 
 
-@router.get("/api/admin/registrations", response_model=Page[AdminRegistrationRow])
-async def list_registrations(
-    params: ListParams = Depends(),
-    event_id: Optional[int] = None,
-    kind: Optional[Literal["team", "individual"]] = None,
-    db: AsyncSession = Depends(get_db),
-):
-    members = (
-        select(Team.registration_id, func.count(TeamMember.id).label("n"))
-        .join(TeamMember, TeamMember.team_id == Team.id).group_by(Team.registration_id).subquery()
-    )
-    stmt = (
-        select(EventRegistration, ClubEvent.title, ClubEvent.event_type, User.name, User.email, func.coalesce(members.c.n, 0))
-        .join(ClubEvent, ClubEvent.id == EventRegistration.event_id, isouter=True)
-        .join(User, User.id == EventRegistration.user_id, isouter=True)
-        .outerjoin(members, members.c.registration_id == EventRegistration.id)
-    )
-    if event_id is not None:
-        stmt = stmt.where(EventRegistration.event_id == event_id)
-    if kind == "team":
-        stmt = stmt.where(EventRegistration.team_name.is_not(None), EventRegistration.team_name != "")
-    elif kind == "individual":
-        stmt = stmt.where(or_(EventRegistration.team_name.is_(None), EventRegistration.team_name == ""))
-    if like := params.like():
-        stmt = stmt.where(or_(*(c.ilike(like, escape="\\") for c in (User.name, User.email, EventRegistration.team_name, ClubEvent.title))))
-    sorts = {"registered": EventRegistration.registered_at, "name": func.lower(User.name), "event": func.lower(ClubEvent.title)}
-    col = sorts.get(params.sort or "registered", EventRegistration.registered_at)
-    desc = params.order == "desc" if params.sort else True
-    stmt = stmt.order_by(col.desc() if desc else col.asc(), EventRegistration.id.desc())
-
-    total = int(await db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0)
-    rows = (await db.execute(stmt.limit(params.page_size).offset((params.page - 1) * params.page_size))).all()
-    items = [
-        AdminRegistrationRow(
-            id=r.id, event_id=r.event_id, event_title=title or f"Event #{r.event_id}", event_type=etype,
-            user_id=r.user_id, user_name=name or "Unknown", user_email=email or "", team_name=r.team_name or None,
-            team_size=1 + int(n) if r.team_name else 1, registered_at=r.registered_at,
-        )
-        for r, title, etype, name, email, n in rows
-    ]
-    return page_of(items, total, params)
+@router.post("/api/admin/events", response_model=AdminEvent, status_code=http.HTTP_201_CREATED)
+async def create(body: EventCreateRequest, db: AsyncSession = Depends(get_db)):
+    ev = await create_event(db, body)
+    return await _one(db, ev.id)
 
 
-@router.get("/api/admin/registrations/summary", response_model=RegistrationsSummary)
-async def registrations_summary(event_id: Optional[int] = None, db: AsyncSession = Depends(get_db)):
-    where = [EventRegistration.event_id == event_id] if event_id is not None else []
-    rows = (await db.execute(select(EventRegistration.registered_at, EventRegistration.team_name, EventRegistration.id).where(*where))).all()
-    member_count = int(await db.scalar(
-        select(func.count(TeamMember.id)).join(Team, Team.id == TeamMember.team_id)
-        .join(EventRegistration, EventRegistration.id == Team.registration_id).where(*where)
-    ) or 0)
+@router.patch("/api/admin/events/{event_id}", response_model=AdminEvent)
+async def update(event_id: int, body: EventUpdateRequest, db: AsyncSession = Depends(get_db)):
+    try:
+        await update_event(db, event_id, body)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Event not found.")
+    return await _one(db, event_id)
 
-    now = datetime.now(timezone.utc)
-    today = now.astimezone(IST).date()
-    start = today - timedelta(days=13)
-    per_day: Dict[date, int] = {}
-    last_7d = 0
-    for at, *_ in rows:
-        at = at if at.tzinfo else at.replace(tzinfo=timezone.utc)
-        last_7d += at >= now - timedelta(days=7)
-        d = at.astimezone(IST).date()
-        if d >= start:
-            per_day[d] = per_day.get(d, 0) + 1
-    teams = sum(bool(t) for _, t, _ in rows)
-    return RegistrationsSummary(
-        total=len(rows), last_7d=last_7d, teams=teams, people=len(rows) + member_count,
-        by_day=[DayCount(date=str(start + timedelta(days=i)), count=per_day.get(start + timedelta(days=i), 0)) for i in range(14)],
-    )
+
+@router.delete("/api/admin/events/{event_id}")
+async def delete(event_id: int, db: AsyncSession = Depends(get_db)):
+    if not await delete_event(db, event_id):
+        raise HTTPException(status_code=404, detail="Event not found.")
+    return {"deleted": event_id}

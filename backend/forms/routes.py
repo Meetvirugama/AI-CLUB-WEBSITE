@@ -3,14 +3,7 @@ forms/routes.py
 ---------------
 FastAPI router for the Dynamic Event Form Builder.
 
-Admin endpoints (JWT + super-admin required)
-────────────────────────────────────────────
-  POST   /api/admin/events/{event_id}/form-fields         Add a single field
-  POST   /api/admin/events/{event_id}/form-fields/bulk    Add multiple fields at once
-  GET    /api/admin/events/{event_id}/form-fields         Get full form template + fields
-  PUT    /api/admin/form-fields/{field_id}                Update a single field
-  DELETE /api/admin/form-fields/{field_id}                Delete a single field
-  PUT    /api/admin/events/{event_id}/form-fields/reorder Reorder all fields
+The admin form builder is in admin_api/forms.py.
 
 Public endpoints
 ────────────────
@@ -41,41 +34,25 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import List, Optional
+from typing import List
 
 from fastapi import (
-    APIRouter, Body, Depends, File, Form, HTTPException,
-    Query, Request, UploadFile, status,
+    APIRouter, Depends, HTTPException,
+    Request, UploadFile, status,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import async_session
-from events.admin import require_admin
 from auth.middleware import get_current_user
 from forms.file_handler import save_upload, validate_upload
-from forms.models import FormField, FormTemplate
 from forms.schemas import (
-    BulkFormFieldCreateRequest,
-    BulkFormFieldCreateResponse,
-    FormFieldCreateRequest,
-    FormFieldCreateResponse,
-    FormFieldDeleteResponse,
     FormFieldResponse,
-    FormFieldUpdateRequest,
-    FormFieldUpdateResponse,
     FormTemplateResponse,
     build_submission_validator,
     _field_key,
 )
 from forms.service import (
-    add_field,
-    add_fields_bulk,
-    delete_field,
-    get_field_by_id,
     get_form_for_event,
-    get_or_create_template,
-    reorder_fields,
-    update_field,
 )
 
 logger = logging.getLogger(__name__)
@@ -104,203 +81,6 @@ async def _resolve_form_or_404(session: AsyncSession, event_id: int):
             detail=f"No form template found for event id={event_id}.",
         )
     return result
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# ADMIN: POST /api/admin/events/{event_id}/form-fields
-# ─────────────────────────────────────────────────────────────────────────────
-
-@router.post(
-    "/api/admin/events/{event_id}/form-fields",
-    response_model=FormFieldCreateResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Add a field to an event's form",
-    description=(
-        "**Admin only.** Adds one field to the event's form template. "
-        "The template is created automatically on first field addition."
-    ),
-)
-async def add_form_field(
-    event_id: int,
-    data: FormFieldCreateRequest,
-    admin=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    try:
-        field = await add_field(db, event_id, data)
-        return FormFieldCreateResponse(
-            message="Form field added successfully.",
-            field=FormFieldResponse.from_orm_field(field),
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
-    except Exception as exc:
-        logger.exception("Failed to add form field: %s", exc)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to add form field.",
-        )
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# ADMIN: POST /api/admin/events/{event_id}/form-fields/bulk
-# ─────────────────────────────────────────────────────────────────────────────
-
-@router.post(
-    "/api/admin/events/{event_id}/form-fields/bulk",
-    response_model=BulkFormFieldCreateResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Add multiple fields to an event's form at once",
-    description=(
-        "**Admin only.** Creates multiple fields in a single atomic transaction. "
-        "If any field fails validation the entire batch is rejected."
-    ),
-)
-async def add_form_fields_bulk(
-    event_id: int,
-    data: BulkFormFieldCreateRequest,
-    admin=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    try:
-        fields = await add_fields_bulk(db, event_id, data.fields)
-        return BulkFormFieldCreateResponse(
-            message=f"{len(fields)} field(s) added successfully.",
-            fields=_field_responses(fields),
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
-    except Exception as exc:
-        logger.exception("Failed to bulk-add form fields: %s", exc)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to add form fields.",
-        )
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# ADMIN: GET /api/admin/events/{event_id}/form-fields
-# ─────────────────────────────────────────────────────────────────────────────
-
-@router.get(
-    "/api/admin/events/{event_id}/form-fields",
-    response_model=FormTemplateResponse,
-    status_code=status.HTTP_200_OK,
-    summary="Get the form template for an event",
-    description="**Admin only.** Returns the full form template and all fields, ordered by display order.",
-)
-async def get_form_fields_admin(
-    event_id: int,
-    admin=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    template, fields = await _resolve_form_or_404(db, event_id)
-    return FormTemplateResponse(
-        template_id=template.id,
-        event_id=template.event_id,
-        fields=_field_responses(fields),
-    )
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# ADMIN: PUT /api/admin/form-fields/{field_id}
-# ─────────────────────────────────────────────────────────────────────────────
-
-@router.put(
-    "/api/admin/form-fields/{field_id}",
-    response_model=FormFieldUpdateResponse,
-    status_code=status.HTTP_200_OK,
-    summary="Update a form field",
-    description="**Admin only.** Partially updates a field. Only provided fields are changed.",
-)
-async def update_form_field(
-    field_id: int,
-    data: FormFieldUpdateRequest,
-    admin=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    try:
-        field = await update_field(db, field_id, data)
-        return FormFieldUpdateResponse(field=FormFieldResponse.from_orm_field(field))
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND
-            if "not found" in str(exc).lower()
-            else status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        )
-    except Exception as exc:
-        logger.exception("Failed to update form field id=%d: %s", field_id, exc)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to update form field.",
-        )
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# ADMIN: DELETE /api/admin/form-fields/{field_id}
-# ─────────────────────────────────────────────────────────────────────────────
-
-@router.delete(
-    "/api/admin/form-fields/{field_id}",
-    response_model=FormFieldDeleteResponse,
-    status_code=status.HTTP_200_OK,
-    summary="Delete a form field",
-    description="**Admin only.** Permanently removes a field from the form.",
-)
-async def delete_form_field(
-    field_id: int,
-    admin=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    deleted = await delete_field(db, field_id)
-    if not deleted:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"FormField with id={field_id} not found.",
-        )
-    return FormFieldDeleteResponse(message=f"Field id={field_id} deleted successfully.")
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# ADMIN: PUT /api/admin/events/{event_id}/form-fields/reorder
-# ─────────────────────────────────────────────────────────────────────────────
-
-@router.put(
-    "/api/admin/events/{event_id}/form-fields/reorder",
-    response_model=BulkFormFieldCreateResponse,
-    status_code=status.HTTP_200_OK,
-    summary="Reorder form fields",
-    description=(
-        "**Admin only.** Reorders fields by supplying an ordered list of field ids. "
-        "Order numbers are assigned as 0, 10, 20, … for the supplied sequence."
-    ),
-)
-async def reorder_form_fields(
-    event_id: int,
-    ordered_ids: List[int] = Body(
-        ...,
-        description="Ordered list of field ids in desired display order.",
-        examples=[[3, 1, 4, 2]],
-    ),
-    admin=Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    template, _ = await _resolve_form_or_404(db, event_id)
-    try:
-        fields = await reorder_fields(db, template.id, ordered_ids)
-        return BulkFormFieldCreateResponse(
-            message="Fields reordered successfully.",
-            fields=_field_responses(fields),
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
-    except Exception as exc:
-        logger.exception("Failed to reorder fields: %s", exc)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to reorder fields.",
-        )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
