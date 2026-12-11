@@ -6,7 +6,7 @@
 // - Commits: non-merge commits in those two histories, rebased duplicates not counted.
 // - Lines: lines added, not counting lockfiles, the generated shadcn UI kit or images.
 //
-// Order matters: the first entry is the featured lead, the second is the co-lead,
+// Order matters: the first entry is the founder, the second is the co-founder,
 // and everyone else appears as a contributor.
 
 export type MakerTier = 'lead' | 'colead' | 'contributor';
@@ -33,7 +33,7 @@ export const MAKERS: Maker[] = [
   {
     name: 'Meet Virugama',
     short: 'Meet',
-    role: 'Lead Developer & Architect',
+    role: 'Founder · Lead Developer & Architect',
     tier: 'lead',
     color: 'var(--rd-red)',
     commits: 212,

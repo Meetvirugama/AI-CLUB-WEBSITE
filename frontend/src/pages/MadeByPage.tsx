@@ -160,7 +160,7 @@ function LeadCard({ maker }: { maker: Maker }) {
             className="rd-mono inline-flex items-center gap-2 rounded-full px-3 py-1 text-[10.5px] text-white"
             style={{ background: maker.color }}
           >
-            ★ Lead builder
+            ★ Founder
           </span>
           <h2 className="rd-display mt-4 text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-none text-rd-fg">{maker.name}</h2>
           <p className="mt-3 text-lg text-rd-fg/85">{maker.role}</p>
@@ -443,9 +443,9 @@ export default function MadeByPage() {
           </div>
         </Reveal>
 
-        {/* Lead builders */}
+        {/* Founders */}
         <section className="mt-24">
-          <SectionLabel index="01">Lead builders</SectionLabel>
+          <SectionLabel index="01">Founders</SectionLabel>
           {lead && (
             <Reveal className="mt-8">
               <LeadCard maker={lead} />
