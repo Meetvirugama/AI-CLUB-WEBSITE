@@ -35,6 +35,7 @@ const RoadmapsPage = lazy(() => import("./pages/RoadmapsPage.tsx"));
 const CurriculumPage = lazy(() => import("./pages/CurriculumPage.tsx"));
 const WeeklyVenezaPage = lazy(() => import("./pages/WeeklyVenezaPage.tsx"));
 const EventWinnersPage = lazy(() => import("./pages/EventWinnersPage.tsx"));
+const MadeByPage = lazy(() => import("./pages/MadeByPage.tsx"));
 
 const queryClient = new QueryClient();
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "placeholder_client_id_for_google_oauth_provider.apps.googleusercontent.com";
@@ -114,6 +115,7 @@ const App = () => {
                     <Route path="/resources" element={<Navigate to="/roadmaps" replace />} />
                     <Route path="/aura" element={<AuraPage />} />
                     <Route path="/weekly-veneza" element={<Suspense fallback={<Loader />}><WeeklyVenezaPage /></Suspense>} />
+                    <Route path="/made-by" element={<Suspense fallback={<Loader />}><MadeByPage /></Suspense>} />
                     <Route path="/curriculum" element={<Suspense fallback={<Loader />}><CurriculumPage /></Suspense>} />
 
                     {/* ── LearnPath tracks: /roadmaps/genai, /roadmaps/ml-depth, … ── */}
