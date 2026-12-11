@@ -49,6 +49,7 @@ const explore = [
   { label: 'Projects', href: '/projects' },
   { label: 'Team', href: '/team' },
   { label: 'Achievements', href: '/achievements' },
+  { label: 'Made by', href: '/made-by' },
 ];
 
 const learn = [
@@ -197,15 +198,20 @@ export default function Footer({ short = false }: { short?: boolean }) {
             <ArrowUpRight size={13} className="opacity-0 transition-opacity group-hover:opacity-100" />
           </a>
         ))}
+        <Link
+          to="/made-by"
+          className="group ml-auto inline-flex items-center gap-2 rounded-full border border-rd-line bg-rd-card px-4 py-2.5 text-sm text-rd-muted transition-all hover:-translate-y-0.5 hover:border-rd-fg/30 hover:text-rd-fg"
+        >
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--rd-red)' }} />
+          Made by <span className="font-semibold text-rd-fg">Meet Virugama</span> &amp; team
+          <ArrowUpRight size={13} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+        </Link>
       </div>
 
 
       {/* Bottom bar */}
       <div className="rd-mono relative flex flex-col items-center justify-between gap-3 border-t border-rd-line px-5 py-5 text-[10px] text-rd-faint sm:flex-row sm:px-8">
         <span>© {new Date().getFullYear()} AI Club DAU · Dhirubhai Ambani University, Gandhinagar</span>
-        <Link to="/made-by" className="transition-colors hover:text-rd-fg">
-          Made by <span className="text-rd-fg">Meet Virugama</span> &amp; team →
-        </Link>
       </div>
     </footer>
   );
