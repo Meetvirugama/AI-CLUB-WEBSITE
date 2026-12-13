@@ -42,6 +42,13 @@ export const MEMBER_PLACEMENTS: Record<string, MemberPlacement> = {
     accentSecondary: '#38bdf8',
     accentTertiary: '#a5b4fc',
   },
+  'jash shah': {
+    company: 'FactSet',
+    monogram: 'FS',
+    accent: '#f59e0b',
+    accentSecondary: '#f43f5e',
+    accentTertiary: '#22d3ee',
+  },
 };
 
 const FALLBACK_PALETTES: Array<Pick<MemberPlacement, 'accent' | 'accentSecondary' | 'accentTertiary'>> = [

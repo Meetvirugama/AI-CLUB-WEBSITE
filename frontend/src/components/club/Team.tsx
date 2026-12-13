@@ -34,7 +34,7 @@ import { useState, useEffect, useMemo, type CSSProperties, type ReactNode } from
 import { getApiUrl } from '../../lib/api';
 import { getMemberPlacement, type MemberPlacement } from '../../lib/memberPlacements';
 import TeamWorldBox from './TeamWorldBox';
-import { Search, ArrowRight, X, FolderGit2, Globe, ExternalLink, Briefcase } from 'lucide-react';
+import { Search, ArrowRight, X, FolderGit2, Globe, ExternalLink, Briefcase, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 // Role badge colours — restrained palette with high-contrast dark theme glow
@@ -125,7 +125,7 @@ function MemberAvatar({
       <div
         className={`w-[84px] h-[84px] rounded-full mx-auto mb-3 overflow-hidden shadow-md ${
           isPlaced
-            ? 'ring-2 ring-white/25 dark:ring-black/30'
+            ? 'ring-2 ring-card dark:ring-[#0b0e1f]'
             : 'ring-2 ring-indigo-500/20 dark:ring-indigo-400/30 ring-offset-2 ring-offset-card'
         }`}
       >
@@ -144,7 +144,7 @@ function MemberAvatar({
     <div
       className={`w-[84px] h-[84px] rounded-full mx-auto mb-3 flex items-center justify-center font-bold text-lg font-sans shadow-md ${
         isPlaced
-          ? 'member-badge__initials--placed'
+          ? 'member-badge__initials--placed ring-2 ring-card dark:ring-[#0b0e1f]'
           : 'text-indigo-600 dark:text-indigo-300 bg-gradient-to-br from-indigo-500/15 to-purple-500/20 border-2 border-indigo-400/30'
       }`}
     >
@@ -174,7 +174,7 @@ function PlacementPlate({
       <div className="flex items-center gap-2.5">
         <div
           aria-hidden
-          className="member-badge__company-mark flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] font-sans text-xs font-extrabold tracking-tight text-white"
+          className="member-badge__company-mark flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[11px] font-sans text-xs font-extrabold tracking-tight text-white ring-1 ring-white/25"
         >
           {placement.monogram}
         </div>
@@ -183,13 +183,33 @@ function PlacementPlate({
             <Briefcase className="h-3 w-3 flex-shrink-0" style={{ color: placement.accent }} />
             <span>Placed at</span>
           </div>
-          <p className="mt-0.5 text-[13.5px] font-bold leading-tight tracking-tight text-foreground">
+          <p className="mt-0.5 text-[14px] font-bold leading-tight tracking-tight text-foreground">
             {placement.company}
           </p>
         </div>
+        <span
+          aria-hidden
+          className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-border/60 dark:border-white/10 bg-background/50 dark:bg-white/[0.04]"
+        >
+          <Sparkles className="h-3 w-3" style={{ color: placement.accentTertiary }} />
+        </span>
       </div>
     </div>
   );
+}
+
+function placementLegacyTags(role: MemberRole, winCount: number): string[] {
+  const roleTag =
+    role === 'Ex Convenor' || role === 'Ex Deputy Convenor'
+      ? 'Club Leadership'
+      : role === 'Ex Core Member'
+        ? 'Core Alumni'
+        : 'AI Club Alumni';
+  const tags = [roleTag, 'Industry Placed'];
+  if (winCount > 0) {
+    tags.push(`${winCount} Club Win${winCount === 1 ? '' : 's'}`);
+  }
+  return tags;
 }
 
 // 3D Flip Card sub-component
@@ -251,6 +271,10 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
       : {}),
   } as CSSProperties;
   const extraSkills = Math.max(0, skills.length - 3);
+  const legacyTags = useMemo(
+    () => (placement && skills.length === 0 ? placementLegacyTags(member.role, matchedAchievements.length) : []),
+    [placement, skills.length, member.role, matchedAchievements.length]
+  );
   const openProfile = () => setIsModalOpen(true);
 
   return (
@@ -298,14 +322,20 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
               <p className="mt-2 text-[10.5px] text-muted-foreground font-mono leading-snug">{yearLine}</p>
             )}
 
-            {skills.length > 0 && (
+            {skills.length > 0 ? (
               <div className="mt-3 flex flex-wrap justify-center gap-1">
                 {skills.slice(0, 3).map((s) => (
-                  <span key={s} className="member-badge__chip">{s}</span>
+                  <span key={s} className={`member-badge__chip ${placement ? 'member-badge__chip--placed' : ''}`}>{s}</span>
                 ))}
-                {extraSkills > 0 && <span className="member-badge__chip opacity-70">+{extraSkills}</span>}
+                {extraSkills > 0 && <span className={`member-badge__chip opacity-70 ${placement ? 'member-badge__chip--placed' : ''}`}>+{extraSkills}</span>}
               </div>
-            )}
+            ) : legacyTags.length > 0 ? (
+              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                {legacyTags.map((tag) => (
+                  <span key={tag} className="member-badge__chip member-badge__chip--placed">{tag}</span>
+                ))}
+              </div>
+            ) : null}
 
             {highlightProject && (
               <p className="mt-3 w-full flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
@@ -315,27 +345,64 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
             )}
 
             <div className="mt-auto pt-4 w-full">
-              <div className="flex items-center justify-between border-t border-dashed border-border dark:border-white/10 pt-3">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              <div
+                className={`flex items-center justify-between pt-3 ${
+                  placement
+                    ? 'member-badge__footer-line--placed'
+                    : 'border-t border-dashed border-border dark:border-white/10'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  {placement && (
+                    <span
+                      aria-hidden
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{
+                        background: placement.accent,
+                        boxShadow: `0 0 8px ${placement.accent}`,
+                      }}
+                    />
+                  )}
                   {matchedProjects.length > 0
                     ? `${matchedProjects.length} build${matchedProjects.length === 1 ? '' : 's'}`
                     : placement ? 'Placed' : hasProfile ? 'Profile' : 'Member'}
                   {matchedAchievements.length > 0 && ` · ${matchedAchievements.length} win${matchedAchievements.length === 1 ? '' : 's'}`}
                 </span>
-                <div className="flex items-center gap-2.5 text-muted-foreground">
+                <div className={`flex items-center ${placement ? 'gap-1.5' : 'gap-2.5'} text-muted-foreground`}>
                   {member.github && (
-                    <a href={member.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="hover:text-foreground transition-colors" onClick={(e) => e.stopPropagation()}>
+                    <a
+                      href={member.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="GitHub"
+                      className={placement ? 'member-badge__social-btn' : 'hover:text-foreground transition-colors'}
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <GitHubIcon />
                     </a>
                   )}
                   {member.linkedin && (
-                    <a href={member.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="hover:text-primary transition-colors" onClick={(e) => e.stopPropagation()}>
+                    <a
+                      href={member.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="LinkedIn"
+                      className={placement ? 'member-badge__social-btn' : 'hover:text-primary transition-colors'}
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <LinkedInIcon />
                     </a>
                   )}
                   {member.portfolio && (
-                    <a href={member.portfolio} target="_blank" rel="noopener noreferrer" aria-label="Portfolio" className="hover:text-primary transition-colors" onClick={(e) => e.stopPropagation()}>
-                      <Globe className="w-[18px] h-[18px]" />
+                    <a
+                      href={member.portfolio}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Portfolio"
+                      className={placement ? 'member-badge__social-btn' : 'hover:text-primary transition-colors'}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Globe className="w-[16px] h-[16px]" />
                     </a>
                   )}
                 </div>
