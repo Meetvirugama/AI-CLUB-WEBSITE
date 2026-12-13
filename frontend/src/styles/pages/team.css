@@ -611,7 +611,9 @@
 
 
 /* ── Team grid: member ID-badge cards ─────────────────────────────────────────
-   --accent is the member's role colour, set inline on .member-badge. */
+   --accent is the member's role colour, set inline on .member-badge.
+   Placed alumni cards (.member-badge--placed) also define --accent-2 and --accent-3
+   for multi-tone borders, aurora bands, initials orbs and placement plates. */
 .member-badge {
   /* 1px gradient border: role colour fading into the card edge */
   background: linear-gradient(155deg,
@@ -628,11 +630,46 @@
     0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
+.member-badge--placed {
+  padding: 1.5px;
+  background: linear-gradient(
+    138deg,
+    color-mix(in srgb, var(--accent) 92%, white 8%) 0%,
+    color-mix(in srgb, var(--accent-2) 82%, transparent) 44%,
+    color-mix(in srgb, var(--accent-3) 72%, transparent) 78%,
+    color-mix(in srgb, var(--accent) 42%, hsl(var(--border))) 100%
+  );
+  box-shadow:
+    0 12px 32px -18px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 6px 18px -12px color-mix(in srgb, var(--accent-2) 40%, transparent);
+}
+.member-badge--placed:hover,
+.member-badge--placed:focus-visible {
+  box-shadow:
+    0 24px 52px -18px color-mix(in srgb, var(--accent) 74%, transparent),
+    0 14px 34px -16px color-mix(in srgb, var(--accent-2) 56%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent-3) 45%, transparent);
+}
+
+.member-badge--placed .member-badge__inner {
+  background-image:
+    radial-gradient(120% 85% at 100% 100%, color-mix(in srgb, var(--accent-2) 12%, transparent), transparent 60%),
+    radial-gradient(95% 75% at 0% 72%, color-mix(in srgb, var(--accent-3) 8%, transparent), transparent 58%);
+}
+
 .member-badge__band {
   background:
     radial-gradient(120% 140% at 15% 0%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 60%),
     radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 65%),
     color-mix(in srgb, var(--accent) 8%, hsl(var(--card)));
+}
+.member-badge--placed .member-badge__band {
+  background:
+    radial-gradient(115% 145% at 12% 0%, color-mix(in srgb, var(--accent) 68%, transparent), transparent 58%),
+    radial-gradient(105% 135% at 96% 8%, color-mix(in srgb, var(--accent-2) 56%, transparent), transparent 62%),
+    radial-gradient(75% 115% at 52% 0%, color-mix(in srgb, var(--accent-3) 34%, transparent), transparent 70%),
+    color-mix(in srgb, var(--accent) 12%, hsl(var(--card)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
 }
 .member-badge__band::after {
   /* dot grid, fading toward the photo */
@@ -665,8 +702,80 @@
   z-index: 1;
   background: conic-gradient(from 140deg, var(--accent), color-mix(in srgb, var(--accent) 20%, transparent), var(--accent));
 }
+.member-badge--placed .member-badge__avatar {
+  background: conic-gradient(
+    from 140deg,
+    var(--accent),
+    var(--accent-2),
+    var(--accent-3),
+    var(--accent)
+  );
+  box-shadow:
+    0 10px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent),
+    0 0 18px -6px color-mix(in srgb, var(--accent-2) 55%, transparent);
+}
 .member-badge__avatar > div {
   margin: 0;
+}
+
+.member-badge__initials--placed {
+  background:
+    radial-gradient(110% 110% at 28% 22%, color-mix(in srgb, var(--accent-3) 45%, white 18%), transparent 58%),
+    linear-gradient(145deg,
+      color-mix(in srgb, var(--accent) 78%, hsl(var(--card))),
+      color-mix(in srgb, var(--accent-2) 86%, #090b16));
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+  box-shadow:
+    inset 0 1.5px 2px rgb(255 255 255 / 0.38),
+    inset 0 -3px 8px rgb(0 0 0 / 0.28);
+}
+
+.member-badge__placement {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent) 14%, hsl(var(--card))) 0%,
+      color-mix(in srgb, var(--accent-2) 10%, hsl(var(--card))) 55%,
+      color-mix(in srgb, var(--accent-3) 8%, hsl(var(--card))) 100%
+    );
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 8px 20px -14px color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.dark .member-badge__placement {
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent) 18%, #0e1329) 0%,
+      color-mix(in srgb, var(--accent-2) 14%, #0b0e1f) 60%,
+      color-mix(in srgb, var(--accent-3) 10%, #0b0e1f) 100%
+    );
+  border-color: color-mix(in srgb, var(--accent) 36%, rgb(255 255 255 / 0.08));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 10px 24px -14px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.member-badge:hover .member-badge__placement,
+.member-badge:focus-visible .member-badge__placement {
+  border-color: color-mix(in srgb, var(--accent-2) 55%, transparent);
+}
+
+.member-badge__company-mark {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 88%, #000) 0%,
+    color-mix(in srgb, var(--accent-2) 82%, #000) 78%,
+    var(--accent-3) 100%
+  );
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.38),
+    0 6px 14px -6px color-mix(in srgb, var(--accent) 75%, transparent);
 }
 
 .member-badge__chip {
@@ -693,6 +802,16 @@
     transparent 65%);
   translate: -110% 0;
   transition: translate 0.9s ease;
+}
+.member-badge--placed .member-badge__sheen {
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    color-mix(in srgb, var(--accent) 22%, transparent) 42%,
+    color-mix(in srgb, var(--accent-3) 20%, rgb(255 255 255 / 0.16)) 50%,
+    color-mix(in srgb, var(--accent-2) 20%, transparent) 58%,
+    transparent 70%
+  );
 }
 .member-badge:hover .member-badge__sheen,
 .member-badge:focus-visible .member-badge__sheen {

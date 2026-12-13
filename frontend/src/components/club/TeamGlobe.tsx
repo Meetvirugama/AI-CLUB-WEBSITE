@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 
 import type { Member } from './Team';
+import { getMemberPlacement } from '../../lib/memberPlacements';
 
 interface TeamGlobeProps {
   members: Member[];
@@ -996,6 +997,7 @@ export default function TeamGlobe({
             const isActive = !!activeData;
             const cardGlowColor = activeData ? activeData.color : '99, 102, 241';
             const hasValidPhoto = currentUrl && !failedImages[uniqueId];
+            const placement = getMemberPlacement(member);
 
             return (
               <div
@@ -1011,6 +1013,9 @@ export default function TeamGlobe({
                   marginLeft: `${-cardWidth / 2}px`,
                   marginTop: `${-cardHeight / 2}px`,
                   ['--spotlight-color' as any]: cardGlowColor,
+                  ...(placement && !isActive
+                    ? { borderColor: `color-mix(in srgb, ${placement.accent} 48%, transparent)` }
+                    : {}),
                   transform: `
                     rotateY(${angle}deg)
                     translateZ(${cylinderRadius}px)
@@ -1102,7 +1107,7 @@ export default function TeamGlobe({
                     />
                   ) : (
                     <div
-                      className="
+                      className={`
                         flex
                         h-full
                         w-full
@@ -1113,13 +1118,14 @@ export default function TeamGlobe({
                         font-bold
                         font-sans
 
-                        bg-gradient-to-br
-                        from-indigo-500/20
-                        to-purple-500/25
-                        text-indigo-600
-                        dark:text-indigo-300
-                      "
+                        ${placement ? 'text-white' : 'bg-gradient-to-br from-indigo-500/20 to-purple-500/25 text-indigo-600 dark:text-indigo-300'}
+                      `}
                       style={{
+                        ...(placement
+                          ? {
+                              background: `linear-gradient(135deg, ${placement.accent}, ${placement.accentSecondary})`,
+                            }
+                          : {}),
                         fontSize:
                           `${Math.max(
                             8,

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Calendar, Clock, Github, MapPin, MoveHorizontal } from 'lucide-react';
 import { getApiUrl } from '@/lib/api';
+import { getMemberPlacement } from '@/lib/memberPlacements';
 import { normalizeBannerUrl } from '@/lib/utils';
 import GradientASCII from '@/components/reactbits/GradientASCII';
 import { Marquee, Reveal, SectionLabel, SplitWords } from './motion';
@@ -525,14 +526,25 @@ interface Member {
   name: string;
   role?: string;
   photo?: string | null;
+  company?: string | null;
 }
 
 function MemberChip({ m, i }: { m: Member; i: number }) {
   const [failed, setFailed] = useState(false);
+  const placement = getMemberPlacement(m);
   const initials = m.name.split(' ').map(s => s[0]).slice(0, 2).join('');
-  const color = SPECTRUM[i % SPECTRUM.length];
+  const color = placement
+    ? `linear-gradient(135deg, ${placement.accent}, ${placement.accentSecondary})`
+    : SPECTRUM[i % SPECTRUM.length];
   return (
-    <div className="group mx-2 flex shrink-0 items-center gap-3 rounded-full border border-rd-line bg-rd-card py-2 pl-2 pr-5 transition-all duration-300 hover:-translate-y-1 hover:border-rd-fg/25">
+    <div
+      className="group mx-2 flex shrink-0 items-center gap-3 rounded-full border border-rd-line bg-rd-card py-2 pl-2 pr-5 transition-all duration-300 hover:-translate-y-1 hover:border-rd-fg/25"
+      style={
+        placement
+          ? { borderColor: `color-mix(in srgb, ${placement.accent} 42%, transparent)` }
+          : undefined
+      }
+    >
       {m.photo && !failed ? (
         <img src={normalizeBannerUrl(m.photo)} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setFailed(true)} className="h-11 w-11 rounded-full object-cover grayscale transition duration-500 group-hover:grayscale-0" />
       ) : (
@@ -542,8 +554,16 @@ function MemberChip({ m, i }: { m: Member; i: number }) {
       )}
       <span className="flex flex-col">
         <span className="whitespace-nowrap text-sm font-semibold text-rd-fg">{m.name}</span>
-        <span className="rd-mono whitespace-nowrap text-[9.5px] text-rd-faint transition-colors" style={{ color: undefined }}>
+        <span className="rd-mono inline-flex items-center gap-1.5 whitespace-nowrap text-[9.5px] text-rd-faint transition-colors">
+          {placement && (
+            <span
+              aria-hidden
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ background: placement.accent }}
+            />
+          )}
           {m.role || 'Member'}
+          {placement ? ` · ${placement.company}` : ''}
         </span>
       </span>
     </div>

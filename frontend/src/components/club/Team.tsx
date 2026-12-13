@@ -27,12 +27,14 @@ export interface Member {
   exploring?: string | null;
   order_no?: number;
   created_at?: string;
+  company?: string | null;
 }
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { getApiUrl } from '../../lib/api';
+import { getMemberPlacement, type MemberPlacement } from '../../lib/memberPlacements';
 import TeamWorldBox from './TeamWorldBox';
-import { Search, ArrowRight, X, FolderGit2, Globe, ExternalLink } from 'lucide-react';
+import { Search, ArrowRight, X, FolderGit2, Globe, ExternalLink, Briefcase } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 // Role badge colours — restrained palette with high-contrast dark theme glow
@@ -89,7 +91,15 @@ function getDriveUrls(url: string): string[] {
   return [url];
 }
 
-function MemberAvatar({ name, photo }: { name: string; photo: string }) {
+function MemberAvatar({
+  name,
+  photo,
+  isPlaced = false,
+}: {
+  name: string;
+  photo: string;
+  isPlaced?: boolean;
+}) {
   const [urlIndex, setUrlIndex] = useState(0);
   const normalizedName = (name || '').trim().toLowerCase();
   
@@ -112,7 +122,13 @@ function MemberAvatar({ name, photo }: { name: string; photo: string }) {
 
   if (currentUrl && urlIndex < urls.length) {
     return (
-      <div className="w-[84px] h-[84px] rounded-full mx-auto mb-3 overflow-hidden ring-2 ring-indigo-500/20 dark:ring-indigo-400/30 ring-offset-2 ring-offset-card shadow-md">
+      <div
+        className={`w-[84px] h-[84px] rounded-full mx-auto mb-3 overflow-hidden shadow-md ${
+          isPlaced
+            ? 'ring-2 ring-white/25 dark:ring-black/30'
+            : 'ring-2 ring-indigo-500/20 dark:ring-indigo-400/30 ring-offset-2 ring-offset-card'
+        }`}
+      >
         <img
           src={currentUrl}
           alt={name}
@@ -125,8 +141,53 @@ function MemberAvatar({ name, photo }: { name: string; photo: string }) {
   }
 
   return (
-    <div className="w-20 h-20 rounded-full mx-auto mb-3 flex items-center justify-center font-bold text-lg font-sans text-indigo-600 dark:text-indigo-300 bg-gradient-to-br from-indigo-500/15 to-purple-500/20 border-2 border-indigo-400/30 shadow-md">
+    <div
+      className={`w-[84px] h-[84px] rounded-full mx-auto mb-3 flex items-center justify-center font-bold text-lg font-sans shadow-md ${
+        isPlaced
+          ? 'member-badge__initials--placed'
+          : 'text-indigo-600 dark:text-indigo-300 bg-gradient-to-br from-indigo-500/15 to-purple-500/20 border-2 border-indigo-400/30'
+      }`}
+    >
       {initials}
+    </div>
+  );
+}
+
+function PlacementPlate({
+  placement,
+  className = '',
+}: {
+  placement: MemberPlacement;
+  className?: string;
+}) {
+  const vars = {
+    '--accent': placement.accent,
+    '--accent-2': placement.accentSecondary,
+    '--accent-3': placement.accentTertiary,
+  } as CSSProperties;
+
+  return (
+    <div
+      style={vars}
+      className={`member-badge__placement w-full rounded-[14px] p-2.5 text-left ${className}`}
+    >
+      <div className="flex items-center gap-2.5">
+        <div
+          aria-hidden
+          className="member-badge__company-mark flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] font-sans text-xs font-extrabold tracking-tight text-white"
+        >
+          {placement.monogram}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <Briefcase className="h-3 w-3 flex-shrink-0" style={{ color: placement.accent }} />
+            <span>Placed at</span>
+          </div>
+          <p className="mt-0.5 text-[13.5px] font-bold leading-tight tracking-tight text-foreground">
+            {placement.company}
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -170,12 +231,25 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
 
   const skills = useMemo(() => parseList(member.skills), [member.skills]);
   const interests = useMemo(() => parseList(member.interests), [member.interests]);
+  const placement = useMemo(
+    () => getMemberPlacement({ name: member.name, company: member.company }),
+    [member.name, member.company]
+  );
   const yearLine = [member.year, member.joined_year && `in the club since ${member.joined_year}`].filter(Boolean).join(' · ');
-  const hasProfile = !!(member.description || member.achievements || member.exploring || skills.length || interests.length);
+  const hasProfile = !!(member.description || member.achievements || member.exploring || skills.length || interests.length || placement);
   const hasStats = matchedProjects.length > 0 || matchedAchievements.length > 0 || hasProfile;
   const highlightProject = matchedProjects[0];
 
-  const accent = MEMBER_ACCENT[nameLower] ?? ROLE_ACCENT[member.role] ?? '#818cf8';
+  const accent = placement?.accent ?? MEMBER_ACCENT[nameLower] ?? ROLE_ACCENT[member.role] ?? '#818cf8';
+  const badgeStyle = {
+    '--accent': accent,
+    ...(placement
+      ? {
+          '--accent-2': placement.accentSecondary,
+          '--accent-3': placement.accentTertiary,
+        }
+      : {}),
+  } as CSSProperties;
   const extraSkills = Math.max(0, skills.length - 3);
   const openProfile = () => setIsModalOpen(true);
 
@@ -184,29 +258,42 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
       <article
         role="button"
         tabIndex={0}
-        aria-label={`${member.name}, ${member.role}: open profile`}
+        aria-label={`${member.name}, ${member.role}${placement ? `, placed at ${placement.company}` : ''}: open profile`}
         onClick={openProfile}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openProfile(); } }}
-        className="member-badge group relative h-full rounded-[20px] p-px cursor-pointer outline-none transition-transform duration-300 hover:-translate-y-1.5 focus-visible:-translate-y-1.5"
-        style={{ '--accent': accent } as CSSProperties}
+        className={`member-badge ${placement ? 'member-badge--placed ' : ''}group relative h-full rounded-[20px] p-px cursor-pointer outline-none transition-transform duration-300 hover:-translate-y-1.5 focus-visible:-translate-y-1.5`}
+        style={badgeStyle}
       >
-        <div className="relative h-full flex flex-col overflow-hidden rounded-[19px] bg-card dark:bg-[#0b0e1f]">
+        <div className="member-badge__inner relative h-full flex flex-col overflow-hidden rounded-[19px] bg-card dark:bg-[#0b0e1f]">
           {/* Header band: role colour, dot grid and the club stamp */}
           <div className="member-badge__band relative h-[84px] flex-shrink-0">
             <div className="absolute inset-x-3 top-2.5 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.18em] text-foreground/60 dark:text-white/60">
               <span>AI Club · DAU</span>
-              <span>№ {String(member.id).padStart(3, '0')}</span>
+              <span className="inline-flex items-center gap-1.5">
+                {placement && (
+                  <span
+                    aria-hidden
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{
+                      background: placement.accentTertiary,
+                      boxShadow: `0 0 8px ${placement.accentTertiary}`,
+                    }}
+                  />
+                )}
+                № {String(member.id).padStart(3, '0')}
+              </span>
             </div>
             <span aria-hidden className="member-badge__slot" />
           </div>
 
           <div className="relative -mt-[46px] flex flex-col items-center px-4 pb-4 flex-1 text-center">
             <div className="member-badge__avatar rounded-full p-[3px] mb-3">
-              <MemberAvatar name={member.name} photo={member.photo || ''} />
+              <MemberAvatar name={member.name} photo={member.photo || ''} isPlaced={!!placement} />
             </div>
 
             <h4 className="font-sans text-[1.02rem] font-bold text-foreground leading-tight">{member.name}</h4>
             <div className="mt-2"><RoleBadge role={member.role} /></div>
+            {placement && <PlacementPlate placement={placement} className="mt-3.5" />}
             {yearLine && (
               <p className="mt-2 text-[10.5px] text-muted-foreground font-mono leading-snug">{yearLine}</p>
             )}
@@ -232,7 +319,7 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
                 <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                   {matchedProjects.length > 0
                     ? `${matchedProjects.length} build${matchedProjects.length === 1 ? '' : 's'}`
-                    : hasProfile ? 'Profile' : 'Member'}
+                    : placement ? 'Placed' : hasProfile ? 'Profile' : 'Member'}
                   {matchedAchievements.length > 0 && ` · ${matchedAchievements.length} win${matchedAchievements.length === 1 ? '' : 's'}`}
                 </span>
                 <div className="flex items-center gap-2.5 text-muted-foreground">
@@ -285,6 +372,7 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
                 </div>
                 <button
                   onClick={() => setIsModalOpen(false)}
+                  aria-label="Close profile"
                   className="text-muted-foreground hover:text-foreground transition-colors p-1"
                 >
                   <X size={20} />
@@ -292,6 +380,44 @@ function TeamMemberCard({ member, projects, achievements }: TeamMemberCardProps)
               </div>
 
               <div className="p-6 overflow-y-auto space-y-5 text-left flex-1 scrollbar-thin">
+                {placement && <PlacementPlate placement={placement} />}
+                {(member.github || member.linkedin || member.portfolio) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {member.github && (
+                      <a
+                        href={member.github}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary transition-colors"
+                      >
+                        <GitHubIcon />
+                        <span>GitHub</span>
+                      </a>
+                    )}
+                    {member.linkedin && (
+                      <a
+                        href={member.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary transition-colors"
+                      >
+                        <LinkedInIcon />
+                        <span>LinkedIn</span>
+                      </a>
+                    )}
+                    {member.portfolio && (
+                      <a
+                        href={member.portfolio}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary transition-colors"
+                      >
+                        <Globe className="w-3.5 h-3.5" />
+                        <span>Portfolio</span>
+                      </a>
+                    )}
+                  </div>
+                )}
                 {member.description && (
                   <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{member.description}</p>
                 )}
@@ -484,8 +610,10 @@ export default function Team({ isHomepage = false }: { isHomepage?: boolean }) {
 
     if (searchQuery.trim() !== '') {
       const q = searchQuery.toLowerCase();
+      const company = getMemberPlacement(m)?.company.toLowerCase() ?? '';
       const matchesSearch = m.name.toLowerCase().includes(q) ||
                             m.role.toLowerCase().includes(q) ||
+                            company.includes(q) ||
                             (m.description && m.description.toLowerCase().includes(q)) ||
                             parseList(m.skills).some((s) => s.toLowerCase().includes(q));
       if (!matchesSearch) return false;
@@ -617,7 +745,9 @@ export default function Team({ isHomepage = false }: { isHomepage?: boolean }) {
 
         {/* Modal for Globe selected member */}
         <AnimatePresence>
-          {selectedGlobeMember && (
+          {selectedGlobeMember && (() => {
+            const globePlacement = getMemberPlacement(selectedGlobeMember);
+            return (
             <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
               <motion.div
                 initial={{ opacity: 0 }}
@@ -633,14 +763,15 @@ export default function Team({ isHomepage = false }: { isHomepage?: boolean }) {
                 className="relative bg-card text-card-foreground border border-border rounded-3xl shadow-xl w-full max-w-sm overflow-hidden flex flex-col z-10 p-6"
               >
                 <div className="flex justify-end">
-                  <button onClick={() => setSelectedGlobeMember(null)} className="text-muted-foreground hover:text-foreground p-1">
+                  <button onClick={() => setSelectedGlobeMember(null)} aria-label="Close member details" className="text-muted-foreground hover:text-foreground p-1">
                     <X size={20} />
                   </button>
                 </div>
                 <div className="flex flex-col items-center mt-2">
-                  <MemberAvatar name={selectedGlobeMember.name} photo={selectedGlobeMember.photo || ''} />
+                  <MemberAvatar name={selectedGlobeMember.name} photo={selectedGlobeMember.photo || ''} isPlaced={!!globePlacement} />
                   <h4 className="font-bold text-lg text-foreground mt-3 text-center">{selectedGlobeMember.name}</h4>
                   <RoleBadge role={selectedGlobeMember.role} />
+                  {globePlacement && <PlacementPlate placement={globePlacement} className="mt-4" />}
                   
                   {selectedGlobeMember.description && (
                     <p className="text-sm text-muted-foreground text-center mt-4 leading-relaxed">
@@ -663,7 +794,8 @@ export default function Team({ isHomepage = false }: { isHomepage?: boolean }) {
                 </div>
               </motion.div>
             </div>
-          )}
+            );
+          })()}
         </AnimatePresence>
 
         {/* CTA */}
