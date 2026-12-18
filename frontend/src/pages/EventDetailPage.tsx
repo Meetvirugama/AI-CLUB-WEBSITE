@@ -10,6 +10,7 @@ import {
 import Footer from '@/components/redesign/SiteFooter';
 import { getApiUrl } from '../lib/api';
 import { normalizeBannerUrl } from '../lib/utils';
+import { parseEventDescription } from '../lib/formatEventDescription';
 import { api } from '../lib/apiClient';
 import { useAuth } from '../contexts/AuthContext';
 import { GoogleLogin } from '@react-oauth/google';
@@ -702,13 +703,78 @@ export default function EventDetailPage() {
             )}
 
             {/* Description */}
-            {event.description && (
-              <div style={{ background: 'hsl(var(--card))', borderRadius: 12, padding: '1.5rem 2rem', border: '1px solid hsl(var(--border))', marginBottom: '2rem' }}>
-                <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.95rem', lineHeight: 1.85, color: 'hsl(var(--muted-foreground))', margin: 0, whiteSpace: 'pre-wrap' }}>
-                  {event.description}
-                </p>
-              </div>
-            )}
+            {event.description && (() => {
+              const parsedDesc = parseEventDescription(event.description);
+              return (
+                <div style={{ background: 'hsl(var(--card))', borderRadius: 12, padding: '1.5rem 2rem', border: '1px solid hsl(var(--border))', marginBottom: '2rem' }}>
+                  {parsedDesc.introParagraphs.length > 0 ? (
+                    <div className="space-y-3">
+                      {parsedDesc.introParagraphs.map((para, idx) => (
+                        <p key={idx} className="text-[0.95rem] leading-relaxed text-muted-foreground m-0">
+                          {para}
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.95rem', lineHeight: 1.85, color: 'hsl(var(--muted-foreground))', margin: 0, whiteSpace: 'pre-wrap' }}>
+                      {event.description}
+                    </p>
+                  )}
+
+                  {parsedDesc.scheduleItems.length > 0 && (
+                    <div className="mt-6 pt-5 border-t border-border/70">
+                      <div className="flex items-center gap-2.5 mb-4">
+                        <span className="text-xs font-mono tracking-widest uppercase font-semibold text-primary">
+                          {parsedDesc.scheduleHeading || 'Event Schedule'}
+                        </span>
+                        <span className="text-[11px] font-mono text-muted-foreground bg-secondary/70 border border-border px-2 py-0.5 rounded-full">
+                          {parsedDesc.scheduleItems.length} {parsedDesc.scheduleItems.length === 1 ? 'Day' : 'Days'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        {parsedDesc.scheduleItems.map((day, idx) => (
+                          <div
+                            key={`${day.dateLabel}-${idx}`}
+                            className="rounded-xl p-4 flex flex-col"
+                            style={{
+                              background: 'hsl(var(--background) / 0.45)',
+                              border: '1px solid hsl(var(--border))',
+                            }}
+                          >
+                            <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-primary">
+                              {day.dateLabel}
+                            </span>
+                            <h4 className="text-sm font-semibold text-foreground mt-1 leading-snug">
+                              {day.title}
+                            </h4>
+                            {day.bullets.length > 0 && (
+                              <ul className="mt-2.5 space-y-1.5">
+                                {day.bullets.map((bullet, bIdx) => (
+                                  <li key={bIdx} className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-primary/65 mt-1.5 shrink-0" />
+                                    <span>{bullet}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {parsedDesc.outroParagraphs.length > 0 && (
+                    <div className="mt-5 pt-4 border-t border-border/50 space-y-1.5">
+                      {parsedDesc.outroParagraphs.map((para, idx) => (
+                        <p key={idx} className="text-xs text-muted-foreground leading-relaxed m-0">
+                          {para}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Winners */}
             {event.winners && (

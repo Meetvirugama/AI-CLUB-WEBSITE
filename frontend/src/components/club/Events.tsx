@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Upload, Users, ArrowRight, Loader2, CalendarDays, Mic, UsersRound, Search, ExternalLink } from 'lucide-react';
+import { X, Upload, Users, ArrowRight, Loader2, CalendarDays, Mic, UsersRound, Search, ExternalLink, MapPin, ChevronDown, ChevronUp } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getApiUrl } from '../../lib/api';
 import { api } from '../../lib/apiClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { normalizeBannerUrl } from '../../lib/utils';
+import { parseEventDescription, formatEventDateRange } from '../../lib/formatEventDescription';
 
 // Auth travels in the HttpOnly session cookie (credentials: 'include'), so no
 // Authorization header is built here. Never move the token into localStorage:
@@ -95,6 +96,7 @@ export default function Events({ isHomepage = false }: { isHomepage?: boolean })
   const [loadingEvents, setLoadingEvents] = useState(true);
   const [timeLeft, setTimeLeft] = useState({ d: '00', h: '00', m: '00', s: '00' });
   const [searchQuery, setSearchQuery] = useState('');
+  const [showFeaturedSchedule, setShowFeaturedSchedule] = useState(true);
   
   // Filter state (full-page only)
   const [categoryFilter, setCategoryFilter] = useState<string>('');
@@ -673,72 +675,243 @@ const resultCount = displayedUpcomingEvents.length;
         >
 
         {/* Highlight banner */}
-        {featured && (
-          <motion.div
-            className="rounded-card p-8 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
-            style={{
-              background: 'hsl(var(--card))',
-              border: '1px solid hsl(var(--border))',
-              boxShadow: 'var(--shadow-sm)',
-            }}
-            initial={{ opacity: 0, scale: 0.97 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.15 }}
-          >
-            <div>
-              <span className="text-xs font-mono tracking-widest uppercase font-semibold text-primary">Next Up</span>
-              <h3 className="font-display font-bold text-2xl text-foreground mt-2">{featured.title}</h3>
-              <p className="text-sm text-muted-foreground mt-2 max-w-md leading-relaxed">{featured.description}</p>
-              {featured.status === 'registration_open' && !authLoading && (
-                registeredEventIds.includes(Number(featured.id)) ? (
-                  <button disabled className="mt-4 px-4 py-2 text-xs font-semibold rounded-full bg-primary/10 text-primary border border-primary/25 cursor-not-allowed">
-                    Already Registered
-                  </button>
-                ) : featured.registration_link ? (
-                  <a
-                    href={featured.registration_link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-4 px-5 py-2.5 text-xs font-semibold rounded-full bg-foreground text-background hover:bg-foreground/85 transition-colors inline-flex items-center gap-2"
-                  >
-                    Register Now
-                  </a>
-                ) : (
-                  <button
-                    onClick={() => navigate(`/events/${featured.id}`)}
-                    className="mt-4 px-5 py-2.5 text-xs font-semibold rounded-full bg-foreground text-background hover:bg-foreground/85 transition-colors"
-                  >
-                    Register Now
-                  </button>
-                )
-              )}
-            </div>
-            <div className="flex gap-5">
-              {timeLeft.d === '00' && timeLeft.h === '00' && timeLeft.m === '00' && timeLeft.s === '00' ? (
-                <div className="flex items-center justify-center bg-primary/10 border border-primary/25 px-4 py-2 rounded-full text-primary font-mono text-sm font-semibold tracking-wider animate-pulse self-center">
-                  COMING SOON
-                </div>
-              ) : (
-                Object.entries(timeLeft).map(([unit, value]) => (
-                  <div key={unit} className="text-center">
-                    <motion.span
-                      key={value}
-                      initial={{ y: -8, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      className="font-mono text-3xl font-bold text-foreground block"
-                    >
-                      {value}
-                    </motion.span>
-                    <span className="text-[10px] text-muted-foreground tracking-widest uppercase mt-1 block font-mono">
-                      {unit === 'd' ? 'Days' : unit === 'h' ? 'Hours' : unit === 'm' ? 'Mins' : 'Secs'}
+        {featured && (() => {
+          const parsedFeatured = parseEventDescription(featured.description);
+          const featuredDateRange = formatEventDateRange(
+            featured.event_start_date || featured.event_date,
+            featured.event_end_date,
+            featured.date_label
+          );
+          const closingNotes = parsedFeatured.outroParagraphs.filter(
+            (line) => !/^organized by ai club dau\.?$/i.test(line.trim())
+          );
+
+          return (
+            <motion.div
+              className="rounded-card p-6 md:p-8 mb-8"
+              style={{
+                background: 'hsl(var(--card))',
+                border: '1px solid hsl(var(--border))',
+                boxShadow: 'var(--shadow-sm)',
+              }}
+              initial={{ opacity: 0, scale: 0.97 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.15 }}
+            >
+              {/* Top row: Header + Summary on left, Countdown tiles on right */}
+              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+                <div className="flex-1 min-w-0">
+                  {/* Meta pill row */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono tracking-widest uppercase font-semibold text-primary bg-primary/10 border border-primary/20 px-2.5 py-0.5 rounded-full">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                      Next Up
                     </span>
+                    {featured.category && (
+                      <span className="text-[11px] font-medium text-muted-foreground bg-secondary/70 border border-border px-2.5 py-0.5 rounded-full">
+                        {featured.category}
+                      </span>
+                    )}
+                    {featuredDateRange && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground bg-secondary/70 border border-border px-2.5 py-0.5 rounded-full">
+                        <CalendarDays size={11} className="text-primary" />
+                        {featuredDateRange}
+                      </span>
+                    )}
+                    {featured.venue && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground bg-secondary/70 border border-border px-2.5 py-0.5 rounded-full">
+                        <MapPin size={11} className="text-primary" />
+                        {featured.venue}
+                      </span>
+                    )}
                   </div>
-                ))
+
+                  <h3 className="font-display font-bold text-2xl md:text-3xl text-foreground mt-3 tracking-tight leading-tight">
+                    {featured.title}
+                  </h3>
+
+                  {/* Clean intro summary */}
+                  {parsedFeatured.introParagraphs.length > 0 ? (
+                    <div className="mt-3 space-y-2 max-w-2xl">
+                      {parsedFeatured.introParagraphs.map((para, idx) => (
+                        <p key={idx} className="text-sm text-muted-foreground leading-relaxed">
+                          {para}
+                        </p>
+                      ))}
+                    </div>
+                  ) : featured.description ? (
+                    <p className="text-sm text-muted-foreground mt-3 max-w-2xl leading-relaxed whitespace-pre-line">
+                      {featured.description}
+                    </p>
+                  ) : null}
+
+                  {/* Plain bullets (when event has bullets without a day-by-day schedule) */}
+                  {parsedFeatured.scheduleItems.length === 0 && parsedFeatured.plainBullets.length > 0 && (
+                    <ul className="mt-3 space-y-1.5 max-w-2xl">
+                      {parsedFeatured.plainBullets.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-sm text-muted-foreground leading-relaxed">
+                          <span className="w-1.5 h-1.5 rounded-full bg-primary/70 mt-2 shrink-0" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {/* CTA buttons */}
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    {featured.status === 'registration_open' && !authLoading && (
+                      registeredEventIds.includes(Number(featured.id)) ? (
+                        <button disabled className="px-4 py-2 text-xs font-semibold rounded-full bg-primary/10 text-primary border border-primary/25 cursor-not-allowed">
+                          Already Registered
+                        </button>
+                      ) : featured.registration_link ? (
+                        <a
+                          href={featured.registration_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-5 py-2.5 text-xs font-semibold rounded-full bg-foreground text-background hover:bg-foreground/85 transition-colors inline-flex items-center gap-2"
+                        >
+                          Register Now
+                          <ArrowRight size={13} />
+                        </a>
+                      ) : (
+                        <button
+                          onClick={() => navigate(`/events/${featured.id}`)}
+                          className="px-5 py-2.5 text-xs font-semibold rounded-full bg-foreground text-background hover:bg-foreground/85 transition-colors inline-flex items-center gap-2"
+                        >
+                          Register Now
+                          <ArrowRight size={13} />
+                        </button>
+                      )
+                    )}
+                    <button
+                      onClick={() => navigate(`/events/${featured.id}`)}
+                      className="px-4 py-2.5 text-xs font-semibold rounded-full border border-border text-foreground/90 hover:border-foreground/30 hover:bg-secondary/60 transition-colors inline-flex items-center gap-1.5"
+                    >
+                      View Details
+                      <ExternalLink size={12} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Countdown timer tiles */}
+                <div className="shrink-0 flex items-center gap-2.5 sm:gap-3 lg:pt-1">
+                  {timeLeft.d === '00' && timeLeft.h === '00' && timeLeft.m === '00' && timeLeft.s === '00' ? (
+                    <div className="flex items-center justify-center bg-primary/10 border border-primary/25 px-4 py-2 rounded-full text-primary font-mono text-sm font-semibold tracking-wider animate-pulse self-center">
+                      COMING SOON
+                    </div>
+                  ) : (
+                    Object.entries(timeLeft).map(([unit, value]) => (
+                      <div
+                        key={unit}
+                        className="text-center rounded-xl px-3 py-2.5 sm:px-3.5 sm:py-3 min-w-[62px] sm:min-w-[70px]"
+                        style={{
+                          background: 'hsl(var(--background) / 0.55)',
+                          border: '1px solid hsl(var(--border))',
+                        }}
+                      >
+                        <motion.span
+                          key={value}
+                          initial={{ y: -6, opacity: 0 }}
+                          animate={{ y: 0, opacity: 1 }}
+                          className="font-mono text-2xl sm:text-3xl font-bold text-foreground block tabular-nums leading-none"
+                        >
+                          {value}
+                        </motion.span>
+                        <span className="text-[10px] text-muted-foreground tracking-widest uppercase mt-1.5 block font-mono">
+                          {unit === 'd' ? 'Days' : unit === 'h' ? 'Hours' : unit === 'm' ? 'Mins' : 'Secs'}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Structured Event Schedule section */}
+              {parsedFeatured.scheduleItems.length > 0 && (
+                <div className="mt-7 pt-6 border-t border-border/70">
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-[11px] font-mono tracking-widest uppercase font-semibold text-primary">
+                        {parsedFeatured.scheduleHeading || 'Event Schedule'}
+                      </span>
+                      <span className="text-[11px] font-mono text-muted-foreground bg-secondary/70 border border-border px-2 py-0.5 rounded-full">
+                        {parsedFeatured.scheduleItems.length} {parsedFeatured.scheduleItems.length === 1 ? 'Day' : 'Days'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowFeaturedSchedule((prev) => !prev)}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {showFeaturedSchedule ? (
+                        <>
+                          Hide Schedule <ChevronUp size={14} />
+                        </>
+                      ) : (
+                        <>
+                          Show Schedule <ChevronDown size={14} />
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <AnimatePresence initial={false}>
+                    {showFeaturedSchedule && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.25 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                          {parsedFeatured.scheduleItems.map((day, idx) => (
+                            <div
+                              key={`${day.dateLabel}-${idx}`}
+                              className="rounded-xl p-4 flex flex-col transition-colors hover:border-primary/35"
+                              style={{
+                                background: 'hsl(var(--background) / 0.45)',
+                                border: '1px solid hsl(var(--border))',
+                              }}
+                            >
+                              <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-primary">
+                                {day.dateLabel}
+                              </span>
+                              <h4 className="text-sm font-semibold text-foreground mt-1 leading-snug">
+                                {day.title}
+                              </h4>
+                              {day.bullets.length > 0 && (
+                                <ul className="mt-2.5 space-y-1.5">
+                                  {day.bullets.map((bullet, bIdx) => (
+                                    <li
+                                      key={bIdx}
+                                      className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed"
+                                    >
+                                      <span className="w-1.5 h-1.5 rounded-full bg-primary/65 mt-1.5 shrink-0" />
+                                      <span>{bullet}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+
+                        {closingNotes.length > 0 && (
+                          <p className="mt-4 text-xs text-muted-foreground leading-relaxed">
+                            {closingNotes.join(' ')}
+                          </p>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               )}
-            </div>
-          </motion.div>
-        )}
+            </motion.div>
+          );
+        })()}
 
         {/* Event filters */}
 {!isHomepage && (
