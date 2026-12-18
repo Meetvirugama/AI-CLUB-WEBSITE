@@ -509,6 +509,7 @@ export default function FinalSubmissionPanel({ eventId, isAuthenticated, isRegis
                             ? 'date'
                             : 'text'
                         }
+                        step={field.field_type === 'number' ? 'any' : undefined}
                         required={field.required}
                         placeholder={field.placeholder || ''}
                         value={responses[field.id] || ''}
