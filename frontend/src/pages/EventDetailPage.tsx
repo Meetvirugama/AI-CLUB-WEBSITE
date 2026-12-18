@@ -11,6 +11,7 @@ import Footer from '@/components/redesign/SiteFooter';
 import { getApiUrl } from '../lib/api';
 import { normalizeBannerUrl } from '../lib/utils';
 import { parseEventDescription } from '../lib/formatEventDescription';
+import FinalSubmissionPanel from '../components/club/FinalSubmissionPanel';
 import { api } from '../lib/apiClient';
 import { useAuth } from '../contexts/AuthContext';
 import { GoogleLogin } from '@react-oauth/google';
@@ -1122,6 +1123,15 @@ export default function EventDetailPage() {
                 This event has ended. Registration is no longer available.
               </p>
             </div>
+          )}
+
+          {/* Final Submission Form (for registered participants) */}
+          {id && !id.startsWith(PAST_PREFIX) && (
+            <FinalSubmissionPanel
+              eventId={Number(event.id)}
+              isAuthenticated={Boolean(userProfile)}
+              isRegistered={isRegistered}
+            />
           )}
 
         </div>

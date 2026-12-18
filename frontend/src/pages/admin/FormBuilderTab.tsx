@@ -1,17 +1,23 @@
 /**
- * Registration form builder: the fields one event asks for, in order, with a live preview.
- * Fields: /api/admin/events/{id}/form-fields (+ /bulk, /reorder), /api/admin/form-fields/{id}.
+ * Event form builder: switch between Registration Form and Final Submission Form
+ * for any event, with custom fields, live preview, and JSON bulk import.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Braces, ExternalLink, Plus, Trash2, Upload } from 'lucide-react';
-import { AdminPage, DataTable, Drawer, Panel, Column } from './ui/layout';
+import { ArrowDown, ArrowUp, Braces, ExternalLink, Plus, Save, Trash2, Upload } from 'lucide-react';
+import { AdminPage, DataTable, Drawer, Panel, Segmented, Column } from './ui/layout';
 import { Badge, Button, Field, IconButton, Input, RowActions, Select, TagInput, Textarea, cx } from './ui/primitives';
 import { useEditForm } from './ui/useEditForm';
 import { AdminTabProps, errorMessage } from './adminApi';
+import { parseLocalDateTime, utcToISTInput } from '../../lib/utils';
 import {
   AdminEvent, CHOICE_TYPES, EVENT_STATUS, FIELD_TYPES, FieldType, FormField, eventDates, fieldTypeLabel,
   useEventOptions, useFieldWrites, useFormFields,
 } from './events/eventsApi';
+import {
+  SubmissionFormConfig, useSubmissionFieldWrites, useSubmissionForm,
+} from './events/submissionsApi';
+
+type FormMode = 'registration' | 'submission';
 
 interface Props extends AdminTabProps {
   eventId: number | null;
@@ -20,15 +26,28 @@ interface Props extends AdminTabProps {
 }
 
 export default function FormBuilderTab({ showToast, openConfirm, eventId, setEventId, onEditEvent }: Props) {
+  const [mode, setMode] = useState<FormMode>('registration');
   const events = useEventOptions();
   const list = useMemo(() => events.data ?? [], [events.data]);
-  // Pick the newest event when nothing is chosen yet.
   useEffect(() => { if (eventId === null && list.length) setEventId(list[0].id); }, [eventId, list, setEventId]);
   const event = list.find((e) => e.id === eventId) ?? null;
 
-  const fields = useFormFields(eventId);
-  const writes = useFieldWrites(eventId);
-  const rows = useMemo(() => [...(fields.data ?? [])].sort((a, b) => a.order_no - b.order_no || a.id - b.id), [fields.data]);
+  const regFields = useFormFields(mode === 'registration' ? eventId : null);
+  const regWrites = useFieldWrites(eventId);
+
+  const subForm = useSubmissionForm(mode === 'submission' ? eventId : null);
+  const subWrites = useSubmissionFieldWrites(eventId);
+
+  const activeFieldsData = mode === 'registration' ? regFields.data : subForm.data?.fields;
+  const isLoading = mode === 'registration' ? regFields.isLoading : subForm.isLoading;
+  const isFetching = mode === 'registration' ? regFields.isFetching : subForm.isFetching;
+  const loadError = mode === 'registration' ? regFields.error : subForm.error;
+  const writes = mode === 'registration' ? regWrites : subWrites;
+
+  const rows = useMemo(
+    () => [...(activeFieldsData ?? [])].sort((a, b) => a.order_no - b.order_no || a.id - b.id),
+    [activeFieldsData]
+  );
   const [editing, setEditing] = useState<FormField | 'new' | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
 
@@ -42,13 +61,15 @@ export default function FormBuilderTab({ showToast, openConfirm, eventId, setEve
   };
 
   const remove = (row: FormField) => openConfirm(`Delete "${row.label}"?`,
-    "Answers people already gave to this question stay in their registrations, but it won't be asked again.",
+    mode === 'registration'
+      ? "Answers people already gave to this question stay in their registrations, but it won't be asked again."
+      : "Answers people already submitted for this field stay saved, but it won't be asked again.",
     async () => {
       try { await writes.remove.mutateAsync(row.id); showToast('Field deleted.', 'success'); setEditing(null); }
       catch (e) { showToast(errorMessage(e, 'Delete failed.'), 'error'); }
     }, true);
 
-  const busy = writes.reorder.isPending || fields.isFetching;
+  const busy = writes.reorder.isPending || isFetching;
   const columns: Column<FormField>[] = [
     {
       key: 'move', header: <span className="sr-only">Order</span>, width: 'w-[64px]',
@@ -81,17 +102,50 @@ export default function FormBuilderTab({ showToast, openConfirm, eventId, setEve
   ];
 
   return (
-    <AdminPage title="Registration form" description="What people fill in when they register. Name and email come from their account."
-      actions={<>
-        <Select aria-label="Event" value={eventId ?? ''} onChange={(e) => setEventId(e.target.value ? Number(e.target.value) : null)} className="h-8 w-64 text-xs">
-          {!list.length && <option value="">No events yet</option>}
-          {list.map((e) => <option key={e.id} value={e.id}>{e.title || 'Untitled'} · {eventDates(e)}</option>)}
-        </Select>
-        <Button icon={<Braces size={14} />} onClick={() => setBulkOpen(true)} disabled={!event}>Paste JSON</Button>
-        <Button variant="primary" icon={<Plus size={14} />} onClick={() => setEditing('new')} disabled={!event}>Add field</Button>
-      </>}>
+    <AdminPage
+      title={mode === 'registration' ? 'Registration Form' : 'Final Submission Form'}
+      description={
+        mode === 'registration'
+          ? 'What people fill in when they register. Name and email come from their account.'
+          : 'What registered participants submit as their final entry (links, notebooks, reports, files).'
+      }
+      actions={
+        <>
+          <Select aria-label="Event" value={eventId ?? ''} onChange={(e) => setEventId(e.target.value ? Number(e.target.value) : null)} className="h-8 w-64 text-xs">
+            {!list.length && <option value="">No events yet</option>}
+            {list.map((e) => <option key={e.id} value={e.id}>{e.title || 'Untitled'} · {eventDates(e)}</option>)}
+          </Select>
+          <Button icon={<Braces size={14} />} onClick={() => setBulkOpen(true)} disabled={!event}>Paste JSON</Button>
+          <Button variant="primary" icon={<Plus size={14} />} onClick={() => setEditing('new')} disabled={!event}>Add field</Button>
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Segmented<FormMode>
+          value={mode}
+          onChange={setMode}
+          options={[
+            { id: 'registration', label: 'Registration Form' },
+            { id: 'submission', label: 'Final Submission Form' },
+          ]}
+        />
+        {event && mode === 'registration' && <EventLine event={event} onEdit={onEditEvent} />}
+      </div>
 
-      {event && <EventLine event={event} onEdit={onEditEvent} />}
+      {event && mode === 'submission' && (
+        <SubmissionSettingsBar
+          config={subForm.data}
+          saving={subWrites.updateConfig.isPending}
+          onSave={async (body) => {
+            try {
+              await subWrites.updateConfig.mutateAsync(body);
+              showToast('Submission form settings saved.', 'success');
+            } catch (e) {
+              showToast(errorMessage(e, 'Could not save settings.'), 'error');
+            }
+          }}
+        />
+      )}
 
       {!event ? (
         <Panel title="No event selected"><p className="p-5 text-sm text-muted-foreground">{events.isLoading ? 'Loading events…' : 'Create an event first, then build its form here.'}</p></Panel>
@@ -101,33 +155,128 @@ export default function FormBuilderTab({ showToast, openConfirm, eventId, setEve
             columns={columns}
             rows={rows}
             rowKey={(r) => r.id}
-            loading={fields.isLoading}
-            refreshing={fields.isFetching && !fields.isLoading}
-            error={fields.error ? errorMessage(fields.error, "Couldn't load the form.") : null}
-            empty="No questions yet. People will register with just their name and email."
+            loading={isLoading}
+            refreshing={isFetching && !isLoading}
+            error={loadError ? errorMessage(loadError, "Couldn't load the form.") : null}
+            empty={
+              mode === 'registration'
+                ? 'No questions yet. People will register with just their name and email.'
+                : 'No submission fields yet. Add fields like Kaggle/GitHub link, notebook file, or project summary.'
+            }
             onRowClick={setEditing}
             footer={rows.length > 0 && <div className="px-4 py-2 text-xs text-muted-foreground">{rows.length} question{rows.length === 1 ? '' : 's'} · {rows.filter((r) => r.required).length} required</div>}
           />
-          <Panel title="Preview" description="As registrants see it." className="min-h-0" bodyClassName="overflow-y-auto">
-            <FormPreview fields={rows} event={event} />
+          <Panel
+            title="Preview"
+            description={mode === 'registration' ? 'As registrants see it.' : 'As registered participants see it.'}
+            className="min-h-0"
+            bodyClassName="overflow-y-auto"
+          >
+            <FormPreview fields={rows} event={event} mode={mode} submissionConfig={subForm.data} />
           </Panel>
         </div>
       )}
 
-      <FieldDrawer editing={editing} onClose={() => setEditing(null)} onDelete={remove} nextOrder={(rows.at(-1)?.order_no ?? -10) + 10}
+      <FieldDrawer
+        editing={editing}
+        onClose={() => setEditing(null)}
+        onDelete={remove}
+        nextOrder={(rows.at(-1)?.order_no ?? -10) + 10}
+        mode={mode}
         save={async (body, id) => {
           if (id) await writes.update.mutateAsync({ id, body });
           else await writes.create.mutateAsync(body);
           showToast(id ? 'Field saved.' : 'Field added.', 'success');
           setEditing(null);
-        }} />
-      <BulkDrawer open={bulkOpen} onClose={() => setBulkOpen(false)} startOrder={(rows.at(-1)?.order_no ?? -10) + 10}
+        }}
+      />
+      <BulkDrawer
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        startOrder={(rows.at(-1)?.order_no ?? -10) + 10}
+        mode={mode}
         save={async (items) => {
           await writes.bulk.mutateAsync(items);
           showToast(`${items.length} field${items.length === 1 ? '' : 's'} added.`, 'success');
           setBulkOpen(false);
-        }} />
+        }}
+      />
     </AdminPage>
+  );
+}
+
+// ─── Submission Form Settings Bar ─────────────────────────────────────────────
+
+function SubmissionSettingsBar({
+  config,
+  saving,
+  onSave,
+}: {
+  config?: SubmissionFormConfig;
+  saving: boolean;
+  onSave: (body: Record<string, unknown>) => Promise<void>;
+}) {
+  const [isOpen, setIsOpen] = useState(config?.is_open ?? false);
+  const [title, setTitle] = useState(config?.title ?? 'Final Submission');
+  const [deadline, setDeadline] = useState(utcToISTInput(config?.deadline ?? null));
+  const [instructions, setInstructions] = useState(config?.instructions ?? '');
+
+  useEffect(() => {
+    setIsOpen(config?.is_open ?? false);
+    setTitle(config?.title ?? 'Final Submission');
+    setDeadline(utcToISTInput(config?.deadline ?? null));
+    setInstructions(config?.instructions ?? '');
+  }, [config?.event_id, config?.is_open, config?.title, config?.deadline, config?.instructions]);
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      is_open: isOpen,
+      title: title.trim() || 'Final Submission',
+      deadline: deadline ? parseLocalDateTime(deadline) : null,
+      instructions: instructions.trim() || null,
+    });
+  };
+
+  return (
+    <form
+      onSubmit={handleSave}
+      className="rounded-lg border border-border bg-card p-4 space-y-3"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={isOpen}
+              onChange={(e) => setIsOpen(e.target.checked)}
+              className="accent-foreground w-4 h-4"
+            />
+            Accepting final submissions
+          </label>
+          <Badge tone={isOpen ? 'success' : 'neutral'}>{isOpen ? 'Open' : 'Closed'}</Badge>
+        </div>
+        <Button type="submit" variant="primary" icon={<Save size={13} />} loading={saving}>
+          Save settings
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <Field label="Form title">
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Final Submission" />
+        </Field>
+        <Field label="Deadline (IST, optional)">
+          <Input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+        </Field>
+        <Field label="Instructions (optional)">
+          <Input
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
+            placeholder="e.g. Submit your Kaggle notebook link and PDF report"
+          />
+        </Field>
+      </div>
+    </form>
   );
 }
 
@@ -147,25 +296,44 @@ function EventLine({ event, onEdit }: { event: AdminEvent; onEdit: () => void })
           <button className="underline underline-offset-2 hover:text-foreground" onClick={onEdit}>Change</button>
         </span>
       )}
-      {event.registration_count > 0 && !event.registration_link && <span>Changes apply to new registrations only.</span>}
     </div>
   );
 }
 
 // ─── Preview ──────────────────────────────────────────────────────────────────
 
-function FormPreview({ fields, event }: { fields: FormField[]; event: AdminEvent }) {
+function FormPreview({
+  fields,
+  event,
+  mode,
+  submissionConfig,
+}: {
+  fields: FormField[];
+  event: AdminEvent;
+  mode: FormMode;
+  submissionConfig?: SubmissionFormConfig;
+}) {
   const box = 'w-full h-8 rounded-md border border-border bg-background px-2.5 text-xs text-muted-foreground flex items-center';
   return (
     <div className="p-4 space-y-4 text-sm" aria-hidden>
       <div>
-        <p className="font-semibold text-foreground">{event.title || 'Untitled'}</p>
-        <p className="text-xs text-muted-foreground">{eventDates(event)}{event.event_type === 'team' ? ' · Team registration' : ''}</p>
+        <p className="font-semibold text-foreground">
+          {mode === 'submission' ? (submissionConfig?.title || 'Final Submission') : (event.title || 'Untitled')}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {mode === 'submission'
+            ? (submissionConfig?.instructions || 'Only registered participants can submit.')
+            : `${eventDates(event)}${event.event_type === 'team' ? ' · Team registration' : ''}`}
+        </p>
       </div>
-      <PreviewRow label="Full name" required><div className={box}>From their account</div></PreviewRow>
-      <PreviewRow label="Email" required><div className={box}>From their account</div></PreviewRow>
-      {event.event_type === 'team' && (
-        <PreviewRow label="Team name" required><div className={box}>Team name</div></PreviewRow>
+      {mode === 'registration' && (
+        <>
+          <PreviewRow label="Full name" required><div className={box}>From their account</div></PreviewRow>
+          <PreviewRow label="Email" required><div className={box}>From their account</div></PreviewRow>
+          {event.event_type === 'team' && (
+            <PreviewRow label="Team name" required><div className={box}>Team name</div></PreviewRow>
+          )}
+        </>
       )}
       {fields.map((f) => (
         <PreviewRow key={f.id} label={f.label} required={f.required}>
@@ -186,7 +354,9 @@ function FormPreview({ fields, event }: { fields: FormField[]; event: AdminEvent
             ) : <div className={box}>{f.placeholder || (f.field_type === 'date' ? 'dd/mm/yyyy' : '')}</div>}
         </PreviewRow>
       ))}
-      <div className="h-8 rounded-md bg-foreground/90 text-background text-xs font-medium flex items-center justify-center">Register</div>
+      <div className="h-8 rounded-md bg-foreground/90 text-background text-xs font-medium flex items-center justify-center">
+        {mode === 'submission' ? 'Submit Final Entry' : 'Register'}
+      </div>
     </div>
   );
 }
@@ -215,8 +385,9 @@ const toFieldForm = (f: FormField): FieldForm => ({
   options: f.options ?? [], file_max_size_kb: String(f.file_max_size_kb ?? 5120), file_allowed_types: f.file_allowed_types ?? '',
 });
 
-function FieldDrawer({ editing, onClose, onDelete, save, nextOrder }: {
+function FieldDrawer({ editing, onClose, onDelete, save, nextOrder, mode }: {
   editing: FormField | 'new' | null; onClose: () => void; onDelete: (f: FormField) => void; nextOrder: number;
+  mode: FormMode;
   save: (body: Record<string, unknown>, id?: number) => Promise<void>;
 }) {
   const f = useEditForm<FormField, FieldForm>(editing, EMPTY_FIELD, toFieldForm);
@@ -232,7 +403,6 @@ function FieldDrawer({ editing, onClose, onDelete, save, nextOrder }: {
       file_allowed_types: file ? form.file_allowed_types.trim() || null : null,
     };
     if (f.row) {
-      // The type stays fixed once a field exists, so answers already given still match it.
       await save(body, f.row.id);
     } else {
       await save({ ...body, field_type: form.field_type, order_no: nextOrder });
@@ -251,7 +421,7 @@ function FieldDrawer({ editing, onClose, onDelete, save, nextOrder }: {
 
   return (
     <Drawer open={editing !== null} onClose={onClose} title={f.row ? 'Edit field' : 'Add field'}
-      description={f.row ? fieldTypeLabel(f.row.field_type) : 'A question on the registration form.'}
+      description={f.row ? fieldTypeLabel(f.row.field_type) : mode === 'submission' ? 'A question on the final submission form.' : 'A question on the registration form.'}
       footer={<>
         {f.row && <Button variant="danger" className="mr-auto" icon={<Trash2 size={13} />} onClick={() => onDelete(f.row!)}>Delete</Button>}
         {f.formError && <span className="text-xs text-danger mr-2 truncate" title={f.formError}>{f.formError}</span>}
@@ -259,7 +429,9 @@ function FieldDrawer({ editing, onClose, onDelete, save, nextOrder }: {
         <Button variant="primary" type="submit" form="field-form" loading={f.saving}>{f.row ? 'Save changes' : 'Add field'}</Button>
       </>}>
       <form id="field-form" onSubmit={submit} className="space-y-4">
-        <Field label="Question" required error={errors.label}><Input {...text('label')} placeholder="e.g. GitHub profile" autoFocus /></Field>
+        <Field label="Question" required error={errors.label}>
+          <Input {...text('label')} placeholder={mode === 'submission' ? 'e.g. Kaggle Submission URL' : 'e.g. GitHub profile'} autoFocus />
+        </Field>
         {!f.row && (
           <Field label="Answer type" error={errors.field_type}>
             <Select {...text('field_type')}>
@@ -272,12 +444,12 @@ function FieldDrawer({ editing, onClose, onDelete, save, nextOrder }: {
             <TagInput value={form.options} onChange={set('options')} placeholder="Add a choice" />
           </Field>
         ) : !file && (
-          <Field label="Placeholder" error={errors.placeholder} hint="Grey example text inside the box."><Input {...text('placeholder')} placeholder="e.g. https://github.com/…" /></Field>
+          <Field label="Placeholder" error={errors.placeholder} hint="Grey example text inside the box."><Input {...text('placeholder')} placeholder="e.g. https://…" /></Field>
         )}
         {file && (
           <div className="grid grid-cols-2 gap-3">
             <Field label="Largest file (KB)" error={errors.file_max_size_kb}><Input {...text('file_max_size_kb')} inputMode="numeric" /></Field>
-            <Field label="Allowed types" error={errors.file_allowed_types}><Input {...text('file_allowed_types')} placeholder="image/*,application/pdf" /></Field>
+            <Field label="Allowed types" error={errors.file_allowed_types}><Input {...text('file_allowed_types')} placeholder="application/pdf,application/zip" /></Field>
           </div>
         )}
         <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer select-none">
@@ -291,15 +463,24 @@ function FieldDrawer({ editing, onClose, onDelete, save, nextOrder }: {
 
 // ─── Paste several fields as JSON ─────────────────────────────────────────────
 
-const SAMPLE = `[
+const REG_SAMPLE = `[
   { "label": "GitHub profile", "field_type": "text", "required": true },
   { "label": "Year", "field_type": "dropdown", "options": ["1st", "2nd", "3rd", "4th"] },
   { "label": "Resume", "field_type": "file" }
 ]`;
 
-function BulkDrawer({ open, onClose, save, startOrder }: {
-  open: boolean; onClose: () => void; startOrder: number; save: (items: Record<string, unknown>[]) => Promise<void>;
+const SUB_SAMPLE = `[
+  { "label": "Kaggle Username / Team", "field_type": "text", "required": true, "placeholder": "e.g. team_forecast" },
+  { "label": "GitHub Repository / Notebook URL", "field_type": "text", "required": true, "placeholder": "https://github.com/..." },
+  { "label": "Final Report / Presentation (PDF)", "field_type": "file", "required": false, "file_max_size_kb": 10240, "file_allowed_types": "application/pdf" },
+  { "label": "Approach Summary", "field_type": "textarea", "required": true, "placeholder": "Briefly describe your model and results" }
+]`;
+
+function BulkDrawer({ open, onClose, save, startOrder, mode }: {
+  open: boolean; onClose: () => void; startOrder: number; mode: FormMode;
+  save: (items: Record<string, unknown>[]) => Promise<void>;
 }) {
+  const sample = mode === 'submission' ? SUB_SAMPLE : REG_SAMPLE;
   const [json, setJson] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -334,13 +515,13 @@ function BulkDrawer({ open, onClose, save, startOrder }: {
         </Button>
       </>}>
       <div className="space-y-3">
-        <Textarea value={json} onChange={(e) => setJson(e.target.value)} rows={14} spellCheck={false} placeholder={SAMPLE}
+        <Textarea value={json} onChange={(e) => setJson(e.target.value)} rows={14} spellCheck={false} placeholder={sample}
           className="font-mono text-xs" invalid={typeof parsed === 'string'} />
         <p className="text-xs text-muted-foreground">
           Each item needs <code>label</code> and <code>field_type</code>. Optional: <code>required</code>, <code>placeholder</code>,
           {' '}<code>options</code> (dropdown, radio, checkbox), <code>file_max_size_kb</code> and <code>file_allowed_types</code> (file).
         </p>
-        <Button onClick={() => setJson(SAMPLE)}>Use the example</Button>
+        <Button onClick={() => setJson(sample)}>Use the example</Button>
       </div>
     </Drawer>
   );

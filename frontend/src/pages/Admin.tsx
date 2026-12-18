@@ -9,7 +9,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
-  Loader2, Calendar, Users, Newspaper, Clipboard, Edit,
+  Loader2, Calendar, Users, Newspaper, Clipboard, FileCheck, Edit,
   Archive, Plus, LayoutDashboard, LogOut,
   Bot, BarChart2, Clock, Sparkles, Route, Menu,
 } from 'lucide-react';
@@ -21,6 +21,7 @@ import { ComponentErrorBoundary } from '../components/common/ComponentErrorBound
 
 import DashboardTab from './admin/DashboardTab';
 import RegistrationsTab from './admin/RegistrationsTab';
+import SubmissionsTab from './admin/SubmissionsTab';
 import CreateEventTab from './admin/CreateEventTab';
 import ManageEventsTab from './admin/ManageEventsTab';
 import ManageMembersProjectsTab from './admin/ManageMembersProjectsTab';
@@ -50,6 +51,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard',         label: 'Dashboard',           icon: <LayoutDashboard size={16} />,  section: 'Overview' },
   { id: 'registrations',     label: 'Registrations',       icon: <Clipboard size={16} />,        section: 'Events' },
+  { id: 'submissions',       label: 'Final Submissions',   icon: <FileCheck size={16} />,        section: 'Events' },
   { id: 'createEvent',       label: 'Create Event',        icon: <Plus size={16} />,             section: 'Events' },
   { id: 'formBuilder',       label: 'Form Builder',        icon: <Edit size={16} />,             section: 'Events' },
   { id: 'manageEvents',      label: 'Manage Events',       icon: <Calendar size={16} />,         section: 'Events' },
@@ -214,6 +216,15 @@ const Admin = () => {
 
               {activeTab === 'registrations' && (
                 <RegistrationsTab
+                  eventId={selectedEventId}
+                  setEventId={setSelectedEventId}
+                  showToast={showToast}
+                  openConfirm={openConfirm}
+                />
+              )}
+
+              {activeTab === 'submissions' && (
+                <SubmissionsTab
                   eventId={selectedEventId}
                   setEventId={setSelectedEventId}
                   showToast={showToast}
