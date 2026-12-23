@@ -20,6 +20,7 @@ import { useNavigate } from 'react-router-dom';
 import { getApiUrl } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useChatbot } from '../contexts/ChatbotContext';
+import { ChatResponseError, readChatStream } from './stream';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -201,6 +202,9 @@ export default function Chatbot() {
 
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const requestRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => { requestRef.current?.abort(); }, []);
   const navigate = useNavigate();
   const { user, isAuthenticated, isAdmin } = useAuth();
 
@@ -262,14 +266,23 @@ export default function Chatbot() {
 
   // ── Send message ──────────────────────────────────────────────────────────
   const sendMessage = async (text: string) => {
-    if (!text.trim() || isLoading) return;
+    if (!text.trim() || requestRef.current) return;
+
+    const controller = new AbortController();
+    requestRef.current = controller;
+    const replyIndex = messages.length + 1;
+    const updateReply = (update: (message: Message) => Message) => {
+      setMessages(prev => {
+        if (controller.signal.aborted || !prev[replyIndex]) return prev;
+        return prev.map((message, index) => index === replyIndex ? update(message) : message);
+      });
+    };
 
     setMessages(prev => [
       ...prev,
       { sender: 'user', text },
       { sender: 'bot', text: '', sources: [], navigation_action: null, messageType: 'knowledge' },
     ]);
-
     setInputValue('');
     setIsLoading(true);
 
@@ -279,88 +292,62 @@ export default function Chatbot() {
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ message: text }),
+        signal: controller.signal,
       });
 
       if (res.status === 429) {
-        setMessages(prev => {
-          const updated = [...prev];
-          updated[updated.length - 1] = {
-            sender: 'bot',
-            text: "You're sending messages a little fast! Please wait a moment and try again. 🙏",
-            messageType: 'error',
-          };
-          return updated;
-        });
-        setIsLoading(false);
-        return;
+        throw new ChatResponseError("You're sending messages a little fast! Please wait a moment and try again. 🙏");
       }
-
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      if (!res.body) throw new Error("No readable stream");
+      if (!res.body) throw new Error('No readable stream');
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let done = false;
-      let buffer = "";
-
-      setIsLoading(false);
-
-      while (!done) {
-        const { value, done: readerDone } = await reader.read();
-        done = readerDone;
-        if (value) {
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              const dataStr = line.slice(6);
-              if (dataStr.trim() === '[DONE]') continue;
-
-              try {
-                const parsed = JSON.parse(dataStr);
-                setMessages(prev => {
-                  const updated = [...prev];
-                  const last = updated[updated.length - 1];
-                  if (!last || last.sender !== 'bot') return prev;
-
-                  const nextText = parsed.answer !== undefined ? parsed.answer : last.text;
-                  const nextSources = parsed.sources !== undefined ? parsed.sources : last.sources;
-                  const nextNav = parsed.navigation_action !== undefined ? parsed.navigation_action : last.navigation_action;
-
-                  updated[updated.length - 1] = {
-                    ...last,
-                    text: nextText,
-                    sources: nextSources,
-                    navigation_action: nextNav,
-                    messageType: parsed.message_type || last.messageType,
-                  };
-                  return updated;
-                });
-
-                if (parsed.navigation_action) {
-                  executeNavigation(parsed.navigation_action);
-                }
-              } catch {
-                // partial chunk skip
-              }
-            }
-          }
-        }
-      }
-    } catch (err: any) {
-      console.error('Chat error:', err);
-      setMessages(prev => {
-        const updated = [...prev];
-        updated[updated.length - 1] = {
-          sender: 'bot',
-          text: "I ran into an issue connecting to the AI brain. Please try again in a moment.",
-          messageType: 'error',
+      let receivedReply = false;
+      await readChatStream(res.body, event => {
+        if (requestRef.current !== controller) return;
+        const parsed = event as {
+          text?: string;
+          answer?: string;
+          error?: string;
+          sources?: Source[];
+          navigation_action?: NavigationAction | null;
+          message_type?: MessageType;
         };
-        return updated;
+        if (typeof parsed.error === 'string' && parsed.error) {
+          throw new ChatResponseError(parsed.error);
+        }
+        const chunk = typeof parsed.text === 'string' ? parsed.text : null;
+        const answer = typeof parsed.answer === 'string' ? parsed.answer : null;
+        if ((chunk ?? answer)?.trim() || parsed.navigation_action) receivedReply = true;
+
+        updateReply(last => ({
+          ...last,
+          // `text` is a delta; retain support for older full-answer responses.
+          text: chunk !== null ? last.text + chunk : answer ?? last.text,
+          sources: parsed.sources ?? last.sources,
+          navigation_action: parsed.navigation_action ?? last.navigation_action,
+          messageType: parsed.message_type ?? last.messageType,
+        }));
+        if (parsed.navigation_action) executeNavigation(parsed.navigation_action);
       });
-      setIsLoading(false);
+      if (!receivedReply) {
+        throw new ChatResponseError("I didn't receive a response. Please try again in a moment.");
+      }
+    } catch (err: unknown) {
+      if (controller.signal.aborted) return;
+      console.error('Chat error:', err);
+      const errorText = err instanceof ChatResponseError
+        ? err.message
+        : "I ran into an issue connecting to the AI brain. Please try again in a moment.";
+      updateReply(last => ({
+        ...last,
+        text: last.text ? `${last.text}\n\n${errorText}` : errorText,
+        messageType: 'error',
+      }));
+    } finally {
+      if (requestRef.current === controller) {
+        requestRef.current = null;
+        setIsLoading(false);
+      }
     }
   };
 
@@ -372,6 +359,9 @@ export default function Chatbot() {
   };
 
   const clearChat = () => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setIsLoading(false);
     setMessages([
       {
         sender: 'bot',
