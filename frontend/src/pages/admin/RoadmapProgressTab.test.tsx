@@ -6,6 +6,7 @@ import RoadmapProgressTab from './RoadmapProgressTab';
 import type { RoadmapProgressRow } from './queries';
 
 const firstDay = COURSES['genai-core'].phases[0].days[0];
+const timeSeriesDay = COURSES['time-series'].phases[0].days[0];
 const row = (over: Partial<RoadmapProgressRow>): RoadmapProgressRow => ({
   user_id: 1, name: '202301001 202301001', email: '202301001@dau.ac.in', picture: null, last_login: null,
   member_id: null, member_linked: false, member_match: null, member_name: null, member_role: null, member_photo: null,
@@ -19,7 +20,8 @@ vi.mock('./queries', () => ({
     data: [
       row({ user_id: 1, member_id: 10, member_linked: true, member_match: 'linked', member_name: 'Akshat Makwana', member_role: 'Member',
             done: firstDay.tasks.map((t) => `${firstDay.id}__${t.id}`), updated_at: new Date().toISOString() }),
-      row({ user_id: 2, member_id: 11, member_match: 'email', member_name: 'Parth Agrawal', member_role: 'Convenor' }),
+      row({ user_id: 2, member_id: 11, member_match: 'email', member_name: 'Parth Agrawal', member_role: 'Convenor',
+            done: timeSeriesDay.tasks.map((t) => `${timeSeriesDay.id}__${t.id}`) }),
       row({ user_id: 3 }),
     ],
   }),
@@ -34,7 +36,7 @@ describe('RoadmapProgressTab', () => {
     expect(screen.getByText('Akshat Makwana')).toBeTruthy();
     expect(screen.getByText('Parth Agrawal')).toBeTruthy();
     expect(screen.queryByText('202301001 202301001')).toBeNull(); // not in club: hidden by default
-    expect(screen.getByText('of 2 people')).toBeTruthy(); // 1 of the 2 has started
+    expect(screen.getByText('of 2 people')).toBeTruthy();
 
     fireEvent.click(screen.getByText('Akshat Makwana'));
     expect(screen.getByText(/^1 \/ \d+ days complete/)).toBeTruthy();
@@ -48,5 +50,12 @@ describe('RoadmapProgressTab', () => {
     expect(screen.getByText('Parth Agrawal')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^All users\s*\d+$/ }));
     expect(screen.getByText('202301001 202301001')).toBeTruthy();
+  });
+
+  it('shows progress for the standalone Time Series challenge', () => {
+    renderTab();
+    fireEvent.click(screen.getByText('Parth Agrawal'));
+    expect(screen.getByText(/^1 \/ 3 days complete/)).toBeTruthy();
+    expect(screen.getByText('Day 2 · Forecasting Models & Techniques')).toBeTruthy();
   });
 });

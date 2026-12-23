@@ -4,6 +4,7 @@ import ml from "./ml";
 import mlCore from "./ml-core";
 import dl from "./dl";
 import dlCore from "./dl-core";
+import timeSeries from "./time-series";
 import { CORE_VIDEOS } from "./core-videos";
 import { Course } from "../lib/types";
 
@@ -38,6 +39,7 @@ export const COURSES: Record<string, Course> = {
   ml: { ...ml, label: "ML — Full Depth (53 days)", ...siteColors("ml") },
   "dl-core": withCoreVideos({ ...dlCore, ...siteColors("dl") }),
   dl: { ...dl, label: "DL — Full Depth (69 days)", ...siteColors("dl") },
+  "time-series": timeSeries,
 };
 
-export const COURSE_ORDER = ["genai-core", "genai", "ml-core", "ml", "dl-core", "dl"];
+export const COURSE_ORDER = ["genai-core", "genai", "ml-core", "ml", "dl-core", "dl", "time-series"];

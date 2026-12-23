@@ -4,7 +4,7 @@ import TrackerPage from "@/learnpath/components/TrackerPage";
 import { courseForSlug, trackPath } from "@/learnpath/routes";
 
 /**
- * /roadmaps and /roadmaps/:slug: the LearnPath A2Z tracker (six GenAI, ML and DL tracks),
+ * /roadmaps and /roadmaps/:slug: the LearnPath A2Z tracker (GenAI, ML, DL and time series),
  * curriculum by LearnPath A2Z (https://roadmap-one-gules.vercel.app). The URL names the open track.
  */
 export default function RoadmapsPage() {

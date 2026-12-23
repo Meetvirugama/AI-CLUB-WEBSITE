@@ -408,11 +408,15 @@ export default function TrackerPage({
         {!fl && course.resources && <CourseResources resources={course.resources} color={course.color} colorLight={course.colorLight} />}
 
         <div style={{ marginTop: 44, paddingTop: 18, borderTop: "1px solid var(--rule)", textAlign: "center", fontSize: 11.5, color: "var(--ink-faint)" }}>
-          {synced ? "Progress saved to your account" : "Progress saved in your browser · sign in to save it to your account"} · {globalStats.totalDays} sessions across {COURSE_ORDER.length} tracks (overlapping
-          core/full depth) · Curriculum by{" "}
-          <a href="https://roadmap-one-gules.vercel.app/" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>
-            LearnPath A2Z
-          </a>
+          {synced ? "Progress saved to your account" : "Progress saved in your browser · sign in to save it to your account"}
+          {activeCourse !== "time-series" && (
+            <>
+              {" · Curriculum by "}
+              <a href="https://roadmap-one-gules.vercel.app/" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>
+                LearnPath A2Z
+              </a>
+            </>
+          )}
         </div>
       </main>
 

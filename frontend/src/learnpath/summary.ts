@@ -1,5 +1,5 @@
 /**
- * A light summary of the six LearnPath tracks for the home page, so it doesn't load the whole
+ * A light summary of the LearnPath tracks for the home page, so it doesn't load the whole
  * curriculum. summary.test.ts checks these numbers against the course data.
  */
 export interface TrackSummary {
@@ -67,5 +67,14 @@ export const TRACK_SUMMARIES: TrackSummary[] = [
     groups: 19,
     groupWord: "phases",
     highlights: ["Math foundations", "ANN fundamentals", "Karpathy Micrograd"],
+  },
+  {
+    id: "time-series",
+    title: "Time Series Analysis & Forecasting",
+    sub: "3-day challenge",
+    days: 3,
+    groups: 3,
+    groupWord: "phases",
+    highlights: ["Patterns and stationarity", "Classical forecasting models", "Feature engineering and ML"],
   },
 ];

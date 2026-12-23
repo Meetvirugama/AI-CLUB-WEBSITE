@@ -13,11 +13,12 @@ import { Avatar, Button } from './ui/primitives';
 
 const CORE_ROLES = new Set(['Convenor', 'Deputy Convenor', 'Core Member', 'Extended Core Member']);
 
-/** The six LearnPath tracks, grouped by subject: a Core (8-week) and a Full-depth track each. */
+/** Tracks grouped by subject, including standalone challenges. */
 const SUBJECTS = [
-  { key: 'genai', label: 'GenAI & Agents', color: '#7c3aed', core: 'genai-core', full: 'genai' },
-  { key: 'ml', label: 'Machine Learning', color: '#0284c7', core: 'ml-core', full: 'ml' },
-  { key: 'dl', label: 'Deep Learning', color: '#059669', core: 'dl-core', full: 'dl' },
+  { key: 'genai', label: 'GenAI & Agents', color: '#7c3aed', tracks: [['Core', 'genai-core'], ['Full depth', 'genai']] },
+  { key: 'ml', label: 'Machine Learning', color: '#0284c7', tracks: [['Core', 'ml-core'], ['Full depth', 'ml']] },
+  { key: 'dl', label: 'Deep Learning', color: '#059669', tracks: [['Core', 'dl-core'], ['Full depth', 'dl']] },
+  { key: 'time-series', label: 'Time Series', color: '#0d9488', tracks: [['3-day', 'time-series']] },
 ] as const;
 
 type Group = 'club' | 'core' | 'member' | 'everyone';
@@ -93,12 +94,12 @@ function Meter({ pct, color, className = '' }: { pct: number; color: string; cla
   );
 }
 
-function SubjectCell({ core, full, color }: { core: TrackStat; full: TrackStat; color: string }) {
+function SubjectCell({ tracks, color }: { tracks: [string, TrackStat][]; color: string }) {
   return (
     <div className="space-y-1.5">
-      {([['Core', core], ['Full', full]] as const).map(([label, t]) => (
+      {tracks.map(([label, t]) => (
         <div key={label} className="grid grid-cols-[28px_1fr_30px] items-center gap-2">
-          <span className="text-[10px] font-medium text-muted-foreground/70">{label}</span>
+          <span className="text-[10px] font-medium text-muted-foreground/70">{label === 'Full depth' ? 'Full' : label}</span>
           <Meter pct={t.pct} color={color} />
           <span className={`text-[11px] tabular-nums text-right ${t.pct ? 'text-foreground' : 'text-muted-foreground/50'}`}>{t.pct}%</span>
         </div>
@@ -151,7 +152,7 @@ export default function RoadmapProgressTab({ showToast }: Props) {
   const rows: Row[] = useMemo(() => data.map((r) => {
     const progress: Progress = Object.fromEntries(r.done.map((k) => [k, true]));
     const tracks: Record<string, TrackStat> = {};
-    for (const s of SUBJECTS) for (const id of [s.core, s.full]) tracks[id] = trackStat(COURSES[id], progress);
+    for (const s of SUBJECTS) for (const [, id] of s.tracks) tracks[id] = trackStat(COURSES[id], progress);
     const all = Object.values(tracks);
     const doneTasks = all.reduce((a, t) => a + t.doneTasks, 0);
     const totalTasks = all.reduce((a, t) => a + t.totalTasks, 0);
@@ -195,12 +196,12 @@ export default function RoadmapProgressTab({ showToast }: Props) {
   const started = groupRows.filter((r) => r.doneTasks > 0);
   const avg = started.length ? Math.round(started.reduce((a, r) => a + r.overall, 0) / started.length) : 0;
   const activeWeek = groupRows.filter((r) => r.updated_at && Date.now() - new Date(r.updated_at).getTime() < 7 * 86400000).length;
-  const trackIds = SUBJECTS.flatMap((s) => [s.core, s.full]);
+  const trackIds = SUBJECTS.flatMap((s) => s.tracks.map(([, id]) => id));
   const top = trackIds
     .map((id) => ({ id, n: groupRows.filter((r) => r.tracks[id].doneTasks > 0).length }))
     .reduce((a, b) => (b.n > a.n ? b : a), { id: '', n: 0 });
   const topLabel = top.n
-    ? `${SUBJECTS.find((s) => s.core === top.id || s.full === top.id)!.label.split(' ')[0]} · ${top.id.endsWith('-core') ? 'Core' : 'Full'}`
+    ? COURSES[top.id].label
     : '—';
 
   const sortedMembers = useMemo(() => [...members].sort((a, b) => (a.name || '').localeCompare(b.name || '')), [members]);
@@ -241,7 +242,7 @@ export default function RoadmapProgressTab({ showToast }: Props) {
                 <col className="w-9" />
                 <col />
                 <col className="w-[13%] hidden sm:table-column" />
-                {SUBJECTS.map((s) => <col key={s.key} className="w-[13.5%] hidden md:table-column" />)}
+                {SUBJECTS.map((s) => <col key={s.key} className="w-[12%] hidden md:table-column" />)}
                 <col className="w-[24%] sm:w-[14%] md:w-[10%]" />
                 <col className="w-[9%] hidden sm:table-column" />
               </colgroup>
@@ -298,7 +299,7 @@ export default function RoadmapProgressTab({ showToast }: Props) {
                         <td className="px-3 py-3 border-b border-border/60 hidden sm:table-cell"><RoleLabel role={r.member_role} /></td>
                         {SUBJECTS.map((s) => (
                           <td key={s.key} className="px-3 py-3 border-b border-border/60 hidden md:table-cell">
-                            <SubjectCell core={r.tracks[s.core]} full={r.tracks[s.full]} color={s.color} />
+                            <SubjectCell tracks={s.tracks.map(([label, id]) => [label, r.tracks[id]] as [string, TrackStat])} color={s.color} />
                           </td>
                         ))}
                         <td className="px-3 py-3 border-b border-border/60">
@@ -314,14 +315,14 @@ export default function RoadmapProgressTab({ showToast }: Props) {
                         <tr className="bg-muted/50">
                           <td className="border-b border-border" />
                           <td colSpan={colSpan - 1} className="px-3 pt-1 pb-4 border-b border-border">
-                            <div className="grid sm:grid-cols-3 gap-3">
+                            <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
                               {SUBJECTS.map((s) => (
                                 <div key={s.key} className="rounded-md border border-border bg-card p-3">
                                   <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground mb-2">
                                     <span className="w-2 h-2 rounded-sm" style={{ background: s.color }} />
                                     {s.label}
                                   </div>
-                                  {([['Core', s.core], ['Full depth', s.full]] as const).map(([label, id]) => {
+                                  {s.tracks.map(([label, id]) => {
                                     const t = r.tracks[id];
                                     return (
                                       <div key={id} className="py-1.5 border-t border-border/60 first-of-type:border-t-0">

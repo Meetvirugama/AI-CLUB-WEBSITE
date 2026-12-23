@@ -23,6 +23,7 @@
   --lp-genai: var(--rd-violet);
   --lp-ml: var(--rd-blue);
   --lp-dl: var(--rd-magenta);
+  --lp-time-series: var(--rd-green);
 
   --radius-sm: 0.5rem;
   --radius: 0.75rem;

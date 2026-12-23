@@ -10,6 +10,7 @@ export const TRACK_SLUGS: Record<string, string> = {
   ml: "ml-depth",
   "dl-core": "dl",
   dl: "dl-depth",
+  "time-series": "time-series",
 };
 
 const COURSE_BY_SLUG: Record<string, string> = Object.fromEntries(Object.entries(TRACK_SLUGS).map(([id, slug]) => [slug, id]));
