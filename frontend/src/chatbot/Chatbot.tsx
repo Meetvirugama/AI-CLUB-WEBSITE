@@ -69,6 +69,7 @@ const NAVIGATION_ALLOWLIST: Record<string, NavEntry> = {
   'roadmap-genai':        { path: '/roadmaps/genai',      label: 'GenAI Roadmap',               requiresAuth: false, requiresAdmin: false },
   'roadmap-genai-depth':  { path: '/roadmaps/genai-depth', label: 'GenAI Full-Depth Roadmap',   requiresAuth: false, requiresAdmin: false },
   'roadmap-ml-depth':     { path: '/roadmaps/ml-depth',   label: 'ML Full-Depth Roadmap',       requiresAuth: false, requiresAdmin: false },
+  'roadmap-time-series': { path: '/roadmaps/time-series', label: 'Time Series Analysis & Forecasting', requiresAuth: false, requiresAdmin: false },
   'roadmap-dl-depth':     { path: '/roadmaps/dl-depth',   label: 'DL Full-Depth Roadmap',       requiresAuth: false, requiresAdmin: false },
   'my-registrations':     { path: '/my-registrations',    label: 'My Registrations',            requiresAuth: true,  requiresAdmin: false },
   'admin':                { path: '/admin',               label: 'Admin Dashboard',             requiresAuth: true,  requiresAdmin: true  },

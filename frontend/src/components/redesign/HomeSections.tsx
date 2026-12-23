@@ -608,7 +608,7 @@ function HomeTeam() {
 
 /* ─── 06 · Learning paths (horizontal scroll) ───────────────────────────── */
 
-/** The six LearnPath tracks shown on /roadmaps. */
+/** The LearnPath tracks shown on /roadmaps. */
 const PATHS = TRACK_SUMMARIES;
 
 function PathCard({ p, i }: { p: TrackSummary; i: number }) {
@@ -695,7 +695,7 @@ function HomeRoadmaps() {
         <div>
           <SectionLabel index="06">Learning paths</SectionLabel>
           <h2 className="rd-display mt-6 text-[clamp(2rem,4.4vw,3.6rem)] font-medium text-rd-fg">
-            <SplitWords lines={['Six tracks', 'into AI.']} onView stagger={0.05} />
+            <SplitWords lines={['Seven tracks', 'into AI.']} onView stagger={0.05} />
           </h2>
         </div>
         <p className="max-w-sm text-sm leading-relaxed text-rd-muted">

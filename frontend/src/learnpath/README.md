@@ -11,7 +11,9 @@ Changes from the original:
 - Fixed two duplicated renders in the header and the empty-search message.
 - The three Core tracks get a YouTube video on most days (`data/core-videos.ts`, merged in
   `data/index.ts` as a "watch" task), taken from the videos the Full Depth tracks already use.
+- The standalone Time Series Analysis & Forecasting challenge (`data/time-series.ts`) has three
+  days and 16 video tasks. Its public URL is `/roadmaps/time-series`.
 
-To update the curriculum, replace the files in `data/` with the originals (keeping `core-videos.ts`,
+To update the ported curriculum, replace its files in `data/` with the originals (keeping `time-series.ts` and `core-videos.ts`,
 whose test checks each video still names a real Core day) and keep `summary.ts`
 in step (its test checks the day and phase counts).

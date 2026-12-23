@@ -3,7 +3,7 @@ The club's learning roadmaps, for the chatbot.
 
 /roadmaps on the website is the LearnPath A2Z tracker (https://roadmap-one-gules.vercel.app),
 whose curriculum lives in the frontend (frontend/src/learnpath). There is no roadmap table any
-more, so the chatbot describes the six tracks from this list. Keep it in step with
+more, so the chatbot describes the tracks from this list. Keep it in step with
 frontend/src/learnpath/summary.ts and routes.ts.
 """
 
@@ -56,11 +56,20 @@ LEARNPATH_TRACKS: list[dict] = [
         "summary": "The full deep learning curriculum, from math foundations and Karpathy's Micrograd to "
                    "transformers, LLMs and three portfolio projects.",
     },
+    {
+        "key": "roadmap-time-series",
+        "path": "/roadmaps/time-series",
+        "title": "Time Series Analysis & Forecasting",
+        "length": "3 days in 3 phases",
+        "summary": "A three-day challenge covering time-series patterns, stationarity, ACF/PACF, "
+                   "classical forecasting models, diagnostics, feature engineering and ML forecasting, "
+                   "with 16 video resources from Mathew K Analytics.",
+    },
 ]
 
 _INTRO = (
-    "The Roadmaps page (/roadmaps) is the LearnPath A2Z tracker: six day-by-day learning tracks with videos, "
-    "docs and hands-on builds. Each subject has an 8-week Core track (start here) and a Full Depth track. "
+    "The Roadmaps page (/roadmaps) is the LearnPath A2Z tracker: seven day-by-day learning tracks with videos, "
+    "docs and hands-on builds. GenAI, ML and DL have an 8-week Core track (start here) and a Full Depth track; Time Series is a standalone three-day challenge. "
     "Progress, notes and streaks are saved in the visitor's browser; no sign-in is needed."
 )
 

@@ -169,9 +169,9 @@ class TestArbitraryURLPrevention:
 
 
 class TestLearnPathRoadmaps:
-    """The roadmaps are the LearnPath A2Z tracker: six tracks, no database table."""
+    """The roadmaps are the LearnPath A2Z tracker: seven tracks, no database table."""
 
-    def test_allowlist_has_the_six_tracks_and_no_removed_roadmaps(self):
+    def test_allowlist_has_the_seven_tracks_and_no_removed_roadmaps(self):
         from chatbot.context import NAVIGATION_ALLOWLIST
         paths = {k: v["path"] for k, v in NAVIGATION_ALLOWLIST.items() if k.startswith("roadmap")}
         assert paths == {
@@ -182,6 +182,7 @@ class TestLearnPathRoadmaps:
             "roadmap-ml-depth": "/roadmaps/ml-depth",
             "roadmap-dl": "/roadmaps/dl",
             "roadmap-dl-depth": "/roadmaps/dl-depth",
+            "roadmap-time-series": "/roadmaps/time-series",
         }
 
     def test_context_describes_every_track(self):

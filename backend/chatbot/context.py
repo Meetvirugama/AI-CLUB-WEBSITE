@@ -586,7 +586,7 @@ NAVIGATION_ALLOWLIST: dict[str, dict] = {
     "news":             {"path": "/news",                "label": "News",               "auth": False, "admin": False},
     "curriculum":       {"path": "/curriculum",          "label": "Curriculum",         "auth": False, "admin": False},
     "weekly-veneza":    {"path": "/weekly-veneza",       "label": "Weekly Veneza",      "auth": False, "admin": False},
-    # The six LearnPath tracks (see chatbot/roadmaps_info.py), plus the Roadmaps page itself.
+    # The LearnPath tracks (see chatbot/roadmaps_info.py), plus the Roadmaps page itself.
     "roadmaps":         {"path": "/roadmaps",            "label": "Roadmaps",           "auth": False, "admin": False},
     **{t["key"]: {"path": t["path"], "label": f"{t['title']} Roadmap", "auth": False, "admin": False} for t in LEARNPATH_TRACKS},
     "my-registrations": {"path": "/my-registrations",   "label": "My Registrations",  "auth": True,  "admin": False},

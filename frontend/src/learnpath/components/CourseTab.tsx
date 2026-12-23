@@ -9,8 +9,9 @@ interface CourseTabProps {
   onClick: () => void;
 }
 
-/** Short tab name, so all six tracks fit on one line: "GenAI · Core", "ML · Full Depth". */
+/** Short names for the track selector. */
 function shortLabel(id: string): string {
+  if (id === "time-series") return "Time Series";
   const subject = id.startsWith("genai") ? "GenAI" : id.startsWith("ml") ? "ML" : "DL";
   return `${subject} · ${id.endsWith("-core") ? "Core" : "Full Depth"}`;
 }
