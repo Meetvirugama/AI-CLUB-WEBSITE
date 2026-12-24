@@ -13,7 +13,7 @@ Public endpoints
 
 Form submission endpoint (authenticated user required)
 ──────────────────────────────────────────────────────
-  POST   /api/events/{event_id}/submit                    Submit a filled form.
+  POST   /api/events/{event_id}/validate-registration     Validate a filled registration form.
                                                           Validates against the dynamic
                                                           schema. Handles file uploads
                                                           via multipart/form-data.
@@ -116,15 +116,15 @@ async def get_form_schema_public(
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# PUBLIC (AUTHENTICATED): POST /api/events/{event_id}/submit
+# PUBLIC (AUTHENTICATED): POST /api/events/{event_id}/validate-registration
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.post(
-    "/api/events/{event_id}/submit",
+    "/api/events/{event_id}/validate-registration",
     status_code=status.HTTP_200_OK,
-    summary="Submit a registration form",
+    summary="Validate a registration form",
     description=(
-        "Authenticated users submit a filled registration form for an event. "
+        "Authenticated users validate a filled registration form for an event. "
         "The submission is validated against the event's dynamic schema. "
         "File fields must be sent as multipart/form-data parts. "
         "All other fields are sent as JSON in the `data` form field."
@@ -137,7 +137,7 @@ async def submit_form(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Dynamic form submission handler.
+    Registration form validation handler. The /submit path belongs to final submissions.
 
     Flow
     ────

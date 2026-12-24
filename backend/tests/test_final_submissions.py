@@ -6,7 +6,6 @@ from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
-from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
@@ -16,11 +15,13 @@ from auth.middleware import get_current_user
 from auth.models import User
 from db import get_db
 from events.models import ClubEvent
+from forms.models import FormField, FormTemplate
+from forms.routes import get_db as get_form_db
+from main import app
 from registrations.models import EventRegistration
 from submissions.models import (
     EventSubmission, SubmissionField, SubmissionFile, SubmissionResponse, SubmissionTemplate,
 )
-from submissions.routes import router
 
 
 CSV = b"id,prediction\n1,12.5\n"
@@ -34,7 +35,7 @@ async def submission_ctx(tmp_path, monkeypatch):
     engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
     async with engine.begin() as conn:
         for model in (
-            User, ClubEvent, EventRegistration, SubmissionTemplate, SubmissionField,
+            User, ClubEvent, EventRegistration, FormTemplate, FormField, SubmissionTemplate, SubmissionField,
             EventSubmission, SubmissionResponse, SubmissionFile,
         ):
             await conn.run_sync(model.__table__.create)
@@ -43,6 +44,10 @@ async def submission_ctx(tmp_path, monkeypatch):
         db.add(User(id=1, google_id="submission-test", name="Participant", email="test@dau.ac.in"))
         db.add(ClubEvent(id=1, title="Forecasting Challenge", event_type="individual"))
         db.add(EventRegistration(id=1, event_id=1, user_id=1))
+        # Distinct registration fields reproduce the production route collision.
+        db.add(FormTemplate(id=1, event_id=1))
+        db.add(FormField(id=1, template_id=1, label="Full Name", field_type="text", required=True))
+        db.add(FormField(id=2, template_id=1, label="College Email", field_type="email", required=True))
         db.add(SubmissionTemplate(id=1, event_id=1, is_open=True))
         db.add(SubmissionField(id=1, template_id=1, label="Notebook link", field_type="text", required=True))
         db.add(SubmissionField(
@@ -56,14 +61,16 @@ async def submission_ctx(tmp_path, monkeypatch):
         async with Session() as db:
             yield db
 
-    app = FastAPI()
-    app.include_router(router)
+    previous_overrides = app.dependency_overrides.copy()
     app.dependency_overrides[get_db] = local_db
+    app.dependency_overrides[get_form_db] = local_db
     app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=1)
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             yield client, Session, tmp_path
     finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(previous_overrides)
         await engine.dispose()
 
 
@@ -96,6 +103,17 @@ async def test_required_csv_is_saved_and_returned(submission_ctx):
         record = await db.get(SubmissionFile, uploaded["id"])
         assert Path(record.local_path).read_bytes() == CSV
     assert len(list(upload_dir.rglob("*.csv"))) == 1
+
+
+@pytest.mark.asyncio
+async def test_registration_validation_has_a_separate_endpoint(submission_ctx):
+    client, _, _ = submission_ctx
+    response = await client.post(
+        "/api/events/1/validate-registration",
+        data={"data": json.dumps({"full_name": "Participant", "college_email": "test@dau.ac.in"})},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["full_name"] == "Participant"
 
 
 @pytest.mark.asyncio
